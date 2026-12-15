@@ -1,0 +1,1 @@
+globalThis.WorkshopConfig = {"firebase":{"apiKey":"AIzaSyDRjhdFXSW5GI11lpDwhni9DZbJCouoHRM","authDomain":"happy-new-year-7d827.firebaseapp.com","projectId":"happy-new-year-7d827","appId":"1:445312397787:web:580f49d84edf45a02bb7fe"},"apiUrl":"https://my-happy-new-year-game-api.kulakovavava.chatgpt.site/api"};

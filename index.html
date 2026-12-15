@@ -1,0 +1,433 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta name="referrer" content="no-referrer">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#a02038">
+<meta name="description" content="Пиксельная мастерская i-dle для MY, collection.">
+<title>MY, Happy New Year</title>
+<link rel="icon" href="gift.svg" type="image/svg+xml">
+<link rel="preload" href="fonts/open-sans-display.woff" as="font" type="font/woff" crossorigin>
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="moon-knots.css">
+<link rel="stylesheet" href="midnight-rehearsal.css">
+<link rel="stylesheet" href="workshop-puzzles.css">
+<link rel="stylesheet" href="community-tree.css">
+<link rel="stylesheet" href="packing-events.css">
+<link rel="stylesheet" href="site-themes.css">
+<link rel="stylesheet" href="toy-shelf.css">
+<script defer src="workshop-numbers.js"></script>
+<script defer src="album.js"></script>
+<script defer src="workshop-calendar.js"></script>
+<script defer src="workshop-tasks.js"></script>
+<script defer src="workshop-boosts.js"></script>
+<script defer src="moon-campaign.js"></script>
+<script defer src="moon-knots.js"></script>
+<script defer src="queencard-notes.js"></script>
+<script defer src="mono-notes.js"></script>
+<script defer src="midnight-rehearsal.js"></script>
+<script defer src="workshop-puzzles.js"></script>
+<script defer src="winter-games.js"></script>
+<script defer src="activities.js"></script>
+<script defer src="packing-events.js"></script>
+<script defer src="gift-rain.js"></script>
+<script defer src="toy-shelf.js"></script>
+<script defer src="track-skins.js"></script>
+<script defer src="winter-shop.js"></script>
+<script defer src="workshop-config.js"></script>
+<script defer src="workshop-host.js"></script>
+<script defer src="account-save.js"></script>
+<script defer src="community-gift.js"></script>
+<script defer src="community-tree.js"></script>
+<script defer src="game.js"></script>
+</head>
+<body>
+<header class="header">
+  <div class="header-inner">
+    <p class="header-kicker"><span aria-hidden="true">✦</span> i-dle <span class="kicker-dot" aria-hidden="true"></span> MY, collection</p>
+    <h1 class="brand">MY, <span>Happy New Year</span></h1>
+    <div class="header-flakes" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+  </div>
+</header>
+<p id="game-loading" class="account-notice" role="status">Открываем мастерскую…</p>
+<div id="account-alert" class="account-notice" hidden>
+  <p id="account-alert-text" role="status"></p>
+  <button id="account-reload" type="button" hidden>Открыть сохранение</button>
+  <button id="account-sync" type="button" hidden>Повторить подключение</button>
+  <button id="account-backup" type="button" hidden>Скачать копию прогресса</button>
+  <button id="account-retry-login" type="button" hidden>Войти снова</button>
+</div>
+<aside id="offline-notification" class="workshop-notification" aria-labelledby="offline-title" hidden>
+  <div><h2 id="offline-title">Пока тебя не было</h2><p id="offline-note" role="status"></p></div>
+  <button id="offline-dismiss" type="button" class="winter-close" aria-label="Закрыть уведомление">×</button>
+</aside>
+<main class="room" id="game-room" inert>
+  <div class="layout">
+    <section class="workshop" aria-labelledby="workshop-title">
+      <div class="workshop-head">
+        <h2 id="workshop-title">Моя мастерская</h2>
+        <div class="workshop-actions">
+          <button class="album-open" id="winter-open" data-open-winter type="button" aria-haspopup="dialog">Дела</button>
+          <button class="album-open" id="winter-shop-open" type="button" aria-haspopup="dialog" disabled>Лавка</button>
+          <button class="album-open" id="account-open" type="button" aria-haspopup="dialog" aria-controls="account-dialog" disabled>Аккаунт</button>
+        </div>
+      </div>
+      <p id="workshop-empty">Купи упаковочный стол Миён в разделе «Производство». Здесь появится пиксельная Миён и начнёт упаковку.</p>
+      <div class="panel-scroll" tabindex="0" role="region" aria-label="Рабочие сцены" hidden>
+        <ul id="workshop-machines"></ul>
+      </div>
+    </section>
+    <section class="play" aria-labelledby="play-title">
+      <header class="play-heading"><h2 id="play-title">Упаковка подарков</h2>
+        <button id="actions-open" type="button" aria-label="Цели и доступные действия" aria-haspopup="dialog">Цели</button>
+      </header>
+      <div class="score">
+        <div class="score-value"><strong id="balance"><span id="balance-number">0</span><span id="balance-suffix"></span></strong><span id="unit">подарков</span></div>
+        <p><button type="button" id="click-yield" popovertarget="click-breakdown" aria-haspopup="dialog" title="Открыть расчёт подарков за клик">+1 за клик</button><span class="divider" aria-hidden="true"></span><button type="button" id="rate" popovertarget="rate-breakdown" aria-haspopup="dialog">0 в секунду</button></p>
+      </div>
+      <div class="pack-board">
+        <div class="gift-stage" id="gift-stage" role="group" aria-labelledby="play-title" tabindex="-1">
+          <div class="packing-event-backdrop" aria-hidden="true"></div>
+          <div class="scene-snow" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+          <button id="gift" type="button" aria-label="Упаковать подарок">
+            <img src="art/packing-present.webp" alt="" draggable="false" width="512" height="512">
+          </button>
+          <div class="aurora-glow" aria-hidden="true"></div>
+          <div class="gift-rain-targets" id="gift-rain-targets">
+            <button class="aurora-seal" id="aurora-seal" type="button" aria-label="Поймать печать северного сияния" hidden>
+              <img src="art/events/aurora-seal.webp" alt="" width="144" height="144" draggable="false">
+            </button>
+            <div id="packing-event-targets"></div>
+          </div>
+        </div>
+        <div class="gift-rain-hud" id="gift-rain-hud" hidden>
+          <img id="packing-event-emblem" alt="" width="40" height="40">
+          <div class="packing-event-copy">
+            <strong id="gift-rain-title">Подаркопад</strong>
+            <span id="packing-event-instruction" hidden></span>
+          </div>
+          <div class="packing-event-meters">
+            <span id="gift-rain-time" role="timer" hidden></span><span id="gift-rain-score" hidden></span>
+            <b id="gift-rain-boost" hidden></b><b id="packing-event-effect" hidden></b>
+          </div>
+          <span id="packing-event-clock" aria-hidden="true" hidden></span>
+        </div>
+        <div class="pack-controls">
+          <button class="workshop-actions-open" id="rhythm-boost" type="button" hidden>Бонус к клику</button>
+          <button class="winter-button" id="workshop-reward-open" type="button" hidden>Забрать награду</button>
+          <button id="community-tree-open" class="community-tree-open" type="button" aria-haspopup="dialog">✦ К общей ёлке</button>
+        </div>
+        <div class="packing-event-result">
+          <p id="gift-rain-notice" role="status"></p>
+          <button class="workshop-actions-open" id="aurora-postcard" type="button" aria-haspopup="dialog" hidden>Посмотреть открытку</button>
+        </div>
+      </div>
+      <section id="workshop-toys" aria-labelledby="toy-shelf-title" hidden>
+        <header class="toy-shelf-heading">
+          <h3 id="toy-shelf-title">Полка игрушек</h3>
+          <strong id="workshop-toy-name" class="toy-name"></strong>
+        </header>
+        <div id="workshop-toy-stage"></div>
+      </section>
+      <button class="album-open mobile-winter" data-open-winter type="button" aria-haspopup="dialog">Дела</button>
+    </section>
+    <aside class="store" aria-labelledby="store-title">
+      <div class="store-head"><h2 id="store-title">Производство</h2></div>
+      <nav id="production-tabs" class="production-tabs" aria-label="Разделы производства">
+        <button type="button" data-view="lines" aria-pressed="true">Линии</button>
+        <button class="production-tab-corner" type="button" data-view="upgrades" aria-pressed="false"><span>Усиления</span><span class="production-ready-badge" aria-hidden="true" hidden>!</span></button>
+        <button class="production-tab-corner" type="button" data-view="equipment" aria-pressed="false"><span>Станки</span><span class="production-ready-badge" aria-hidden="true" hidden>!</span></button>
+        <button class="production-tab-corner" type="button" data-view="orders" aria-pressed="false"><span>Задания</span><span class="production-ready-badge" aria-hidden="true" hidden>!</span></button>
+      </nav>
+      <div class="panel-scroll" id="production-scroll" tabindex="0" role="region" aria-label="Содержимое производства">
+        <section id="lines-panel" aria-label="Линии производства">
+          <details class="workshop-purchase-plan" id="purchase-plan" hidden>
+            <summary>Сравнить покупки</summary>
+            <select id="purchase-goal" aria-label="Цель покупки"></select>
+            <div class="purchase-choice"><p id="purchase-estimate"></p><button id="purchase-open" type="button" class="winter-button">К цели</button></div>
+            <div id="purchase-options"></div>
+          </details>
+          <div id="bulk-controls" class="bulk-controls" aria-label="Размер партии" hidden>
+            <span>Партия</span>
+            <button type="button" value="1" aria-pressed="true">×1</button>
+            <button type="button" value="5" aria-pressed="false">×5</button>
+            <button type="button" value="10" aria-pressed="false">×10</button>
+            <button type="button" value="25" aria-pressed="false">×25</button>
+            <button type="button" value="max" aria-pressed="false" title="Купить максимум по текущему балансу">MAX</button>
+          </div>
+          <ul id="machines"></ul>
+        </section>
+        <section id="upgrades-panel" class="production-content" aria-label="Усиления" hidden></section>
+        <section id="equipment-panel" class="production-content" aria-label="Станки и дуэты" hidden></section>
+        <section id="orders-panel" class="production-content" aria-label="Задания" hidden>
+          <div id="workshop-task-board"></div>
+          <div id="timed-work-content" aria-label="Задания на время" hidden></div>
+        </section>
+      </div>
+      <p class="store-note" id="store-note" tabindex="-1"></p>
+    </aside>
+  </div>
+</main>
+<dialog id="community-tree" aria-labelledby="community-title" data-page="square">
+  <header class="winter-head">
+    <h2 id="community-title">Ёлка Неверлендов</h2>
+    <form method="dialog"><button id="community-close" type="submit" class="winter-close" aria-label="Закрыть площадь">×</button></form>
+  </header>
+  <nav class="community-nav" aria-label="Новогодняя площадь">
+    <button type="button" data-community-page="square" aria-pressed="true">Площадь</button>
+    <button type="button" data-community-page="gift" aria-pressed="false">Оформить подарок</button>
+    <button type="button" data-community-page="rating" aria-pressed="false">Рейтинг</button>
+  </nav>
+  <div class="community-shell">
+    <section class="community-square" aria-label="Общая площадь">
+      <figure class="community-scene">
+        <img class="community-backdrop" src="art/community-tree.webp" width="1200" height="800" alt="Большая заснеженная ёлка на зимней площади">
+        <div class="community-salute" aria-hidden="true">★</div>
+        <div id="community-boxes" class="community-boxes" aria-label="Подарки перед ёлкой"></div>
+        <p id="community-gift-tag" class="community-gift-tag" hidden><span id="community-tag-text"></span><button type="button" id="community-tag-close" aria-label="Закрыть бирку">×</button></p>
+      </figure>
+      <div class="community-goal">
+        <div class="community-totals"><div><span>Собрали вместе</span><strong id="community-total">—</strong><p id="community-count"></p></div>
+          <div class="community-target"><span>Общая цель</span><strong id="community-target" title="1 000 000 000 000 000 000 подарков">1 квинт.</strong><p id="community-deadline"></p></div></div>
+        <div class="community-meter">
+          <div class="community-meter-caption"><label for="community-progress" id="community-next">Загружаем общую площадь…</label>
+            <span id="community-percent" aria-hidden="true"></span></div>
+          <progress id="community-progress" max="100" value="0"></progress>
+          <div class="community-meter-track" id="community-meter-track" aria-hidden="true"></div>
+        </div>
+        <p id="community-network" class="community-network" role="status" hidden></p>
+        <button type="button" id="community-postcard" class="community-primary" hidden>Открыть памятную открытку</button>
+      </div>
+    </section>
+    <section id="community-gift-panel" class="community-panel" aria-label="Оформить подарок">
+      <p id="community-guest" hidden>Войди в аккаунт, чтобы положить подарок под общую ёлку. <button type="button" id="community-sign-in">Войти</button></p>
+      <p id="community-closed" hidden>Итоговый рейтинг и подарки остались на площади.</p>
+      <form id="community-donation" autocomplete="off" hidden>
+        <fieldset id="community-fields">
+          <div class="community-preview">
+            <canvas class="community-box-art" id="community-preview-box" width="160" height="142" aria-hidden="true"></canvas>
+          </div>
+          <nav class="community-material-nav" aria-label="Оформление подарка">
+            <button type="button" data-material="wrapping" aria-pressed="true">Бумага</button>
+            <button type="button" data-material="ribbon" aria-pressed="false">Бант</button>
+            <button type="button" data-material="tag" aria-pressed="false">Бирка</button>
+          </nav>
+          <section class="community-material" id="community-wrapping-options">
+            <header><p>Новые узоры за каждые 3 уровня в «Раскрое Миён».</p><button type="button" class="community-link" data-tree-open="paper">К раскрою</button></header>
+            <div class="community-palette" id="community-wrapping-swatches" role="group" aria-label="Открытые узоры бумаги"></div>
+          </section>
+          <section class="community-material" id="community-ribbon-options" hidden>
+            <header><p>Банты открываются за прохождение «Лунных узлов».</p><button type="button" class="community-link" data-tree-open="moon">К узлам</button></header>
+            <div class="community-palette" id="community-ribbon-swatches" role="group" aria-label="Открытые банты"></div>
+            <p class="community-empty-material" id="community-ribbon-empty" hidden>Реши первый узор, чтобы получить бант.</p>
+          </section>
+          <div id="community-tag-options" class="community-tag-options" hidden>
+            <label>Игровой ник<input name="nickname" maxlength="24" placeholder="Анонимный Неверленд"></label>
+            <label>Подпись<input name="note" maxlength="100" placeholder="Твоё пожелание" type="text"></label>
+          </div>
+          <input type="hidden" name="wrapping" value="fir"><input type="hidden" name="ribbon" value="none">
+          <div class="community-pledge">
+            <nav class="community-material-nav community-fund-nav" aria-label="Как сделать взнос">
+              <button type="button" data-fund="wallet" aria-pressed="true">Из запаса</button>
+              <button type="button" data-fund="rewards" aria-pressed="false">За задания</button>
+              <button type="button" data-fund="craft" aria-pressed="false">Из ателье</button>
+            </nav>
+            <div class="community-fund" id="community-wallet-fund">
+              <label for="community-amount">Сколько взять из запаса ёлки</label>
+              <div class="community-amount-row">
+                <input id="community-amount" name="amount" type="text" inputmode="numeric" maxlength="23" placeholder="Сумма">
+                <div class="community-presets" aria-label="Доля запаса для ёлки"><button type="button" data-share="10">10%</button><button type="button" data-share="25">25%</button><button type="button" data-share="100">Максимум</button></div>
+              </div>
+              <p id="community-wallet">Запас для ёлки —</p>
+              <p class="community-hint" id="community-wallet-rules"></p>
+            </div>
+            <div class="community-fund" id="community-rewards-fund" hidden>
+              <p class="community-hint">Заверши первый рейс по маршруту или заказ недели, чтобы получить разовый взнос для ёлки.</p>
+              <div class="community-rewards" id="community-rewards" role="group" aria-label="Заработанные взносы"></div>
+              <div class="community-task-links">
+                <button type="button" class="community-link" data-tree-open="rail">К рейсам</button>
+                <button type="button" class="community-link" data-tree-open="weekly">К заказу недели</button>
+              </div>
+            </div>
+            <div class="community-fund" id="community-craft-fund" hidden>
+              <div class="community-recipe">
+                <img src="art/factory/midnight-set.webp" alt="" width="56" height="56">
+                <div><strong>Полуночный набор</strong><p id="community-kit-value"></p><small id="community-recipe"></small></div>
+                <button type="button" class="community-link" data-tree-open="recipe">В ателье</button>
+              </div>
+              <label for="community-kit-count">Сколько наборов отправить</label>
+              <div class="community-amount-row">
+                <input id="community-kit-count" type="number" inputmode="numeric" min="1" step="1" value="1" disabled>
+                <button type="button" class="community-link" id="community-kit-max">Весь запас</button>
+              </div>
+              <p class="community-hint" id="community-kit-stock"></p>
+              <p id="community-cargo-warning" class="pinned-cargo-warning" hidden></p>
+            </div>
+            <p id="community-pledge-total" class="community-pledge-total" hidden></p>
+            <button class="community-primary" type="submit" id="community-submit">Положить под ёлку</button>
+          </div>
+        </fieldset>
+      </form>
+      <p id="community-receipt" role="status" hidden></p>
+    </section>
+    <section id="community-rating-panel" class="community-panel community-rating" aria-label="Рейтинг вкладов" hidden>
+      <p>В рейтинге учитываются подарки из запаса площади и взносы мастерской.</p>
+      <h3>Рейтинг вкладов</h3>
+      <ol id="community-leaders"></ol>
+      <p id="community-personal"></p>
+    </section>
+  </div>
+</dialog>
+<dialog id="community-card-dialog" aria-labelledby="community-card-title">
+  <header class="winter-head">
+    <h2 id="community-card-title">Новый год у общей ёлки</h2>
+    <form method="dialog"><button type="submit" class="winter-close" aria-label="Закрыть открытку">×</button></form>
+  </header>
+  <figure class="community-card-figure">
+    <img src="art/community-postcard.webp" width="1200" height="800" alt="Пять участниц i-dle встречают Новый год вместе у ёлки" loading="lazy">
+    <figcaption>С Новым годом, Неверленды! Спасибо, что под этой ёлкой есть и твой подарок.</figcaption>
+  </figure>
+</dialog>
+<dialog id="actions-dialog" aria-labelledby="actions-title">
+  <header class="winter-head">
+    <h2 id="actions-title">Доступные действия</h2>
+    <form method="dialog"><button type="submit" class="winter-close" id="actions-close" aria-label="Закрыть доступные действия">×</button></form>
+  </header>
+  <div id="actions-list" class="workshop-actions-list">
+    <section id="workshop-goal" class="workshop-action-group workshop-goal" aria-labelledby="workshop-goal-heading" hidden>
+      <h3 id="workshop-goal-heading">Следующая цель</h3>
+      <div class="workshop-action">
+        <div><strong id="workshop-goal-title"></strong><p id="workshop-goal-text"></p></div>
+        <button type="button" id="workshop-goal-open"></button>
+      </div>
+    </section>
+    <section id="pinned-route" class="pinned-route-plan" aria-labelledby="pinned-route-title" hidden></section>
+    <div id="actions-groups"></div>
+  </div>
+</dialog>
+<section id="click-breakdown" class="score-breakdown" popover role="dialog" aria-labelledby="click-title">
+  <header class="rate-head">
+    <h2 id="click-title">Подарки за клик</h2>
+    <button class="winter-close" type="button" popovertarget="click-breakdown" popovertargetaction="hide" aria-label="Закрыть расчёт клика">×</button>
+  </header>
+  <div class="rate-content">
+    <dl id="click-summary" class="rate-values rate-summary"></dl>
+    <details class="click-detail"><summary>База и множители</summary><dl id="click-base-values" class="rate-values"></dl></details>
+    <details id="click-support" class="click-detail" hidden><summary>Добавка от автовыпуска</summary><dl id="click-support-values" class="rate-values"></dl></details>
+    <details class="click-detail click-goals" open><summary>Цели для усиления клика</summary><div id="click-goals"></div></details>
+  </div>
+</section>
+<section id="rate-breakdown" class="score-breakdown" popover role="dialog" aria-labelledby="rate-title">
+  <header class="rate-head">
+    <h2 id="rate-title">Автовыпуск подарков</h2>
+    <button class="winter-close" type="button" popovertarget="rate-breakdown" popovertargetaction="hide" aria-label="Закрыть расчёт">×</button>
+  </header>
+  <div class="rate-content">
+    <dl id="rate-summary" class="rate-values rate-summary"></dl>
+    <details id="rate-global"><summary>Общие бонусы</summary><dl id="rate-global-values" class="rate-values"></dl></details>
+    <h3>Выпуск по линиям</h3>
+    <div id="rate-lines"></div>
+  </div>
+</section>
+<dialog id="winter-dialog" aria-labelledby="winter-title">
+  <header class="winter-head">
+    <h2 id="winter-title">Дела</h2>
+    <form method="dialog"><button type="submit" class="winter-close" id="winter-close" aria-label="Закрыть зимние дела">×</button></form>
+  </header>
+  <nav id="winter-tabs" aria-label="Дела"></nav>
+  <p id="winter-rail-lock" class="winter-rail-lock" hidden>Для рейсов сначала открой транспортную линию в «Производстве».</p>
+  <p id="winter-message" role="status" hidden></p>
+  <div id="winter-content"></div>
+  <p id="winter-toast" role="status" hidden></p>
+</dialog>
+<dialog id="mini-game-intro" aria-labelledby="mini-game-intro-title" aria-describedby="mini-game-intro-instruction">
+  <img alt="" width="1200" height="400">
+  <div class="mini-welcome-copy">
+    <h2 id="mini-game-intro-title"></h2>
+    <p id="mini-game-intro-instruction"></p>
+    <p id="mini-game-intro-reward"></p>
+    <form method="dialog"><button class="winter-button" type="submit" autofocus></button></form>
+  </div>
+</dialog>
+<dialog id="winter-detail" aria-labelledby="winter-detail-title">
+  <header class="winter-head">
+    <h2 id="winter-detail-title"></h2>
+    <form method="dialog"><button type="submit" class="winter-close" id="winter-detail-close" aria-label="Закрыть окно">×</button></form>
+  </header>
+  <p id="winter-detail-message" role="status" hidden></p>
+  <div id="winter-detail-content"></div>
+</dialog>
+<dialog id="winter-shop" aria-labelledby="winter-shop-title" data-view="roulette">
+  <header class="winter-head">
+    <h2 id="winter-shop-title">Лавка</h2>
+    <form method="dialog"><button id="winter-shop-close" class="winter-close" type="submit" aria-label="Закрыть лавку">×</button></form>
+  </header>
+  <nav id="winter-shop-tabs" aria-label="Разделы лавки">
+    <button class="winter-button" type="button" data-shop-view="roulette" aria-pressed="true">Скины</button>
+    <button class="winter-button" type="button" data-shop-view="toys" aria-pressed="false" aria-controls="shop-toys">Игрушки</button>
+    <button class="winter-button" type="button" data-shop-view="themes" aria-pressed="false">Темы сайта</button>
+    <button class="winter-button" type="button" data-shop-view="album" aria-pressed="false">Альбом</button>
+  </nav>
+  <p id="winter-shop-notice" class="live" role="status"></p>
+  <div id="winter-shop-content"></div>
+  <section id="shop-toys" aria-label="Коллекция игрушек" hidden>
+    <p id="toy-collection-notice" role="status" hidden></p>
+    <div id="toy-collection-content"></div>
+  </section>
+  <section id="shop-album" aria-labelledby="album-title" hidden>
+    <header class="album-head">
+      <h3 id="album-title">Альбом фабричных серий</h3>
+      <div class="album-help">
+        <button id="album-help-toggle" type="button" aria-label="Как собрать серию" aria-controls="album-help-text" aria-expanded="false">i</button>
+        <p id="album-help-text">Купи линии в указанном количестве и собери серию за подарки. Она навсегда усилит выпуск этих линий и откроет фон для упаковки. Для некоторых рейсов нужны собранные серии.</p>
+      </div>
+    </header>
+    <p id="album-message" class="live" role="status"></p>
+    <div id="album-cards"></div>
+    <button id="community-album-card" class="community-primary" type="button" hidden>Открытка «Ёлка Неверлендов»</button>
+  </section>
+</dialog>
+<dialog id="account-dialog" aria-labelledby="account-title">
+  <header class="winter-head">
+    <h2 id="account-title">Аккаунт</h2>
+    <form method="dialog"><button type="submit" class="winter-close" aria-label="Закрыть окно аккаунта">×</button></form>
+  </header>
+  <div class="settings-body">
+    <section class="account-settings" id="account-auth" aria-labelledby="account-auth-title" hidden>
+      <h3 id="account-auth-title">Вход</h3>
+      <button type="button" id="account-google">Войти через Google</button>
+      <form id="account-email-form">
+        <label for="account-email">Почта</label>
+        <input type="email" name="email" id="account-email" autocomplete="email" maxlength="254" required>
+        <button type="submit" id="account-email-send">Отправить ссылку для входа</button>
+      </form>
+      <p id="account-auth-status" role="status"></p>
+    </section>
+    <section class="account-settings" aria-labelledby="account-save-title">
+      <h3 id="account-save-title">Сохранение</h3>
+      <p id="account-status" role="status"></p>
+      <button type="button" id="settings-backup">Скачать копию прогресса</button>
+      <button type="button" id="settings-recovered-backup" hidden>Скачать копию до конфликта</button>
+      <button type="button" id="settings-import">Восстановить из файла</button>
+      <input type="file" id="settings-save-file" accept=".json,application/json" hidden>
+      <p id="settings-import-status" role="status" hidden></p>
+      <button type="button" id="account-signout" hidden>Выйти из аккаунта</button>
+      <p id="account-signout-status" role="status" hidden></p>
+    </section>
+    <details class="settings-bonuses" id="bonus-breakdown"><summary>Активные бонусы мастерской</summary><ul id="bonus-list"></ul></details>
+    <p class="settings-offline" id="offline-rules"></p>
+    <button type="button" id="reset-start" class="settings-reset" aria-expanded="false" aria-controls="reset-confirmation">Сбросить весь прогресс</button>
+    <section id="reset-confirmation" hidden>
+      <p>Твоё сохранение, включая подарки, производство, заказы и коллекции, будет сброшено. Игра начнётся с нуля.</p>
+      <div class="reset-actions">
+        <button type="button" id="reset-cancel">Отмена</button>
+        <button type="button" id="reset-confirm" class="settings-reset">Да, сбросить</button>
+      </div>
+    </section>
+    <p id="reset-error" role="status" hidden></p>
+  </div>
+</dialog>
+<div class="live" id="status" role="status"></div>
+</body>
+</html>

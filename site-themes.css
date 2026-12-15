@@ -1,0 +1,126 @@
+[data-theme-palette="classic"] {
+  --theme-back:#78152f; --theme-sky:#ce3c50; --theme-shadow:#65152a; --theme-star:#ffe0a5;
+  --theme-ink:#361d29; --theme-muted:#67434b; --theme-accent:#aa2343; --theme-edge:#d6aaa2;
+  --theme-paper:#fff8e9; --theme-surface:#fffdf5; --theme-header:#ffe9dc; --theme-control:#fff0d1;
+}
+:is(:root[data-workshop-theme="lunar"],[data-theme-palette="lunar"]) {
+  --theme-back:#1f193c; --theme-sky:#5d4396; --theme-shadow:#271946; --theme-star:#e9d8ff;
+  --theme-ink:#322247; --theme-muted:#584569; --theme-accent:#624099; --theme-edge:#bfb0d8;
+  --theme-paper:#eee5fa; --theme-surface:#fbf8ff; --theme-header:#e6d9f6; --theme-control:#e4d7f4;
+}
+:is(:root[data-workshop-theme="evergreen"],[data-theme-palette="evergreen"]) {
+  --theme-back:#102c2b; --theme-sky:#347359; --theme-shadow:#123d32; --theme-star:#ffe1a0;
+  --theme-ink:#203b32; --theme-muted:#3f5b50; --theme-accent:#276248; --theme-edge:#a9c5af;
+  --theme-paper:#eaf1dd; --theme-surface:#f9fbf3; --theme-header:#dcecd8; --theme-control:#edf0d3;
+}
+:is(:root[data-workshop-theme="blush"],[data-theme-palette="blush"]) {
+  --theme-back:#602d51; --theme-sky:#b86b88; --theme-shadow:#64334e; --theme-star:#ffe0cd;
+  --theme-ink:#4b2741; --theme-muted:#6a4760; --theme-accent:#963f6b; --theme-edge:#d3abbc;
+  --theme-paper:#f8e9ed; --theme-surface:#fffbfd; --theme-header:#f5dce7; --theme-control:#f5e1e6;
+}
+:is(:root[data-workshop-theme="polar"],[data-theme-palette="polar"]) {
+  --theme-back:#142841; --theme-sky:#2e7185; --theme-shadow:#173a51; --theme-star:#bff6ec;
+  --theme-ink:#1d354a; --theme-muted:#3d586b; --theme-accent:#205e78; --theme-edge:#a8c4d2;
+  --theme-paper:#e9f4f8; --theme-surface:#f7fdff; --theme-header:#d9ecf4; --theme-control:#dceef3;
+}
+:is(:root[data-workshop-theme="dark"],[data-theme-palette="dark"]) {
+  --theme-back:#111019; --theme-sky:#322944; --theme-shadow:#100d17; --theme-star:#ead0a5;
+  --theme-ink:#f2eafa; --theme-muted:#c6b8d2; --theme-accent:#684a91; --theme-edge:#665772;
+  --theme-paper:#241d2f; --theme-surface:#2e2639; --theme-header:#3a2f47; --theme-control:#493958;
+}
+
+.winter-theme-sample {
+  display:grid; align-items:end; aspect-ratio:1.8; padding:14% 9% 9%; overflow:hidden;
+  border:1px solid var(--theme-edge);
+  background:radial-gradient(ellipse at 55% 0,var(--theme-sky),var(--theme-back));
+}
+.winter-theme-layout {
+  display:grid; grid-template-columns:1fr 1.5fr 1fr; gap:4px; height:100%; padding:4px;
+  background:var(--theme-paper); border:1px solid var(--theme-ink); box-shadow:3px 3px var(--theme-shadow);
+}
+.winter-theme-layout i {
+  border:1px solid var(--theme-edge); background:
+    linear-gradient(var(--theme-header) 23%,transparent 23%),
+    linear-gradient(to right,var(--theme-accent) 72%,transparent 72%) 50% 80% / 80% 10% no-repeat,
+    var(--theme-surface);
+}
+.winter-theme-layout i:nth-child(2) {
+  background:
+    linear-gradient(var(--theme-header) 23%,transparent 23%),
+    linear-gradient(var(--theme-control) 42%,transparent 42%),
+    radial-gradient(ellipse,var(--theme-sky),var(--theme-back)) 50% 72% / 85% 43% no-repeat,
+    var(--theme-surface);
+}
+
+:root[data-workshop-theme] {
+  --ink:var(--theme-ink); --muted:var(--theme-muted); --cream:var(--theme-paper);
+  --red:var(--theme-accent); --line:var(--theme-edge); --gold:var(--theme-star);
+  color:var(--ink); background:var(--theme-back);
+}
+[data-workshop-theme] body {
+  background:repeating-linear-gradient(0deg,#ffffff12 0 1px,transparent 1px 5px),
+    repeating-linear-gradient(90deg,#ffffff0c 0 1px,transparent 1px 5px),
+    radial-gradient(ellipse at 51% 0,var(--theme-sky),var(--theme-back) 85%);
+}
+[data-workshop-theme] .brand { text-shadow:2px 3px var(--theme-shadow),5px 7px var(--theme-shadow); }
+[data-workshop-theme] :is(.brand span,.header-kicker>span:first-child) { color:var(--theme-star); }
+[data-workshop-theme] .header-flakes i { background-color:var(--theme-star); }
+[data-workshop-theme] .room { box-shadow:9px 9px var(--theme-shadow); }
+[data-workshop-theme] .layout { background:repeating-linear-gradient(135deg,var(--theme-surface) 0 9px,var(--theme-paper) 9px 18px); }
+[data-workshop-theme] :is(.workshop,.store,.play) { background:var(--theme-surface); box-shadow:3px 3px var(--theme-edge); }
+[data-workshop-theme] :is(.workshop-head,.store-head,.play h2,.toy-shelf-heading,.winter-head,.album-head,.rate-head,.account-notice) { background:var(--theme-header); border-color:var(--theme-ink); }
+[data-workshop-theme] :is(.pack-board,.score,.shelf-scene,.store-note,.production-tabs,.bulk-controls,#winter-tabs,#winter-shop-tabs) { background:var(--theme-paper); border-color:var(--theme-edge); }
+[data-workshop-theme] :is(.workshop-shelf,.production-card,.album-card,.winter-shop-card,.score-breakdown,.equipment-card,.craft-card,.rate-line) { background:var(--theme-surface); border-color:var(--theme-edge); }
+[data-workshop-theme] .album-card { border-top-color:var(--series,var(--theme-accent)); }
+[data-workshop-theme] .winter-shop-card { border-top-color:var(--theme-accent); }
+[data-workshop-theme] :is(.album-locked,.machine-info span,.album-card-lines li:not(.fulfilled)) {
+  background:var(--theme-control); border-color:var(--theme-edge); color:var(--theme-ink);
+}
+[data-workshop-theme] :is(#balance,#click-yield,#rate,.album-card h3,.winter-shop-card h3,.machine .output,.production-content>h3) { color:var(--theme-ink); }
+[data-workshop-theme] :is(.shelf-count,.shelf-extra,.winter-shop-card p:not(.winter-shop-owned)) { color:var(--theme-muted); }
+[data-workshop-theme] :is(#winter-shop,#winter-dialog,#mini-game-intro,#winter-detail,#account-dialog,#community-tree,#community-card-dialog,#actions-dialog) {
+  background:var(--theme-paper); color:var(--theme-ink); border-color:var(--theme-ink); box-shadow:6px 6px var(--theme-shadow);
+}
+[data-workshop-theme] :is(.buy,.winter-button):not(:disabled) { background:var(--theme-accent); color:#fff; border-color:var(--theme-ink); }
+[data-workshop-theme] :is(.buy,.winter-button):not(:disabled):hover { background:var(--theme-shadow); }
+[data-workshop-theme] :is(.album-open,.winter-close,#actions-open,#album-help-toggle,#community-tree-open):not(:disabled),
+[data-workshop-theme] :is(.production-tabs,.production-upgrade-tabs,.bulk-controls,#winter-tabs,#winter-shop-tabs,.mini-tabs) button[aria-pressed="false"]:not(:disabled) {
+  color:var(--theme-ink); background:var(--theme-control); border-color:var(--theme-edge); box-shadow:none;
+}
+[data-workshop-theme] :is(.production-tabs,.production-upgrade-tabs,.bulk-controls,#winter-tabs,#winter-shop-tabs,.mini-tabs) button[aria-pressed="true"] {
+  color:#fff; background:var(--theme-accent); border-color:var(--theme-ink); box-shadow:none;
+}
+[data-workshop-theme] .panel-scroll { scrollbar-color:var(--theme-accent) var(--theme-header); }
+[data-workshop-theme] .panel-scroll::-webkit-scrollbar-thumb { background:var(--theme-accent); border-color:var(--theme-header); }
+[data-workshop-theme] .panel-scroll::-webkit-scrollbar-track { background:var(--theme-header); }
+[data-workshop-theme] [data-target-highlight] { outline-color:var(--theme-accent); }
+
+:root[data-workshop-theme="dark"] { color-scheme:dark; }
+[data-workshop-theme="dark"] :is(.room,.workshop,.store,.play,.score,.pack-board,.winter-head,.album-head,
+  #winter-shop,#winter-dialog,#mini-game-intro,#winter-detail,#account-dialog,#community-tree,#community-card-dialog,#actions-dialog) {
+  border-color:var(--theme-edge);
+}
+[data-workshop-theme="dark"] :is(.buy,.winter-button):not(:disabled) { border-color:#8467a5; box-shadow:none; }
+[data-workshop-theme="dark"] :is(.buy,.winter-button):disabled {
+  background:#382f43; color:#bbaec9; border-color:#61536c;
+}
+[data-workshop-theme="dark"] :is(.upgrade-group>summary,.click-intro,.click-upgrade,.workshop-purchase-plan,
+  .rate-summary,.rate-line[open] summary,.settings-body button,.account-settings,.account-notice button,.album-locked .album-card-visual,
+  #winter-shop-tabs button[aria-pressed="false"],#community-tree-open) {
+  background:var(--theme-header); color:var(--theme-ink); border-color:var(--theme-edge);
+}
+[data-workshop-theme="dark"] :is(.machine-wish,.machine .locked,.boost-card-lines,.boost-card-preview,.click-upgrade p,
+  .click-upgrade strong,.click-upgrade h4,.click-upgrade footer b,.rate-line summary,.rate-line summary small,
+  .rate-values dt,.rate-values dd,.rate-empty,.account-notice,.account-notice a,.settings-body a,.settings-offline,.settings-bonuses,
+  .workshop-purchase-plan summary,.upgrade-group>summary::before,.requirements>summary) {
+  color:var(--theme-muted);
+}
+[data-workshop-theme="dark"] :is(.winter-shop-card .winter-shop-owned,.album-card-lines li.fulfilled,.boost-card-owned) {
+  background:#283c37; color:#c8ebd4; border-color:#506e62;
+}
+[data-workshop-theme="dark"] :is(.album-card-bonus,.boost-card header strong,.boost-card footer b) { color:#c8ebd4; }
+[data-workshop-theme="dark"] :is(.boost-card h3,.equipment-card h3) { color:var(--theme-ink); }
+[data-workshop-theme="dark"] :is(#winter-content,#winter-detail-content) {
+  --ink:#361d29; --muted:#67434b;
+  color:var(--ink); background:#e8dbe5;
+}

@@ -1,0 +1,157 @@
+#winter-dialog.is-moon .mini-tabs [aria-pressed=true] { background:#513047; color:#fff4e6; border-color:#513047; box-shadow:none; }
+
+.moon-game { --moon-plum:#513047; --moon-night:#261e35; --moon-gold:#f8d09a; --moon-paper:#fff9e8; --moon-border:#c499a0; --moon-ink:#493044; color:var(--moon-ink); }
+.moon-game p { line-height:1.42; }
+.moon-hero { display:grid; grid-template-columns:minmax(0,1.75fr) minmax(0,1fr); background:var(--moon-plum); color:#fff5e6; border:1px solid #80566f; box-shadow:2px 2px #d7a49d; }
+.moon-hero img { display:block; width:100%; height:clamp(90px,14dvh,150px); object-fit:cover; object-position:65% 60%; }
+.moon-hero > div { display:grid; align-content:center; gap:5px; padding:10px 16px; }
+.moon-hero h2 { margin:0; color:#ffe0ac; font-size:clamp(1.22rem,2.7vw,1.85rem); line-height:1.08; }
+.moon-hero p { color:#fae8f3; font-size:.86rem; }
+.moon-quiet,.moon-primary { min-height:31px; padding:4px 10px; border:1px solid #c08e98; color:#5b354e; background:#fff3df; font-size:.79rem; font-weight:800; }
+.moon-quiet[aria-pressed=true] { color:#fff4e5; border-color:#70445c; background:#69435e; }
+.moon-primary { color:#fff8e8; background:#9e2f52; border-color:#702645; }
+.moon-quiet:not(:disabled):hover { border-color:#784b70; background:#f1deec; color:#492b46; }
+.moon-primary:hover { background:#742741; }
+.moon-quiet:disabled { color:#8e747e; background:#f0e3da; border-color:#d6b7b8; cursor:default; }
+.moon-game button:focus-visible { outline:2px solid #8e5077; outline-offset:2px; }
+.moon-locked,.moon-play,.moon-cabinet { min-width:0; border:1px solid var(--moon-border); background:var(--moon-paper); }
+.moon-locked { margin-top:8px; padding:13px; }
+.moon-locked p { margin:5px 0 8px; }
+.moon-play-head { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:4px 8px; background:#f4e2e9; padding:7px 10px; border-bottom:1px solid var(--moon-border); }
+#winter-content .moon-play-head h3 { margin:0; color:#512d4b; font-size:1.04rem; }
+.moon-play-head p { margin-top:3px; color:#65465d; font-size:.8rem; }
+.moon-prize { padding:3px 7px; color:#6c3b55; background:#fff2db; border:1px solid #d8ad9e; font-size:.75rem; font-weight:900; white-space:nowrap; }
+.moon-workbench { position:relative; padding:8px 10px; color:#f6d8ef; background:#35263e url("art/minigames/moon-ribbons/velvet.webp") center/300px; border-bottom:1px solid #744b6c; }
+.moon-board { display:grid; grid-template-columns:repeat(var(--moon-size),minmax(0,1fr)); width:100%; height:100%; padding:4px; background:#3b2639 url("art/minigames/moon-ribbons/wood.webp") center/180px;
+  border:1px solid #d3a873; box-shadow:0 0 0 2px #39243c,inset 0 0 12px #150c1b; }
+.moon-tile { position:relative; display:grid; place-items:center; min-width:0; width:100%; aspect-ratio:1; padding:0; border:0; box-shadow:inset 0 0 0 1px #6a4a72; background:#4a3555 url("art/minigames/moon-ribbons/tile.webp") center/cover; color:#edd7ed; isolation:isolate; }
+.moon-tile:nth-child(odd) { background-color:#483351; }
+.moon-tile.is-empty { color:#95729e; background:#2b2037c9; box-shadow:inset 0 0 0 1px #59405c; }
+.moon-tile:disabled { cursor:default; }
+.moon-tile:not(:disabled):not([aria-disabled=true]):hover { z-index:2; box-shadow:inset 0 0 0 1px #ffdfad,0 0 6px #f1ab9559; }
+.moon-tile:focus-visible { z-index:3; outline-color:#ffdc9f; }
+.moon-tile.is-end { background-color:#5b3b51; box-shadow:inset 0 0 0 1px #ad827e; }
+.moon-board.is-tutorial #moon-tile-5 { box-shadow:inset 0 0 0 2px #d4a577,0 0 10px #f9c08b8f; }
+.ribbon-0 { --ribbon:#e0bafa; }
+.ribbon-1 { --ribbon:#ffb1b2; }
+.ribbon-2 { --ribbon:#a7dff8; }
+.ribbon-3 { --ribbon:#a5f0cf; }
+.ribbon-4 { --ribbon:#f9d480; }
+.ribbon-5 { --ribbon:#f7ede2; }
+.moon-track { position:absolute; inset:0; z-index:1; pointer-events:none; opacity:.86; }
+.moon-track.is-lit { opacity:1; filter:brightness(1.15) drop-shadow(0 0 3px var(--ribbon)); }
+.moon-ribbon-piece {
+  display:block; width:100%; height:100%; object-fit:contain; image-rendering:pixelated;
+  transform:rotate(var(--ribbon-turn)); pointer-events:none;
+}
+.moon-joint {
+  position:absolute; top:50%; left:50%; transform:translate(-50%,-50%); display:grid; place-items:center;
+  width:25%; height:25%; min-width:8px; min-height:8px; color:#352039; background:var(--ribbon);
+  border:1px solid #f7dfab; font-size:clamp(.44rem,1.06vw,.72rem); font-style:normal; font-weight:900; line-height:1;
+}
+.moon-tile.is-cross .moon-track.is-horizontal { z-index:2; filter:drop-shadow(0 2px 1px #1f152e); }
+.moon-tile.is-cross .moon-track.is-horizontal.is-lit { filter:brightness(1.15) drop-shadow(0 2px 1px #1f152e); }
+.moon-tile.is-cross .moon-track:not(.is-horizontal) .moon-joint { top:76%; }
+.moon-end,.moon-pin { position:absolute; z-index:3; object-fit:contain; image-rendering:pixelated; pointer-events:none; }
+.moon-end { width:59%; height:59%; top:50%; left:50%; transform:translate(-50%,-50%); filter:drop-shadow(1px 1px #24152d); }
+.moon-tile.is-end .moon-joint { z-index:4; top:auto; bottom:4%; left:4%; width:22%; height:22%; transform:none; }
+.moon-tile.is-end .moon-track { z-index:auto; }
+.moon-pin { top:1px; right:1px; width:24%; height:24%; }
+.moon-controls { display:flex; flex-wrap:wrap; align-items:center; gap:4px 5px; padding:6px 7px; color:#69465d; font-size:.8rem; }
+.moon-controls > span { flex:1; min-width:135px; }
+.moon-controls strong { color:#513047; font-variant-numeric:tabular-nums; }
+.moon-goal { color:#8a4c66; white-space:nowrap; }
+.moon-win { display:flex; align-items:center; gap:7px; padding:4px 7px; margin:7px auto 0; color:#402b37; background:#fff1d9; border:1px solid #d1a281; }
+.moon-win > div { flex:1; min-width:0; }
+.moon-win strong { font-size:.9rem; color:#632f50; }
+.moon-win p { color:#68495b; font-size:.75rem; }
+.moon-win .moon-bow { width:38px; }
+.moon-daily-sigil { color:#814770; font-size:1.4rem; }
+.moon-levels { display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); gap:4px; }
+.moon-level { min-width:0; min-height:32px; padding:2px; display:flex; align-items:center; justify-content:center; gap:3px; color:#5c3553; background:#f9edf1; border:1px solid #c496a4; font-size:.78rem; }
+.moon-level b { font-variant-numeric:tabular-nums; }
+.moon-level span { color:#925c75; }
+.moon-level.is-done { border-color:#cfad8c; background:#fff0d9; }
+.moon-level.is-done span { color:#964220; }
+.moon-level[aria-pressed=true] { color:#fff3df; background:#67425d; border-color:#67425d; }
+.moon-level[aria-pressed=true] span { color:#ffdb91; }
+.moon-level:disabled { color:#7f6071; background:#f6eee7; border-color:#e4cbc6; cursor:default; }
+.moon-level:disabled span { color:#966f84; }
+.moon-daily,.moon-pending { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:4px 8px; padding:6px 8px; margin:5px 7px 7px; color:#66435a; background:#f4e3e8; border:1px solid #d1a6ac; }
+.moon-daily { flex:none; margin:0; background:#f9e9eb; border-left:3px solid #89577e; }
+.moon-daily strong,.moon-pending strong { color:#5e3450; font-size:.84rem; }
+.moon-daily-date { margin-inline-start:6px; color:#765468; font-size:.74rem; }
+.moon-daily small { display:block; color:#765468; font-size:.73rem; }
+.moon-pending { background:#f8ebd4; font-size:.79rem; }
+.moon-cabinet {
+  --garden-edge:#cfabb8; --garden-red:#8b4e73;
+  padding:11px; margin-top:7px;
+}
+.moon-cabinet-head { display:flex; justify-content:space-between; align-items:center; gap:5px; margin-bottom:5px; }
+#winter-content .moon-cabinet h3 { margin:0; color:#5b344f; font-size:1.12rem; }
+.moon-cabinet-head > span { padding:3px 7px; color:#6c3b55; border:1px solid #d8ad9e; background:#fff2db; font-size:.83rem; font-weight:800; }
+.moon-equipped,.moon-equip-status { padding:4px 6px; border:1px solid #bd8e8f; color:#58334e; background:#f6e5e6; font-size:.8rem; }
+.moon-equipped { display:flex; align-items:center; gap:8px; border-color:#936783; color:#fff1e6; background:#513047; }
+.moon-equipped > div { flex:1; min-width:0; display:grid; gap:2px; }
+.moon-equipped small { color:#ffdda9; }
+.moon-equipped span { color:#f5ddeb; font-size:.74rem; }
+.moon-equipped .moon-bow { width:36px; }
+.moon-bow-grid { padding:0; margin:5px 0 0; list-style:none; }
+.moon-game:not(.arcade-game) .moon-bow-grid { grid-template-columns:repeat(auto-fit,minmax(min(38%,125px),1fr)); }
+.moon-bow-card {
+  background:radial-gradient(ellipse at 50% 30%,#fffbef,#f8e9df 75%);
+}
+.moon-bow-card:not(.seed-locked):hover { border-color:#89577e; }
+.moon-bow-card .moon-bow { width:100%; height:100%; min-height:0; aspect-ratio:auto; }
+.moon-bow-card .garden-mystery { display:grid; place-items:center; }
+.moon-bow-caption { display:grid; gap:2px; color:#683553; overflow-wrap:anywhere; text-wrap:balance; }
+.moon-bow-caption small { color:#765569; font-size:.75rem; }
+.moon-bow-equipped {
+  position:absolute; top:5px; right:5px; padding:2px 4px; background:#5d3957; color:#fff4db; font-size:.7rem;
+}
+.moon-bow { display:block; flex:none; width:47px; height:auto; aspect-ratio:1; object-fit:contain; image-rendering:pixelated; }
+
+@media(max-width:650px) {
+  .moon-hero { grid-template-columns:minmax(0,1.28fr) minmax(0,1fr); }
+  .moon-hero img { height:clamp(67px,11dvh,95px); }
+  .moon-hero > div { padding:5px; }
+  .moon-hero p { font-size:.73rem; }
+  .moon-hero h2 { font-size:1.08rem; }
+  .moon-workbench,.moon-play-head { padding:5px 6px; }
+}
+.moon-board-index { display:block; color:#80596d; font-size:.74rem; font-weight:800; }
+
+.arcade-game .moon-play { display:grid; grid-template-rows:auto minmax(0,1fr) auto; min-height:0; }
+.arcade-game .moon-workbench { display:grid; place-items:center; min-height:0; padding:5px; container-type:size; }
+.arcade-game .moon-board-slot { position:relative; width:min(100cqw,100cqh); aspect-ratio:1; }
+.arcade-game .moon-win .moon-bow { width:clamp(30px,17cqh,84px); }
+.arcade-game .moon-win-actions { display:flex; flex-wrap:wrap; justify-content:center; gap:4px; }
+.arcade-game .moon-controls { padding:4px 5px; }
+.arcade-game .moon-controls button,.arcade-game .moon-win button { min-height:26px; padding:2px 6px; }
+.moon-game .arcade-side-panel { overscroll-behavior:contain; scrollbar-gutter:stable; scrollbar-color:#a66b92 #f7e6df; }
+.arcade-game .moon-cabinet { margin:0; padding:0; border:none; background:none; }
+.moon-cabinet .moon-quiet { min-height:28px; padding:2px 6px; }
+
+.moon-end-cell { position:relative; min-width:0; min-height:0; display:grid; isolation:isolate; }
+.moon-end-cell .moon-tile { height:100%; }
+.moon-track.is-muted,
+.moon-tile.is-cross .moon-track.is-muted { opacity:.28; filter:saturate(.45); }
+.moon-track-toggle {
+  position:absolute; left:1px; bottom:1px; z-index:4; display:grid; place-items:center;
+  min-width:15px; min-height:15px; width:37%; height:37%; padding:0;
+  border:1px solid #f2c599; background:#f9e6d7; color:#4d2750; font-size:.68rem; line-height:1;
+}
+.moon-track-toggle[aria-pressed=true] { color:#fff3dc; background:#894665; border-color:#ffdfb2; }
+@media (pointer:coarse) { .moon-track-toggle { min-width:18px; min-height:18px; } }
+.moon-mobile-menu,.moon-menu-back { display:none; }
+@media (max-width:690px) {
+  .moon-game.arcade-game .arcade-layout { position:relative; grid-template-rows:minmax(0,1fr); }
+  .moon-game .arcade-sidebar { display:none; }
+  .moon-game .moon-controls { gap:3px; }
+  .moon-controls .moon-mobile-menu,.moon-menu-back { display:flex; }
+  .moon-menu-back { justify-content:flex-end; }
+  .moon-game.is-menu-open .moon-play { visibility:hidden; }
+  .moon-game.is-menu-open .arcade-sidebar {
+    display:flex; position:absolute; inset:0; padding:6px; gap:5px;
+  }
+}
