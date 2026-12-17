@@ -63,6 +63,17 @@ const WinterShop = (() => {
     polar:'Полярная станция',
     dark:'Тёмная тема'
   };
+  const sections={
+    album:{title:'Альбом',threshold:300,art:'art/album/backdrops/flower-mail.webp',
+      summary:'Собирай фабричные серии, чтобы открыть фоны и усилить станки.',
+      intro:'На карточке серии написано, какие станки нужны и сколько каждого вида. Купи их в «Производстве → Линии», вернись в альбом и нажми «Собрать». Серия откроет фон для упаковки и навсегда повысит выпуск указанных станков.'},
+    roulette:{title:'Скины',threshold:5_000_000,art:'art/shop/gift-pile.webp',
+      summary:'Скины меняют только внешний вид большой коробки. Они не добавляют подарков за клик или за секунду.',
+      intro:'Выбери бустер и посмотри, какие скины в нём выпадают. Нажми «Крутить», чтобы получить один за подарки. Повторы приносят жетоны для «Обмена». Чтобы применить полученный скин, открой «Мои скины» и нажми «Выбрать».'},
+    toys:{title:'Игрушки',threshold:8_000_000,art:'art/shelf-toys/collection.webp',
+      summary:'Игрушки живут на полке под большой коробкой и украшают мастерскую.',
+      intro:'Выбери игрушку и проверь условие на карточке. Если указаны две линии, достаточно купить нужное количество станков одной из них. После первой покупки под большой коробкой появится полка. Игрушки не влияют на выпуск подарков.'}
+  };
   const packs={
     classic:{name:'Зимняя классика',price:5_000_000,tokens:1,
       prizes:['classic','tangerine','rose','crystal','fireworks']},
@@ -92,12 +103,30 @@ const WinterShop = (() => {
     const owned=['classic',...Object.keys(skins).filter(id=>id!=='classic'&&Array.isArray(saved?.owned)&&saved.owned.includes(id))];
     const lastPrize=owned.includes(saved?.lastPrize)?saved.lastPrize:null;
     const lastPrizeRepeated=Boolean(lastPrize&&saved?.lastPrizeRepeated===true);
+    const access={};
+    for(const id of Object.keys(sections)){
+      const entry=saved?.access?.[id];
+      if(entry?.unlocked===true){
+        access[id]={unlocked:true,announced:entry.announced===true,introduced:entry.introduced===true};
+      }
+    }
     return {levels,owned,equipped:owned.includes(saved?.equipped)?saved.equipped:'classic',
       theme:Object.hasOwn(themes,saved?.theme)?saved.theme:'classic',
       tokens:validTokens(saved?.tokens)?saved.tokens:0,lastPrize,lastPrizeRepeated,
       lastPrizeTokens:lastPrizeRepeated&&validTokens(saved?.lastPrizeTokens)?
         Math.min(prizePacks[lastPrize].tokens,saved.lastPrizeTokens):0,
-      toys:WorkshopToys.restore(saved?.toys)};
+      toys:WorkshopToys.restore(saved?.toys),access};
+  }
+  function unlockSections(state,balance,hasSeries=false){
+    const used={album:hasSeries,roulette:state.owned.length>1||state.lastPrize!==null||state.tokens>0,
+      toys:state.toys.owned.length>0};
+    let changed=false;
+    for(const [id,section] of Object.entries(sections)){
+      if(state.access[id]||(!used[id]&&balance<section.threshold))continue;
+      state.access[id]={unlocked:true,announced:used[id],introduced:false};
+      changed=true;
+    }
+    return changed;
   }
   function effects(state){
     const value=id=>upgrades[id].values[state.levels[id]-1]??0;
@@ -145,22 +174,41 @@ const WinterShop = (() => {
     return true;
   }
 
+  function attachThemes(state,changed){
+    const grid=document.getElementById('account-theme-grid');
+    const notice=document.getElementById('account-theme-notice');
+    grid.innerHTML=Object.entries(themes).map(([id,name])=>
+      '<button class="account-theme-choice" type="button" data-select-theme="'+id+'" aria-pressed="'+(state.theme===id)+'">'+
+      '<span class="winter-theme-sample" data-theme-palette="'+id+'" aria-hidden="true">'+
+      '<span class="winter-theme-layout"><i></i><i></i><i></i></span></span>'+
+      '<strong>'+name+'</strong></button>').join('');
+    grid.addEventListener('click',event=>{
+      const button=event.target.closest('[data-select-theme]');
+      const id=button?.dataset.selectTheme;
+      if(!Object.hasOwn(themes,id)||state.theme===id)return;
+      state.theme=id;
+      for(const choice of grid.querySelectorAll('[data-select-theme]')){
+        choice.setAttribute('aria-pressed',String(choice===button));
+      }
+      notice.textContent='Выбрана тема «'+themes[id]+'».';
+      changed();
+    });
+  }
+
   function attach(state,api){
     const dialog=document.getElementById('winter-shop');
     const tabs=document.getElementById('winter-shop-tabs');
+    const tabButtons=[...tabs.querySelectorAll('[data-shop-view]')];
     const content=document.getElementById('winter-shop-content');
     const toys=document.getElementById('shop-toys');
     const album=document.getElementById('shop-album');
     const notice=document.getElementById('winter-shop-notice');
+    const locked=document.getElementById('shop-locked');
+    const intro=document.getElementById('shop-intro');
+    const unlockNotice=document.getElementById('shop-unlock-notice');
+    const unlockLink=document.getElementById('shop-unlock-link');
     const exchangedHere=new Set();
-    let view='roulette', skinView='packs', packId='classic', albumFilter='', shown='', spinning=false, reelMotion;
-
-    function themeCard([id,name]){
-      return '<article class="winter-shop-card winter-shop-theme"><div class="winter-theme-sample" data-theme-palette="'+id+'" aria-hidden="true">'+
-        '<div class="winter-theme-layout"><i></i><i></i><i></i></div></div><h3 id="winter-theme-'+id+'">'+name+'</h3>'+
-        (state.theme===id?'<p class="winter-shop-owned" tabindex="-1">Выбрана</p>':
-          '<button class="buy" type="button" data-select-theme="'+id+'" aria-describedby="winter-theme-'+id+'">Применить тему</button>')+'</article>';
-    }
+    let view='roulette', activeView='', pendingUnlock, skinView='packs', packId='classic', albumFilter='', shown='', spinning=false, reelMotion;
 
     function reelCards(ids){
       return ids.map(id=>'<div class="roulette-slot"><img src="'+skins[id].art+'" alt="" width="512" height="512"></div>').join('');
@@ -236,7 +284,8 @@ const WinterShop = (() => {
     }
 
     function rouletteContent(){
-      const menu='<header class="roulette-toolbar"><nav aria-label="Разделы скинов">'+Object.entries(skinViews).map(([id,name])=>
+      const menu='<p class="shop-skin-note">'+sections.roulette.summary+'</p>'+
+        '<header class="roulette-toolbar"><nav aria-label="Разделы скинов">'+Object.entries(skinViews).map(([id,name])=>
         '<button class="winter-button" type="button" data-skin-view="'+id+'" aria-pressed="'+(id===skinView)+'">'+name+'</button>'
       ).join('')+'</nav><strong>Жетоны · '+integer.format(state.tokens)+'</strong></header>';
       if(skinView==='packs')return '<section class="shop-roulette">'+menu+packContent()+'</section>';
@@ -254,20 +303,79 @@ const WinterShop = (() => {
       return '<section class="shop-roulette">'+menu+filter+description+cards+'</section>';
     }
 
+    function updateUnlockNotice(){
+      const next=Object.keys(sections).find(id=>state.access[id]&&!state.access[id].announced);
+      if(next===pendingUnlock)return;
+      pendingUnlock=next;
+      unlockNotice.hidden=!next;
+      if(!next)return;
+      const section=sections[next];
+      unlockNotice.dataset.section=next;
+      document.getElementById('shop-unlock-image').src=section.art;
+      document.getElementById('shop-unlock-title').textContent='Открыт раздел «'+section.title+'»';
+      document.getElementById('shop-unlock-text').textContent='Порог открытия — '+api.amount(section.threshold)+'.';
+      document.getElementById('shop-unlock-summary').textContent=section.summary;
+      unlockLink.textContent='Открыть «'+section.title+'»';
+    }
+
+    function introduce(section){
+      const entry=state.access[view];
+      if(entry.introduced||intro.open)return;
+      document.getElementById('shop-intro-image').src=section.art;
+      document.getElementById('shop-intro-title').textContent=section.title;
+      document.getElementById('shop-intro-summary').textContent=section.summary;
+      document.getElementById('shop-intro-text').textContent=section.intro;
+      intro.showModal();
+      entry.introduced=true;
+      api.save();
+    }
+
     function update(){
-      if(!dialog.open||content.hidden||view==='roulette'&&spinning)return;
-      const signature=JSON.stringify([view,skinView,packId,albumFilter,state.owned,state.equipped,state.theme,state.tokens,
+      updateUnlockNotice();
+      if(!dialog.open)return;
+      const available=Boolean(state.access[view]);
+      const panelKey=view+':'+available;
+      for(const button of tabButtons){
+        const label=button.querySelector('small');
+        const hide=Boolean(state.access[button.dataset.shopView]);
+        if(label.hidden!==hide)label.hidden=hide;
+      }
+      if(activeView!==panelKey){
+        activeView=panelKey;
+        dialog.dataset.view=available?view:'locked';
+        for(const button of tabButtons){
+          button.setAttribute('aria-pressed',String(button.dataset.shopView===view));
+        }
+        content.hidden=!available||view!=='roulette';
+        toys.hidden=!available||view!=='toys';
+        album.hidden=!available||view!=='album';
+        locked.hidden=available;
+        content.scrollTop=0;
+        album.scrollTop=0;
+        const section=sections[view];
+        if(available){
+          api.viewChanged(view);
+          introduce(section);
+        }else{
+          document.getElementById('shop-locked-image').src=section.art;
+          document.getElementById('shop-locked-title').textContent=section.title;
+          document.getElementById('shop-locked-goal').textContent='Накопи '+api.amount(section.threshold)+' на балансе';
+          document.getElementById('shop-locked-summary').textContent=section.summary;
+        }
+      }
+      if(content.hidden||spinning)return;
+      const signature=JSON.stringify([skinView,packId,albumFilter,state.owned,state.equipped,state.tokens,
         state.lastPrize,state.lastPrizeRepeated,state.lastPrizeTokens]);
       if(shown!==signature){
         shown=signature;
-        content.innerHTML=view==='roulette'?rouletteContent():Object.entries(themes).map(themeCard).join('');
+        content.innerHTML=rouletteContent();
       }
       const currentBalance=api.balance();
       content.querySelectorAll('[data-price]').forEach(button=>button.disabled=currentBalance<BigInt(button.dataset.price));
     }
 
     async function playRoulette(){
-      if(spinning)return;
+      if(spinning||!state.access.roulette)return;
       const pack=packs[packId];
       const previous=pack.prizes.includes(state.lastPrize)?state.lastPrize:pack.prizes[0];
       const result=spin(state,packId,api.spend);
@@ -305,23 +413,31 @@ const WinterShop = (() => {
     function selectView(next){
       if(next!==view)reelMotion?.cancel();
       view=next;
-      dialog.dataset.view=next;
-      content.hidden=next!=='roulette'&&next!=='themes';
-      toys.hidden=next!=='toys';
-      album.hidden=next!=='album';
-      tabs.querySelectorAll('button').forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.shopView===view)));
-      content.scrollTop=0;
-      album.scrollTop=0;
+      activeView='';
       update();
-      api.viewChanged(next);
     }
     function open(next=view){
       notice.textContent='';
       if(!dialog.open)dialog.showModal();
       selectView(next);
     }
-    document.getElementById('winter-shop-open').addEventListener('click',()=>open());
-    dialog.addEventListener('close',()=>reelMotion?.cancel());
+    const shopButton=document.getElementById('winter-shop-open');
+    shopButton.addEventListener('click',()=>open());
+    function acknowledgeUnlock(openSection){
+      const id=pendingUnlock;
+      if(!id)return;
+      state.access[id].announced=true;
+      api.save();
+      updateUnlockNotice();
+      if(openSection)open(id);
+      else (pendingUnlock?unlockLink:shopButton).focus({preventScroll:true});
+    }
+    unlockLink.addEventListener('click',()=>acknowledgeUnlock(true));
+    document.getElementById('shop-unlock-dismiss').addEventListener('click',()=>acknowledgeUnlock(false));
+    dialog.addEventListener('close',()=>{
+      if(intro.open)intro.close();
+      reelMotion?.cancel();
+    });
     tabs.addEventListener('click',event=>{
       const button=event.target.closest('[data-shop-view]');
       if(!button||button.dataset.shopView===view)return;
@@ -334,13 +450,14 @@ const WinterShop = (() => {
       content.querySelector('#roulette-album-filter')?.focus({preventScroll:true});
     });
     content.addEventListener('click',event=>{
+      if(content.hidden||!state.access.roulette)return;
       const button=event.target.closest('button:not(:disabled)');
       if(!button)return;
       if(button.hasAttribute('data-roulette-spin')){
         void playRoulette();
         return;
       }
-      const {selectSkin,selectTheme,skinView:nextView,skinPack,trackPack,exchangeSkin}=button.dataset;
+      const {selectSkin,skinView:nextView,skinPack,trackPack,exchangeSkin}=button.dataset;
       if(nextView||skinPack||trackPack){
         if(nextView){
           if(nextView!==skinView)exchangedHere.clear();
@@ -369,20 +486,16 @@ const WinterShop = (() => {
         if(!state.owned.includes(selectSkin))return;
         state.equipped=selectSkin;
         notice.textContent='Выбран скин «'+skins[selectSkin].name+'».';
-      }else if(Object.hasOwn(themes,selectTheme)){
-        state.theme=selectTheme;
-        notice.textContent='Выбрана тема «'+themes[selectTheme]+'».';
       }else return;
       api.changed();
       if(inOutcome){
         content.querySelector('[data-roulette-spin]:not(:disabled)')?.focus({preventScroll:true});
         return;
       }
-      const heading=selectSkin?'winter-skin-'+selectSkin:'winter-theme-'+selectTheme;
-      const card=document.getElementById(heading)?.closest('article');
+      const card=document.getElementById('winter-skin-'+selectSkin)?.closest('article');
       (card?.querySelector('button:not(:disabled), .winter-shop-owned')||tabs.querySelector('[aria-pressed="true"]')).focus({preventScroll:true});
     });
     return {open,update};
   }
-  return {restore,effects,effectText,upgrades,skins,packs,spin,exchange,exchangeCost,attach};
+  return {restore,unlockSections,effects,effectText,upgrades,skins,packs,spin,exchange,exchangeCost,attach,attachThemes};
 })();

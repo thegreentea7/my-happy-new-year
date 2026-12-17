@@ -231,6 +231,10 @@ const syncDetails = {
 };
 function showSync(state){
   const urgent=['conflict','sign-in','unavailable','unsaved','retrying'].includes(state);
+  const mode=byId('account-mode');
+  const modeLabel=state==='guest'?'Гостевой режим':urgent?'Проверь сохранение':'Облачное сохранение';
+  if(mode.textContent!==modeLabel)mode.textContent=modeLabel;
+  mode.dataset.warning=String(urgent);
   if(byId('account-status').textContent!==syncDetails[state])byId('account-status').textContent=syncDetails[state];
   byId('account-reload').hidden=state!=='conflict';
   byId('account-sync').hidden=!['unavailable','unsaved','retrying'].includes(state);
@@ -393,6 +397,7 @@ function earn(count) {
   game.balance+=packed;
   game.earned+=packed;
   game.lifetime+=packed;
+  if(packed>0n)WinterShop.unlockSections(game.shop,game.balance,game.series.length>0);
 }
 function progressOrder(counter,amount,occurred=Date.now()){
   const active=game.order;
@@ -673,6 +678,7 @@ function albumSeriesTarget(){
 }
 function openWorkshopAlbum(id,{highlight=Number.isInteger(id)}={}){
   shopView.open('album');
+  if(!game.shop.access.album)return;
   const index=Number.isInteger(id)?id:highlight?albumSeriesTarget():undefined;
   const selector=index===undefined?'.album-head':'#album-series-'+index;
   if(highlight)highlightTarget(albumPanel,selector);
@@ -1564,7 +1570,7 @@ function renderAlbum(){
 function collectSeries(index){
   const item=series[index];
   settle();
-  if(!item||game.series.includes(index)||item.pieces.some(([line])=>!canBuyLine(line))||
+  if(!game.shop.access.album||!item||game.series.includes(index)||item.pieces.some(([line])=>!canBuyLine(line))||
     !WorkshopAlbum.ready(item,game.owned)||game.balance<item.cost)return;
   game.balance-=BigInt(item.cost);
   game.series.push(index);
@@ -1837,9 +1843,9 @@ const shopView=WinterShop.attach(game.shop,{
   balance:()=>game.balance,
   amount,
   spend:spendShopGifts,
+  save,
   changed:()=>{
     renderGiftSkin();
-    renderSiteTheme();
     update();
     save();
   },
@@ -1894,7 +1900,26 @@ const accountDialog = byId('account-dialog');
 const resetStart = byId('reset-start');
 const resetConfirmation = byId('reset-confirmation');
 const resetError = byId('reset-error');
+function selectAccountView(view){
+  byId('account-progress').hidden=view!=='progress';
+  byId('account-themes').hidden=view!=='themes';
+  for(const button of accountDialog.querySelectorAll('[data-account-view]')){
+    button.setAttribute('aria-pressed',String(button.dataset.accountView===view));
+  }
+  accountDialog.querySelector('.settings-body').scrollTop=0;
+}
+accountDialog.querySelector('.account-tabs').addEventListener('click',event=>{
+  const button=event.target.closest('[data-account-view]');
+  if(button)selectAccountView(button.dataset.accountView);
+});
+WinterShop.attachThemes(game.shop,()=>{
+  renderSiteTheme();
+  settle();
+  save();
+});
 function openAccount(){
+  selectAccountView('progress');
+  byId('account-reset-tools').open=false;
   resetConfirmation.hidden=true;
   resetStart.setAttribute('aria-expanded','false');
   resetError.hidden=true;
@@ -1929,7 +1954,11 @@ byId('reset-confirm').addEventListener('click',async ()=>{
   resetError.textContent='Не удалось сбросить прогресс. Попробуй ещё раз.';
   resetError.hidden=false;
 });
-const showAccountSignIn=WorkshopHost.prepareAccount(account.online);
+const promptAccountSignIn=WorkshopHost.prepareAccount(account.online);
+function showAccountSignIn(){
+  selectAccountView('progress');
+  promptAccountSignIn();
+}
 const guide=WorkshopGuide.attach({
   seenKey:storageKey+'-guide-seen',
   guest:!account.online&&Boolean(globalThis.WorkshopConfig?.firebase),
@@ -2085,8 +2114,9 @@ function creditOffline(now){
   return true;
 }
 showSync(account.online?(account.pending?'syncing':'saved'):'guest');
+const shopUnlocked=WinterShop.unlockSections(game.shop,game.balance,game.series.length>0);
 const offlineCredited=creditOffline(Date.now());
-if(offlineCredited||account.pending)save();
+if(shopUnlocked||offlineCredited||account.pending)save();
 if(account.pending)void account.flush();
 document.addEventListener('visibilitychange',()=>{
   if(resetting||donating)return;

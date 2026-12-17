@@ -84,10 +84,10 @@
 [data-workshop-theme] :is(.buy,.winter-button):not(:disabled) { background:var(--theme-accent); color:#fff; border-color:var(--theme-ink); }
 [data-workshop-theme] :is(.buy,.winter-button):not(:disabled):hover { background:var(--theme-shadow); }
 [data-workshop-theme] :is(.album-open,.winter-close,#actions-open,#album-help-toggle,#community-tree-open):not(:disabled),
-[data-workshop-theme] :is(.production-tabs,.production-upgrade-tabs,.bulk-controls,#winter-tabs,#winter-shop-tabs,.mini-tabs) button[aria-pressed="false"]:not(:disabled) {
+[data-workshop-theme] :is(.production-tabs,.production-upgrade-tabs,.bulk-controls,#winter-tabs,#winter-shop-tabs,.mini-tabs,.account-tabs) button[aria-pressed="false"]:not(:disabled) {
   color:var(--theme-ink); background:var(--theme-control); border-color:var(--theme-edge); box-shadow:none;
 }
-[data-workshop-theme] :is(.production-tabs,.production-upgrade-tabs,.bulk-controls,#winter-tabs,#winter-shop-tabs,.mini-tabs) button[aria-pressed="true"] {
+[data-workshop-theme] :is(.production-tabs,.production-upgrade-tabs,.bulk-controls,#winter-tabs,#winter-shop-tabs,.mini-tabs,.account-tabs) button[aria-pressed="true"] {
   color:#fff; background:var(--theme-accent); border-color:var(--theme-ink); box-shadow:none;
 }
 [data-workshop-theme] .panel-scroll { scrollbar-color:var(--theme-accent) var(--theme-header); }
@@ -105,7 +105,7 @@
   background:#382f43; color:#bbaec9; border-color:#61536c;
 }
 [data-workshop-theme="dark"] :is(.click-intro,.click-upgrade,.workshop-purchase-plan,
-  .rate-summary,.rate-line[open] summary,.settings-body button,.account-settings,.account-notice button,.album-locked .album-card-visual,
+  .rate-summary,.rate-line[open] summary,.settings-body button:not(.account-theme-choice),.account-settings,.account-notice button,.album-locked .album-card-visual,
   #winter-shop-tabs button[aria-pressed="false"],#community-tree-open) {
   background:var(--theme-header); color:var(--theme-ink); border-color:var(--theme-edge);
 }

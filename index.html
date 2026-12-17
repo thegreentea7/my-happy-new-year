@@ -9,13 +9,13 @@
 <title>MY, Happy New Year</title>
 <link rel="icon" href="gift.svg" type="image/svg+xml">
 <link rel="preload" href="fonts/open-sans-display.woff" as="font" type="font/woff" crossorigin>
-<link rel="stylesheet" href="style.css?v=6">
+<link rel="stylesheet" href="style.css?v=7">
 <link rel="stylesheet" href="moon-knots.css">
 <link rel="stylesheet" href="midnight-rehearsal.css">
 <link rel="stylesheet" href="workshop-puzzles.css">
 <link rel="stylesheet" href="community-tree.css">
 <link rel="stylesheet" href="packing-events.css">
-<link rel="stylesheet" href="site-themes.css?v=5">
+<link rel="stylesheet" href="site-themes.css?v=7">
 <link rel="stylesheet" href="toy-shelf.css">
 <script defer src="workshop-numbers.js?v=2"></script>
 <script defer src="album.js"></script>
@@ -34,14 +34,14 @@
 <script defer src="gift-rain.js"></script>
 <script defer src="toy-shelf.js"></script>
 <script defer src="track-skins.js"></script>
-<script defer src="winter-shop.js"></script>
+<script defer src="winter-shop.js?v=7"></script>
 <script defer src="workshop-config.js"></script>
 <script defer src="workshop-host.js"></script>
 <script defer src="account-save.js"></script>
 <script defer src="community-gift.js"></script>
 <script defer src="community-tree.js"></script>
-<script defer src="workshop-guide.js?v=6"></script>
-<script defer src="game.js?v=6"></script>
+<script defer src="workshop-guide.js?v=7"></script>
+<script defer src="game.js?v=7"></script>
 </head>
 <body>
 <header class="header">
@@ -62,6 +62,18 @@
 <aside id="offline-notification" class="workshop-notification" aria-labelledby="offline-title" hidden>
   <div><h2 id="offline-title">Пока тебя не было</h2><p id="offline-note" role="status"></p></div>
   <button id="offline-dismiss" type="button" class="winter-close" aria-label="Закрыть уведомление">×</button>
+</aside>
+<aside id="shop-unlock-notice" class="shop-unlock-notice" aria-labelledby="shop-unlock-title" hidden>
+  <img id="shop-unlock-image" alt="" width="600" height="280">
+  <button type="button" class="winter-close" id="shop-unlock-dismiss" aria-label="Закрыть уведомление о лавке">×</button>
+  <div class="shop-unlock-copy">
+    <div aria-live="polite">
+      <h2 id="shop-unlock-title"></h2>
+      <p id="shop-unlock-text"></p>
+      <p id="shop-unlock-summary"></p>
+    </div>
+    <button type="button" class="winter-button" id="shop-unlock-link"></button>
+  </div>
 </aside>
 <main class="room" id="game-room" inert>
   <div class="layout">
@@ -383,13 +395,20 @@
     </div>
   </header>
   <nav id="winter-shop-tabs" aria-label="Разделы лавки">
-    <button class="winter-button" type="button" data-shop-view="roulette" aria-pressed="true">Скины</button>
-    <button class="winter-button" type="button" data-shop-view="toys" aria-pressed="false" aria-controls="shop-toys">Игрушки</button>
-    <button class="winter-button" type="button" data-shop-view="themes" aria-pressed="false">Темы сайта</button>
-    <button class="winter-button" type="button" data-shop-view="album" aria-pressed="false">Альбом</button>
+    <button class="winter-button" type="button" data-shop-view="roulette" aria-pressed="true">Скины <small>Закрыто</small></button>
+    <button class="winter-button" type="button" data-shop-view="toys" aria-pressed="false">Игрушки <small>Закрыто</small></button>
+    <button class="winter-button" type="button" data-shop-view="album" aria-pressed="false">Альбом <small>Закрыто</small></button>
   </nav>
   <p id="winter-shop-notice" class="live" role="status"></p>
-  <div id="winter-shop-content"></div>
+  <section id="shop-locked" aria-labelledby="shop-locked-title" hidden>
+    <img id="shop-locked-image" alt="" width="720" height="420">
+    <div class="shop-locked-copy">
+      <h3 id="shop-locked-title"></h3>
+      <strong id="shop-locked-goal"></strong>
+      <p id="shop-locked-summary"></p>
+    </div>
+  </section>
+  <div id="winter-shop-content" hidden></div>
   <section id="shop-toys" aria-label="Коллекция игрушек" hidden>
     <p id="toy-collection-notice" role="status" hidden></p>
     <div id="toy-collection-content"></div>
@@ -407,6 +426,15 @@
     <button id="community-album-card" class="community-primary" type="button" hidden>Открытка «Ёлка Неверлендов»</button>
   </section>
 </dialog>
+<dialog id="shop-intro" aria-labelledby="shop-intro-title" aria-describedby="shop-intro-summary shop-intro-text">
+  <img id="shop-intro-image" alt="" width="720" height="360">
+  <div class="mini-welcome-copy">
+    <h2 id="shop-intro-title"></h2>
+    <p id="shop-intro-summary"></p>
+    <p id="shop-intro-text"></p>
+    <form method="dialog"><button class="winter-button" type="submit" autofocus>Понятно</button></form>
+  </div>
+</dialog>
 <dialog id="account-dialog" aria-labelledby="account-title">
   <header class="winter-head">
     <h2 id="account-title">Аккаунт</h2>
@@ -415,40 +443,65 @@
       <form method="dialog"><button type="submit" class="winter-close" aria-label="Закрыть окно аккаунта">×</button></form>
     </div>
   </header>
+  <nav class="account-tabs" aria-label="Разделы аккаунта">
+    <button type="button" class="winter-button" data-account-view="progress" aria-controls="account-progress" aria-pressed="true">Прогресс</button>
+    <button type="button" class="winter-button" data-account-view="themes" aria-controls="account-themes" aria-pressed="false">Темы сайта</button>
+  </nav>
   <div class="settings-body">
-    <section class="account-settings" id="account-auth" aria-labelledby="account-auth-title" hidden>
-      <h3 id="account-auth-title">Вход</h3>
-      <p>Войди, чтобы синхронизировать прогресс между устройствами.</p>
-      <button type="button" id="account-google">Войти через Google</button>
-      <form id="account-email-form">
-        <label for="account-email">Почта</label>
-        <input type="email" name="email" id="account-email" autocomplete="email" maxlength="254" required>
-        <button type="submit" id="account-email-send">Отправить ссылку для входа</button>
-      </form>
-      <p id="account-auth-status" role="status"></p>
-    </section>
-    <section class="account-settings" aria-labelledby="account-save-title">
-      <h3 id="account-save-title">Сохранение</h3>
-      <p id="account-status" role="status"></p>
-      <button type="button" id="settings-backup">Скачать копию прогресса</button>
-      <button type="button" id="settings-recovered-backup" hidden>Скачать копию до конфликта</button>
-      <button type="button" id="settings-import">Восстановить из файла</button>
-      <input type="file" id="settings-save-file" accept=".json,application/json" hidden>
-      <p id="settings-import-status" role="status" hidden></p>
-      <button type="button" id="account-signout" hidden>Выйти из аккаунта</button>
-      <p id="account-signout-status" role="status" hidden></p>
-    </section>
-    <details class="settings-bonuses" id="bonus-breakdown"><summary>Активные бонусы мастерской</summary><ul id="bonus-list"></ul></details>
-    <p class="settings-offline" id="offline-rules"></p>
-    <button type="button" id="reset-start" class="settings-reset" aria-expanded="false" aria-controls="reset-confirmation">Сбросить весь прогресс</button>
-    <section id="reset-confirmation" hidden>
-      <p>Твоё сохранение, включая подарки, производство, заказы и коллекции, будет сброшено. Игра начнётся с нуля.</p>
-      <div class="reset-actions">
-        <button type="button" id="reset-cancel">Отмена</button>
-        <button type="button" id="reset-confirm" class="settings-reset">Да, сбросить</button>
+    <div id="account-progress">
+      <div class="account-hero">
+        <div class="account-hero-copy">
+          <strong id="account-mode" class="account-mode">Сохранение</strong>
+          <p id="account-status" role="status">Проверяем прогресс…</p>
+        </div>
       </div>
+      <section class="account-settings" id="account-auth" aria-labelledby="account-auth-title" hidden>
+        <h3 id="account-auth-title">Вход</h3>
+        <p>Войди, чтобы синхронизировать прогресс между устройствами.</p>
+        <button type="button" id="account-google">Войти через Google</button>
+        <form id="account-email-form">
+          <label for="account-email">Почта</label>
+          <input type="email" name="email" id="account-email" autocomplete="email" maxlength="254" required>
+          <button type="submit" id="account-email-send">Отправить ссылку для входа</button>
+        </form>
+        <p id="account-auth-status" role="status"></p>
+      </section>
+      <section class="account-settings" aria-labelledby="account-save-title">
+        <h3 id="account-save-title">Резервная копия</h3>
+        <div class="account-file-actions">
+          <button type="button" id="settings-backup">Скачать копию прогресса</button>
+          <button type="button" id="settings-import">Восстановить из файла</button>
+        </div>
+        <button type="button" id="settings-recovered-backup" hidden>Скачать копию до конфликта</button>
+        <input type="file" id="settings-save-file" accept=".json,application/json" hidden>
+        <p id="settings-import-status" role="status" hidden></p>
+      </section>
+      <details class="account-details settings-bonuses" id="bonus-breakdown"><summary>Активные бонусы мастерской</summary><ul id="bonus-list"></ul></details>
+      <details class="account-details">
+        <summary>Выпуск в офлайне</summary>
+        <p class="settings-offline" id="offline-rules"></p>
+      </details>
+      <div class="account-session">
+        <button type="button" id="account-signout" hidden>Выйти из аккаунта</button>
+        <p id="account-signout-status" role="status" hidden></p>
+      </div>
+      <details class="account-details account-reset" id="account-reset-tools">
+        <summary>Сброс прогресса</summary>
+        <button type="button" id="reset-start" class="settings-reset" aria-expanded="false" aria-controls="reset-confirmation">Сбросить весь прогресс</button>
+        <section id="reset-confirmation" hidden>
+          <p>Твоё сохранение, включая подарки, производство, заказы и коллекции, будет сброшено. Игра начнётся с нуля.</p>
+          <div class="reset-actions">
+            <button type="button" id="reset-cancel">Отмена</button>
+            <button type="button" id="reset-confirm" class="settings-reset">Да, сбросить</button>
+          </div>
+        </section>
+        <p id="reset-error" role="status" hidden></p>
+      </details>
+    </div>
+    <section id="account-themes" aria-label="Темы сайта" hidden>
+      <div id="account-theme-grid"></div>
+      <p id="account-theme-notice" role="status"></p>
     </section>
-    <p id="reset-error" role="status" hidden></p>
   </div>
 </dialog>
 <dialog id="workshop-guide" aria-labelledby="workshop-guide-title" aria-describedby="workshop-guide-summary">
