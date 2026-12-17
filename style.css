@@ -86,7 +86,6 @@ h2,#toy-shelf-title{font-size:clamp(1.06rem,1.6vw,1.6rem);font-weight:800;letter
 .machine .output{color:#711631;font-weight:700}
 .machine .control{grid-column:2;min-width:0;margin-top:7px}
 .store-note{border-top:1px solid var(--line);background:#fce5d7;padding:7px 9px;color:var(--muted);font-size:.79rem;font-weight:700;flex:none;line-height:1.38}
-.store-note:not([data-target-highlight]){white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .store-note:empty{display:none}
 .production-tabs,.bulk-controls{display:flex;flex-wrap:wrap;gap:5px;align-items:center;padding:7px 8px}
 .production-tabs{display:grid;grid-template-columns:repeat(4,minmax(max-content,1fr));align-items:stretch;gap:4px;border-bottom:1px solid var(--line);flex:none;background:#fff3dd}

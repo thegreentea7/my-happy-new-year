@@ -304,7 +304,6 @@ const workshopScroll = workshopList.parentElement;
 const balanceDisplay = byId('balance');
 const balanceNumber = byId('balance-number');
 const balanceSuffix = byId('balance-suffix');
-const balanceUnit = byId('unit');
 let shownBalance = null;
 let shownEquipment = '';
 let productionView = 'lines';
@@ -922,17 +921,23 @@ function updateStoreNote(){
   const note=byId('store-note');
   const requested=Number(note.dataset.requestedLine);
   if(note.hasAttribute('data-target-highlight')&&machines[requested]&&!canBuyLine(requested)){
-    const remaining=BigInt(machines[requested].unlock)-game.earned;
-    showNumber(note,machines[requested].name+' · до открытия ещё '+amount(remaining),exactAmount(remaining));
+    const {name,unlock}=machines[requested];
+    const label=name+' · откроется на ';
+    showNumber(note,label+fmt(unlock)+' подарков',label+exactNumber(unlock)+' подарков');
     return;
   }
-  const firstLocked=machines.findIndex((_,i)=>!canBuyLine(i));
   const hasProgress=game.owned.some(Boolean)||game.earned;
-  const nextUnlock=firstLocked>=0?BigInt(machines[firstLocked].unlock)-game.earned:0n;
-  const label=firstLocked>=0?'Следующая линия · ещё ':'Все линии открыты · Всего упаковано ';
-  const remaining=firstLocked>=0?nextUnlock:game.earned;
-  showNumber(note,hasProgress?label+(firstLocked>=0?amount(remaining):fmt(remaining)):'',
-    hasProgress?label+exactAmount(remaining):'');
+  if(!hasProgress){
+    showNumber(note,'','');
+    return;
+  }
+  const next=machines.find((_,i)=>!canBuyLine(i));
+  if(!next){
+    showNumber(note,'Все линии открыты','');
+    return;
+  }
+  const label='Следующая линия откроется на ';
+  showNumber(note,label+fmt(next.unlock)+' подарков',label+exactNumber(next.unlock)+' подарков');
 }
 function renderBalance() {
   if (shownBalance === game.balance) return;
@@ -946,8 +951,6 @@ function renderBalance() {
     balanceDisplay.style.setProperty('--balance-scale',1/(digits.length*.64+suffix.length*.44));
   }
   balanceDisplay.title = exactAmount(shownBalance);
-  const unit = displayGiftUnit(shownBalance);
-  if (balanceUnit.textContent !== unit) balanceUnit.textContent = unit;
 }
 function update() {
   if(game.taskRewardReserve)earn(0);
@@ -1206,7 +1209,8 @@ function boostCard(boost,index,rate){
   const lines=paired?'<ul class="illustrated-list boost-pair-lines">'+boost.lines.map(id=>
     '<li><img src="'+lineIcon(id)+'" alt="" width="24" height="24" loading="lazy">'+machines[id].name+'</li>').join('')+'</ul>':
     general||manual?'':'<p class="boost-card-lines">'+machines[boost.lines[0]].name+'</p>';
-  return '<article class="production-card boost-card'+(paired?' boost-pair-card':'')+(purchased?' is-purchased':'')+'" data-boost-card="'+boost.id+'" data-production-card="boost-'+boost.id+'">'+
+  const scrollKey='boost-'+boost.id+(manual&&purchased?'-owned':'');
+  return '<article class="production-card boost-card'+(paired?' boost-pair-card':'')+(purchased?' is-purchased':'')+'" data-boost-card="'+boost.id+'" data-production-card="'+scrollKey+'">'+
     (paired?image+'<div class="boost-pair-body">'+heading:'<header>'+image+heading+'</header>')+lines+
     (purchased?'<p class="boost-card-owned">✓ Действует'+(game.previousLinkBoosts.includes(boost.id)?' · сохранено +'+percent+'% к подаркам/с обеих линий':'')+'</p>':
       (ready?'<p class="boost-card-preview">'+(manual?'После покупки · ':'')+increase+'</p>':
@@ -1245,22 +1249,26 @@ function handUpgradesContent(rate){
     const item=specifications[id];
     const purchased=game.hand.includes(id);
     const effect=item.add?'+'+amountLabel(item.add)+' к базовому клику':'Базовый клик ×'+item.factor;
-    const header='<article class="click-upgrade" data-hand-card="'+id+'" data-production-card="hand-'+id+'">'+
+    const scrollKey='hand-'+id+(purchased?'-owned':'');
+    const header='<article class="click-upgrade" data-hand-card="'+id+'" data-production-card="'+scrollKey+'">'+
       '<header><img src="art/upgrades/'+item.icon+'.webp" alt="" width="144" height="144" loading="lazy">'+
       '<div><h4 tabindex="-1">'+item.name+'</h4><strong>'+effect+'</strong>'+
       (item.assist?'<p>Мастерская выпускает больше подарков в секунду — выше и награда за нажатие</p>':'')+'</div></header>';
-    if(purchased)return header+'<p class="boost-card-owned">✓ Куплено</p></article>';
+    if(purchased)return {purchased,html:header+'<p class="boost-card-owned">✓ Куплено</p></article>'};
     const next=nextHandUpgrade(handTracks.find(track=>track.includes(id)));
     const prerequisite=next===id?'':'<p class="click-afford">Сначала купи «'+specifications[next].name+'».</p>';
-    return header+upgradeQuote(item.quote)+'<div class="click-upgrade-goal"><p>Нужно всего '+fmt(item.clicks)+' нажатий на большой подарок</p>'+
+    return {purchased,html:header+upgradeQuote(item.quote)+'<div class="click-upgrade-goal"><p>Нужно всего '+fmt(item.clicks)+' нажатий на большой подарок</p>'+
       '<progress value="0" max="'+item.clicks+'" aria-label="Ручные клики для усиления «'+item.name+'»"></progress><small data-hand-progress></small></div>'+
       prerequisite+(next===id?'<p class="upgrade-result">После покупки <b data-hand-after></b></p>':'')+
       '<footer><span>Цена <b>'+amountLabel(item.cost)+'</b></span>'+actionButton('Купить','hand',id,item.cost,true)+'</footer>'+
-      '<p class="click-afford" data-hand-balance hidden></p></article>';
-  }).join('');
-  const boosts=WorkshopBoosts.catalog.map((boost,index)=>boost.group==='hand'?boostCard(boost,index,rate):'').join('');
+      '<p class="click-afford" data-hand-balance hidden></p></article>'};
+  });
+  WorkshopBoosts.catalog.forEach((boost,index)=>{
+    if(boost.group==='hand')cards.push({purchased:game.boosts.includes(boost.id),html:boostCard(boost,index,rate)});
+  });
+  cards.sort((a,b)=>Number(a.purchased)-Number(b.purchased));
   return '<div class="manual-upgrade-list"><section class="click-intro"><strong id="upgrade-click-yield"></strong></section>'+
-    cards+boosts+'</div>';
+    cards.map(card=>card.html).join('')+'</div>';
 }
 function upgradesContent(rate){
   const autoIntro='<div class="click-intro"><strong>'+displayRate(rate)+' подарков/с</strong>'+
