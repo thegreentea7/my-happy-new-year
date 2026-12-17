@@ -83,6 +83,7 @@ const duetStages = [
   {copies:10, bonus:8, priceFactor:7},
   {copies:18, bonus:20, priceFactor:32}
 ];
+const duetCopyRequirements = duetStages.map(({copies},i)=>['Уровень '+(i+1),'По '+copies+' копий каждой линии']);
 const savedDuetIds = {0:0,1:7,4:9};
 // Older saves can retain a bonus to the exact stations that originally earned it.
 const previousDuets = {
@@ -109,7 +110,7 @@ const handTracks = [
   {name:'Ленты и банты', levels:[5,6,9,10]},
   {name:'Инструменты упаковщика', levels:[7,8]},
   {name:'Фирменная упаковка', levels:[0,1,2,3,4],
-    intro:'Каждая ступень умножает базовую награду за клик. Следующая открывается, когда наберёшь нужное число ручных упаковок.'}
+    intro:'Нажимай на большой подарок, пока не наберёшь число кликов с карточки. Потом нажми «Купить». Следующее улучшение поднимет награду за клик ещё выше.'}
 ];
 function nextHandUpgrade(track){
   return track.levels.find(id=>!game.hand.includes(id));
@@ -1231,21 +1232,21 @@ function upgradesContent(rate){
     const intro=track.intro?'<div class="click-intro"><p>'+track.intro+'</p></div>':'';
     const shell='<details class="upgrade-group" data-hand-track="'+index+'"'+(track.intro?' open':'')+'>'+
       upgradeSummary(track.name,done,track.levels.length)+intro;
-    if(id===undefined)return shell+'<p>Все ступени действуют.</p></details>';
+    if(id===undefined)return shell+'<p>Все улучшения куплены.</p></details>';
     const item=specifications[id];
     const effect=item.add?'+'+amountLabel(item.add)+' к базовому клику':'Базовый клик ×'+item.factor;
     return shell+
       '<article class="click-upgrade" data-hand-card="'+id+'"><header><img src="art/upgrades/'+item.icon+'.webp" alt="" width="144" height="144">'+
       '<div><h4 tabindex="-1">'+item.name+'</h4><strong>'+effect+'</strong>'+
-      (item.assist?'<p>Увеличивает долю автовыпуска в расчёте клика</p>':'')+'</div></header>'+
-      upgradeQuote(item.quote)+'<div class="click-upgrade-goal"><p>Условие · '+fmt(item.clicks)+' ручных кликов</p>'+
+      (item.assist?'<p>Мастерская выпускает больше подарков в секунду — выше и награда за нажатие</p>':'')+'</div></header>'+
+      upgradeQuote(item.quote)+'<div class="click-upgrade-goal"><p>Нужно всего '+fmt(item.clicks)+' нажатий на большой подарок</p>'+
       '<progress value="0" max="'+item.clicks+'" aria-label="Ручные клики для усиления «'+item.name+'»"></progress><small data-hand-progress></small></div>'+
       '<p class="upgrade-result">После покупки <b data-hand-after></b></p>'+
       '<footer><span>Цена <b>'+amountLabel(item.cost)+'</b></span>'+actionButton('Купить','hand',id,item.cost,true)+'</footer>'+
       '<p class="click-afford" data-hand-balance hidden></p></article></details>';
   });
   const autoIntro='<div class="click-intro"><strong>'+displayRate(rate)+' подарков/с</strong>'+
-    '<p>Эти улучшения постоянно ускоряют всю мастерскую. Их множители перемножаются.</p></div>';
+    '<p>Нажми «Купить», чтобы мастерская постоянно выпускала больше подарков. Карточка показывает, сколько подарков в секунду прибавится.</p></div>';
   const handBoosts=WorkshopBoosts.catalog.filter(boost=>boost.group==='hand');
   const handIntro='<section class="click-intro"><strong id="upgrade-click-yield"></strong></section>'+
     '<details class="upgrade-group boost-group">'+upgradeSummary('Упаковка от выпуска',
@@ -1318,7 +1319,7 @@ function equipmentContent(rate){
   const calibration=WorkshopBoosts.stationProduction(game.levels);
   const calibrated=game.levels.filter(Boolean).length;
   const stationSummary='<section class="click-intro"><strong>Настройка мастерской · +'+Math.round((calibration-1)*100)+'% к автовыпуску</strong>'+
-    '<p>Разных станков настроено '+calibrated+'. Бонусы за 2, 5 и 8 станков · +15%, +30% и +45%.</p></section>';
+    '<p>Улучшено разных линий · '+calibrated+'. Улучши хотя бы раз 2 разные линии, и вся мастерская будет выпускать на 15% больше подарков. За 5 линий бонус вырастет до 30%, за 8 — до 45%.</p></section>';
   const equipment=stationSummary+
     (lines.length?[...readyLines,...lines.filter(item=>!item.ready)].map(item=>item.html).join(''):
       '<p class="production-empty">Здесь появятся улучшения открытых линий.</p>');
@@ -1329,8 +1330,11 @@ function equipmentContent(rate){
     const shownLevel=complete?level:level+1;
     const stage=duetStages[shownLevel-1];
     const ready=pair.lines.every(id=>game.owned[id]>=stage.copies);
-    const bonuses=badge('Сейчас +'+duetBonus(pair,level)+'%')+
-      badge('После покупки +'+duetBonus(pair,shownLevel)+'%','accent');
+    const levelLabel=complete?'Уровень '+level+' из '+duetStages.length+' · максимум':
+      level?'Сейчас уровень '+level+' · следующий '+shownLevel+' из '+duetStages.length:
+      'Открой уровень 1 из '+duetStages.length;
+    const bonuses=badge('Сейчас +'+duetBonus(pair,level)+'% к выпуску')+
+      badge('После покупки +'+duetBonus(pair,shownLevel)+'% к выпуску','accent');
     const imageName='duet-'+i+(shownLevel===1?'':'-'+shownLevel);
     const title=pair.names[shownLevel-1];
     const gain=pair.lines.reduce((rate,id)=>{
@@ -1339,7 +1343,7 @@ function equipmentContent(rate){
       return rate+(duetBonus(pair,shownLevel)-duetBonus(pair,level))/100*lineOutput(id)*game.owned[id]/extras;
     },0);
     const details='<ul class="duet-lines">'+pair.lines.map(id=>'<li><span>'+machines[id].name+'</span>'+
-      (complete?'':' <b>'+Math.min(game.owned[id],stage.copies)+' / '+stage.copies+'</b>')+'</li>').join('')+'</ul>';
+      (complete?'':' <b>Куплено '+fmt(game.owned[id])+'</b>')+'</li>').join('')+'</ul>';
     const price=pair.cost*stage.priceFactor;
     const art='<img src="art/duets/'+imageName+'.webp" alt="'+pair.members+' · '+title+'" width="720" height="320" loading="lazy">';
     const tipId='duet-tip-'+i;
@@ -1347,14 +1351,18 @@ function equipmentContent(rate){
       '<div class="duet-tip" id="'+tipId+'" role="tooltip"><b>+'+duetBonus(pair,level)+'% к производству подарков</b>'+details+
       '</div>':'';
     return [{complete,html:'<article class="production-card duet-card'+(complete?' is-complete':'')+'" data-duet-card="'+i+'">'+
-      '<div class="duet-picture">'+art+explain+'</div><div class="duet-body"><p class="upgrade-level">'+(complete?'Максимальный уровень':'Уровень '+shownLevel+' из '+duetStages.length)+'</p>'+
+      '<div class="duet-picture">'+art+explain+'</div><div class="duet-body"><p class="upgrade-level">'+levelLabel+'</p>'+
       '<h3 tabindex="-1">'+pair.members+'</h3><p class="duet-name">'+title+'</p>'+
       (complete?'<button type="button" class="duet-bonus" aria-describedby="'+tipId+'">Постоянный бонус +'+duetBonus(pair,level)+'%</button>':
-        '<div class="card-badges">'+bonuses+'</div>'+details+'<p>+'+rateLabel(gain)+' подарков/с после улучшения</p>'+
+        '<div class="card-badges">'+bonuses+'</div><p>Для уровня '+shownLevel+' нужно по '+stage.copies+' копий каждой линии</p>'+
+        details+'<p>+'+rateLabel(gain)+' подарков/с после улучшения</p>'+
         '<p class="duet-price">Цена · '+amountLabel(price)+'</p>'+actionButton(level?'Улучшить дуэт':'Активировать дуэт','pair',i,price,!ready))+'</div></article>'}];
   }).sort((a,b)=>Number(a.complete)-Number(b.complete));
-  const pairIntro='<div class="click-intro"><p>Один комплект оборудования соединяет две линии. Достаточно по одному станку каждой линии, чтобы установить комплект и сразу получить весь бонус.</p></div>';
-  const duets='<div class="click-intro"><p>У дуэтов три ступени. Для каждой нужно собрать 5, 10 или 18 копий обеих линий. С каждой ступенью бонус растёт.</p></div>'+
+  const pairIntro='<div class="click-intro"><p>На карточке связки указаны две линии. Купи хотя бы по одной копии каждой во вкладке «Линии». Потом вернись сюда и нажми «Установить».</p></div>';
+  const duets='<div class="click-intro"><strong>Как улучшить дуэт</strong>'+
+    '<p>У каждого дуэта '+duetStages.length+' уровня. Во вкладке «Линии» купи копии двух линий, которые указаны на карточке дуэта.</p>'+
+    '<p>'+duetCopyRequirements.map(([label,requirement])=>'<b>'+label+'</b> · '+requirement.toLowerCase()).join('<br>')+'</p>'+
+    '<p>Вернись сюда и нажми «Активировать дуэт». Для следующих уровней нажимай «Улучшить дуэт». Каждый уровень стоит подарков и повышает выпуск обеих линий. Уже купленные копии засчитываются.</p></div>'+
     (pairs.map(item=>item.html).join('')||'<p class="production-empty">Дуэты появятся, когда откроются нужные линии.</p>')+
     (pairs.length&&pairs.length<pairings.length?'<p class="production-empty">Остальные дуэты откроются вместе с новыми линиями.</p>':'');
   const earned=[...game.levels,...game.duetLevels].reduce((sum,level)=>sum+level,0);
@@ -1911,6 +1919,7 @@ const showAccountSignIn=WorkshopHost.prepareAccount(account.online);
 const guide=WorkshopGuide.attach({
   seenKey:storageKey+'-guide-seen',
   guest:!account.online&&Boolean(globalThis.WorkshopConfig?.firebase),
+  duetCopyRequirements,
   signIn:showAccountSignIn,
   focusPacking:()=>{
     const target=packingFocusTarget();
