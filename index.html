@@ -9,13 +9,13 @@
 <title>MY, Happy New Year</title>
 <link rel="icon" href="gift.svg" type="image/svg+xml">
 <link rel="preload" href="fonts/open-sans-display.woff" as="font" type="font/woff" crossorigin>
-<link rel="stylesheet" href="style.css?v=7">
+<link rel="stylesheet" href="style.css?v=8">
 <link rel="stylesheet" href="moon-knots.css">
 <link rel="stylesheet" href="midnight-rehearsal.css">
 <link rel="stylesheet" href="workshop-puzzles.css">
 <link rel="stylesheet" href="community-tree.css">
 <link rel="stylesheet" href="packing-events.css">
-<link rel="stylesheet" href="site-themes.css?v=7">
+<link rel="stylesheet" href="site-themes.css?v=8">
 <link rel="stylesheet" href="toy-shelf.css">
 <script defer src="workshop-numbers.js?v=2"></script>
 <script defer src="album.js"></script>
@@ -41,7 +41,7 @@
 <script defer src="community-gift.js"></script>
 <script defer src="community-tree.js"></script>
 <script defer src="workshop-guide.js?v=7"></script>
-<script defer src="game.js?v=7"></script>
+<script defer src="game.js?v=8"></script>
 </head>
 <body>
 <header class="header">
@@ -437,15 +437,22 @@
 </dialog>
 <dialog id="account-dialog" aria-labelledby="account-title">
   <header class="winter-head">
-    <h2 id="account-title">Аккаунт</h2>
+    <div class="account-heading">
+      <img class="account-icon" src="art/factory/cards.webp" width="36" height="36" alt="">
+      <h2 id="account-title">Аккаунт</h2>
+    </div>
     <div class="guide-head-actions">
       <button type="button" class="guide-open" data-workshop-guide="account" aria-label="Справка по аккаунту и сохранению" aria-haspopup="dialog" aria-controls="workshop-guide" title="Справка по сохранению">?</button>
       <form method="dialog"><button type="submit" class="winter-close" aria-label="Закрыть окно аккаунта">×</button></form>
     </div>
   </header>
   <nav class="account-tabs" aria-label="Разделы аккаунта">
-    <button type="button" class="winter-button" data-account-view="progress" aria-controls="account-progress" aria-pressed="true">Прогресс</button>
-    <button type="button" class="winter-button" data-account-view="themes" aria-controls="account-themes" aria-pressed="false">Темы сайта</button>
+    <button type="button" class="winter-button" data-account-view="progress" aria-controls="account-progress" aria-pressed="true">
+      <img class="account-icon" src="art/upgrades/shuhua-seal.webp" width="24" height="24" alt="">Прогресс
+    </button>
+    <button type="button" class="winter-button" data-account-view="themes" aria-controls="account-themes" aria-pressed="false">
+      <img class="account-icon" src="art/factory/aurora-card.webp" width="24" height="24" alt="">Темы сайта
+    </button>
   </nav>
   <div class="settings-body">
     <div id="account-progress">
@@ -456,7 +463,9 @@
         </div>
       </div>
       <section class="account-settings" id="account-auth" aria-labelledby="account-auth-title" hidden>
-        <h3 id="account-auth-title">Вход</h3>
+        <h3 class="account-heading" id="account-auth-title">
+          <img class="account-icon" src="art/factory/tags.webp" width="26" height="26" alt="">Вход
+        </h3>
         <p>Войди, чтобы синхронизировать прогресс между устройствами.</p>
         <button type="button" id="account-google">Войти через Google</button>
         <form id="account-email-form">
@@ -467,26 +476,39 @@
         <p id="account-auth-status" role="status"></p>
       </section>
       <section class="account-settings" aria-labelledby="account-save-title">
-        <h3 id="account-save-title">Резервная копия</h3>
+        <h3 class="account-heading" id="account-save-title">
+          <img class="account-icon" src="art/factory/boxes.webp" width="26" height="26" alt="">Резервная копия
+        </h3>
         <div class="account-file-actions">
-          <button type="button" id="settings-backup">Скачать копию прогресса</button>
-          <button type="button" id="settings-import">Восстановить из файла</button>
+          <button type="button" id="settings-backup" class="account-file-action">
+            <img class="account-icon" src="art/factory/warm-parcel.webp" width="36" height="36" alt="">
+            <span>Скачать копию<small>Сохранить прогресс в файл</small></span>
+          </button>
+          <button type="button" id="settings-import" class="account-file-action">
+            <img class="account-icon" src="art/factory/lantern-set.webp" width="36" height="36" alt="">
+            <span>Восстановить из файла<small>Загрузить сохранённый прогресс</small></span>
+          </button>
         </div>
         <button type="button" id="settings-recovered-backup" hidden>Скачать копию до конфликта</button>
         <input type="file" id="settings-save-file" accept=".json,application/json" hidden>
         <p id="settings-import-status" role="status" hidden></p>
       </section>
-      <details class="account-details settings-bonuses" id="bonus-breakdown"><summary>Активные бонусы мастерской</summary><ul id="bonus-list"></ul></details>
       <details class="account-details">
-        <summary>Выпуск в офлайне</summary>
-        <p class="settings-offline" id="offline-rules"></p>
+        <summary class="account-heading">
+          <img class="account-icon" src="art/gift-skins/moon.webp" width="28" height="28" alt="">Подарки, пока тебя нет
+        </summary>
+        <div class="settings-offline">
+          <p>Если игра была закрыта хотя бы минуту, при возвращении ты получишь подарки и детали от своих станков.</p>
+          <p class="account-offline-example">Например, если станки делают <strong>100 подарков за минуту</strong> с открытой игрой, за минуту с закрытой игрой ты получишь <strong id="offline-example-payout">35 подарков</strong>.</p>
+          <p>За один перерыв засчитываются первые <strong id="offline-limit">12 часов</strong>. Если надет бант с бонусом «Офлайн», подарков будет больше.</p>
+        </div>
       </details>
       <div class="account-session">
         <button type="button" id="account-signout" hidden>Выйти из аккаунта</button>
         <p id="account-signout-status" role="status" hidden></p>
       </div>
       <details class="account-details account-reset" id="account-reset-tools">
-        <summary>Сброс прогресса</summary>
+        <summary class="account-heading"><span class="account-warning-icon" aria-hidden="true">!</span>Сброс прогресса</summary>
         <button type="button" id="reset-start" class="settings-reset" aria-expanded="false" aria-controls="reset-confirmation">Сбросить весь прогресс</button>
         <section id="reset-confirmation" hidden>
           <p>Твоё сохранение, включая подарки, производство, заказы и коллекции, будет сброшено. Игра начнётся с нуля.</p>

@@ -111,7 +111,7 @@
 }
 [data-workshop-theme="dark"] :is(.machine-wish,.machine .locked,.boost-card-lines,.boost-card-preview,.click-upgrade p,
   .click-upgrade strong,.click-upgrade h4,.click-upgrade footer b,.rate-line summary,.rate-line summary small,
-  .rate-values dt,.rate-values dd,.rate-empty,.account-notice,.account-notice a,.settings-body a,.settings-offline,.settings-bonuses,
+  .rate-values dt,.rate-values dd,.rate-empty,.account-notice,.account-notice a,.settings-body a,.settings-offline,
   .workshop-purchase-plan summary,.requirements>summary) {
   color:var(--theme-muted);
 }

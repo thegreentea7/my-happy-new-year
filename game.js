@@ -83,7 +83,7 @@ const duetStages = [
   {copies:10, bonus:8, priceFactor:7},
   {copies:18, bonus:20, priceFactor:32}
 ];
-const duetCopyRequirements = duetStages.map(({copies},i)=>['Уровень '+(i+1),'По '+copies+' копий каждой линии']);
+const duetCopyRequirements = duetStages.map(({copies},i)=>['Уровень '+(i+1),'По '+copies+' станков каждой линии']);
 const savedDuetIds = {0:0,1:7,4:9};
 // Older saves can retain a bonus to the exact stations that originally earned it.
 const previousDuets = {
@@ -227,7 +227,7 @@ const syncDetails = {
   conflict: 'В аккаунте появилась другая версия. Скачай копию этой игры или открой версию из аккаунта.',
   'sign-in': 'Сеанс завершился. Скачай копию прогресса и войди снова.',
   unavailable: 'Не удалось проверить сохранение. Повтори подключение, чтобы открыть мастерскую.',
-  guest: 'Гостевой режим · прогресс хранится в этом браузере'
+  guest: 'Прогресс хранится в этом браузере.'
 };
 function showSync(state){
   const urgent=['conflict','sign-in','unavailable','unsaved','retrying'].includes(state);
@@ -1016,7 +1016,6 @@ function update() {
     showNumber(gain,'+'+displayRate(benefit)+benefitUnit,'+'+exactNumber(benefit,true)+benefitUnit);
   });
   renderWorkshopActions();
-  if(byId('bonus-breakdown').open)renderBonuses();
   updateStoreNote();
   byId('bulk-controls').hidden = game.earned<300;
   purchasePlan.hidden=!game.owned.some(Boolean);
@@ -1363,39 +1362,43 @@ function equipmentContent(rate){
     const shownLevel=complete?level:level+1;
     const stage=duetStages[shownLevel-1];
     const ready=pair.lines.every(id=>game.owned[id]>=stage.copies);
-    const levelLabel=complete?'Уровень '+level+' из '+duetStages.length+' · максимум':
-      level?'Сейчас уровень '+level+' · следующий '+shownLevel+' из '+duetStages.length:
-      'Открой уровень 1 из '+duetStages.length;
-    const bonuses=badge('Сейчас +'+duetBonus(pair,level)+'% к выпуску')+
-      badge('После покупки +'+duetBonus(pair,shownLevel)+'% к выпуску','accent');
+    const levelLabel=level?'Уровень '+level+' из '+duetStages.length:'До первого уровня';
+    const levelMarks=duetStages.map((_,index)=>'<i'+(index<level?' class="is-filled"':'')+'></i>').join('');
+    const currentBonus=duetBonus(pair,level);
+    const targetBonus=duetBonus(pair,shownLevel);
     const imageName='duet-'+i+(shownLevel===1?'':'-'+shownLevel);
     const title=pair.names[shownLevel-1];
     const gain=pair.lines.reduce((rate,id)=>{
       const extras=pairings.reduce((sum,entry,j)=>sum+(entry.lines.includes(id)?duetBonus(entry,game.duetLevels[j])/100:0),1)+
         game.previousPairs.reduce((sum,j)=>sum+(previousDuets[j].lines.includes(id)?previousDuets[j].bonus:0),0);
-      return rate+(duetBonus(pair,shownLevel)-duetBonus(pair,level))/100*lineOutput(id)*game.owned[id]/extras;
+      return rate+(targetBonus-currentBonus)/100*lineOutput(id)*game.owned[id]/extras;
     },0);
-    const details='<ul class="duet-lines">'+pair.lines.map(id=>'<li><span>'+machines[id].name+'</span>'+
-      (complete?'':' <b>Куплено '+fmt(game.owned[id])+'</b>')+'</li>').join('')+'</ul>';
+    const details='<ul class="duet-lines">'+pair.lines.map(id=>{
+      const owned=game.owned[id];
+      const enough=owned>=stage.copies;
+      return '<li'+(enough?' class="is-ready"':'')+'><img src="'+lineIcon(id)+'" alt="" width="24" height="24" loading="lazy">'+
+        '<span>'+machines[id].name+(!complete&&!enough?'<small>Докупить '+fmt(stage.copies-owned)+'</small>':'')+'</span>'+
+        (complete?'':'<b>Куплено '+fmt(owned)+(enough?' <span role="img" aria-label="Станков хватает">✓</span>':'')+'</b>')+'</li>';
+    }).join('')+'</ul>';
     const price=pair.cost*stage.priceFactor;
-    const art='<img src="art/duets/'+imageName+'.webp" alt="'+pair.members+' · '+title+'" width="720" height="320" loading="lazy">';
-    const tipId='duet-tip-'+i;
-    const explain=complete?'<button type="button" class="duet-i" aria-label="Какие линии усиливает дуэт '+pair.members+'" aria-describedby="'+tipId+'">i</button>'+
-      '<div class="duet-tip" id="'+tipId+'" role="tooltip"><b>+'+duetBonus(pair,level)+'% к производству подарков</b>'+details+
-      '</div>':'';
+    const art='<img src="art/duets/'+imageName+'.webp" alt="" width="720" height="320" loading="lazy">';
+    const bonus='<div class="duet-effect"><p>Бонус к выпуску двух линий</p>'+
+      '<div class="duet-comparison"><div><small>'+(complete?'Постоянно':'Сейчас')+'</small><b>+'+currentBonus+'%</b></div>'+
+      (complete?'':'<span aria-hidden="true">→</span><div class="duet-effect-next"><small>После покупки</small><b>+'+targetBonus+'%</b></div>')+
+      '</div>'+(complete?'':'<p class="duet-gain">Прибавка · +'+rateLabel(gain)+' подарков/с</p>')+'</div>';
     return [{complete,html:'<article class="production-card duet-card'+(complete?' is-complete':'')+'" data-duet-card="'+i+'" data-production-card="duet-'+i+'">'+
-      '<div class="duet-picture">'+art+explain+'</div><div class="duet-body"><p class="upgrade-level">'+levelLabel+'</p>'+
-      '<h3 tabindex="-1">'+pair.members+'</h3><p class="duet-name">'+title+'</p>'+
-      (complete?'<button type="button" class="duet-bonus" aria-describedby="'+tipId+'">Постоянный бонус +'+duetBonus(pair,level)+'%</button>':
-        '<div class="card-badges">'+bonuses+'</div><p>Для уровня '+shownLevel+' нужно по '+stage.copies+' копий каждой линии</p>'+
-        details+'<p>+'+rateLabel(gain)+' подарков/с после улучшения</p>'+
-        '<p class="duet-price">Цена · '+amountLabel(price)+'</p>'+actionButton(level?'Улучшить дуэт':'Активировать дуэт','pair',i,price,!ready))+'</div></article>'}];
+      '<div class="duet-picture">'+art+'<div class="duet-level"><span>'+levelLabel+'</span><span class="duet-level-marks" aria-hidden="true">'+levelMarks+'</span></div></div>'+
+      '<div class="duet-body"><header><h3 tabindex="-1">'+pair.members+'</h3><p class="duet-name">'+title+'</p></header>'+
+      bonus+'<div class="duet-requirements"><p>'+(complete?'Усиленные линии':'Для уровня '+shownLevel+' нужно по <b>'+stage.copies+'</b> станков каждой линии')+'</p>'+
+      details+'</div>'+
+      (complete?'':'<footer class="duet-footer"><p class="duet-price"><small>Цена уровня '+shownLevel+'</small><b>'+amountLabel(price)+'</b></p>'+
+        actionButton(level?'Улучшить дуэт':'Активировать дуэт','pair',i,price,!ready)+'</footer>')+'</div></article>'}];
   }).sort((a,b)=>Number(a.complete)-Number(b.complete));
   const pairIntro='<div class="click-intro"><p>На карточке связки указаны две линии. Купи хотя бы по одной копии каждой во вкладке «Линии». Потом вернись сюда и нажми «Установить».</p></div>';
-  const duets='<div class="click-intro"><strong>Как улучшить дуэт</strong>'+
-    '<p>У каждого дуэта '+duetStages.length+' уровня. Во вкладке «Линии» купи копии двух линий, которые указаны на карточке дуэта.</p>'+
-    '<p>'+duetCopyRequirements.map(([label,requirement])=>'<b>'+label+'</b> · '+requirement.toLowerCase()).join('<br>')+'</p>'+
-    '<p>Вернись сюда и нажми «Активировать дуэт». Для следующих уровней нажимай «Улучшить дуэт». Каждый уровень стоит подарков и повышает выпуск обеих линий. Уже купленные копии засчитываются.</p></div>'+
+  const duets='<div class="duet-guide"><strong>Как открыть дуэт</strong>'+
+    '<p>Докупи нужные станки во вкладке «Линии». Потом вернись сюда и оплати уровень подарками.</p>'+
+    '<ul>'+duetStages.map(({copies},i)=>'<li><small>Уровень '+(i+1)+'</small><b>По '+copies+' станков</b></li>').join('')+'</ul>'+
+    '<p>Количество указано для каждой из двух линий. Уже купленные станки засчитываются.</p></div>'+
     (pairs.map(item=>item.html).join('')||'<p class="production-empty">Дуэты появятся, когда откроются нужные линии.</p>')+
     (pairs.length&&pairs.length<pairings.length?'<p class="production-empty">Остальные дуэты откроются вместе с новыми линиями.</p>':'');
   const earned=[...game.levels,...game.duetLevels].reduce((sum,level)=>sum+level,0);
@@ -1918,13 +1921,13 @@ WinterShop.attachThemes(game.shop,()=>{
   save();
 });
 function openAccount(){
-  selectAccountView('progress');
   byId('account-reset-tools').open=false;
   resetConfirmation.hidden=true;
   resetStart.setAttribute('aria-expanded','false');
   resetError.hidden=true;
   byId('settings-recovered-backup').hidden=!account.online||!account.backup();
   accountDialog.showModal();
+  selectAccountView('progress');
 }
 byId('account-open').addEventListener('click',openAccount);
 resetStart.addEventListener('click',()=>{
@@ -2034,23 +2037,12 @@ byId('offline-dismiss').addEventListener('click',()=>{
   byId('offline-notification').hidden=true;
   byId('actions-open').focus({preventScroll:true});
 });
-byId('bonus-breakdown').addEventListener('toggle',()=>{
-  if(byId('bonus-breakdown').open)renderBonuses();
-});
-function renderBonuses(){
-  const purchased=WorkshopBoosts.catalog.filter(boost=>game.boosts.includes(boost.id)).map(boost=>boost.name);
-  const bonuses=purchased.length?['Купленные улучшения · '+purchased.join(', '),...winter.bonuses()]:winter.bonuses();
-  const calibration=WorkshopBoosts.stationProduction(game.levels);
-  if(calibration>1)bonuses.push('Настройка станков · +'+Math.round((calibration-1)*100)+'% к автовыпуску');
-  const list=byId('bonus-list'), html=bonuses.map(text=>'<li>'+text+'</li>').join('');
-  if(list.innerHTML!==html)list.innerHTML=html;
-}
 byId('account-reload').addEventListener('click',()=>{settle();save();location.reload();});
 byId('account-backup').addEventListener('click',()=>{settle();save();downloadProgress(game);});
 byId('settings-backup').addEventListener('click',()=>downloadProgress(game));
 byId('settings-recovered-backup').addEventListener('click',()=>downloadProgress(account.backup()));
-byId('offline-rules').textContent='Офлайн за первые '+offlineHours+' ч. мастерская получает '+offlinePercent+
-  '% обычного выпуска подарков и материалов. Начисление начинается после минуты отсутствия. Бант на офлайн усиливает подарки.';
+byId('offline-example-payout').textContent=exactAmount(offlinePercent);
+byId('offline-limit').textContent=offlineHours+' часов';
 const saveFile=byId('settings-save-file');
 byId('settings-import').addEventListener('click',()=>saveFile.click());
 saveFile.addEventListener('change',async()=>{
