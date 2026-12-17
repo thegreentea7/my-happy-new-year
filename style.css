@@ -247,13 +247,25 @@ h2,#toy-shelf-title{font-size:clamp(1.06rem,1.6vw,1.6rem);font-weight:800;letter
 .pack-controls { display:grid; justify-items:center; gap:5px; padding:6px 10px 10px; }
 #workshop-reward-open { width:min(100%,390px); margin:0; color:#4f2636; background:#ffdf91; border-color:#af734d; }
 #workshop-reward-open:hover { background:#ffecb6; }
-.play-heading { position:relative; }
-.play-heading h2 { padding-inline-end:68px; }
+.play-heading,.guide-panel-head { display:flex; flex:none; align-items:center; justify-content:space-between; gap:8px; }
+.play-heading {
+  padding:8px 9px; text-align:start; background:var(--theme-header,#ffe9dc);
+  border-bottom:2px solid var(--ink);
+}
+.play .play-heading h2 { min-width:0; padding:0; border:0; background:transparent; }
+.guide-head-actions { display:flex; flex:none; align-items:center; gap:6px; }
+.guide-head-actions form { margin:0; }
+.guide-open {
+  display:grid; place-items:center; flex:none; inline-size:30px; block-size:30px; padding:0;
+  color:var(--theme-ink,#673d5d); background:var(--theme-control,#fff1dc);
+  border:1px solid var(--theme-edge,#b38591); border-radius:50%; font-weight:800; line-height:1;
+}
+.guide-open:hover,.guide-secondary:hover { background:var(--theme-header,#f7d8c8); }
 #actions-open,.garden-freeze {
   display:grid; place-items:center; flex:none; width:31px; height:31px; padding:0;
   border:1px solid #b38591; color:#673d5d; background:#fff1dc; border-radius:4px;
 }
-#actions-open { position:absolute; inset:50% 9px auto auto; translate:0 -50%; width:51px; font-size:.78rem; font-weight:800; }
+#actions-open { width:51px; font-size:.78rem; font-weight:800; }
 #actions-open:hover,.garden-freeze:hover { background:#f7d8c8; }
 @media(max-width:600px){.pack-board{margin-inline:8px}}
 .workshop-head { display:flex; flex-wrap:wrap; justify-content:space-between; gap:6px; align-items:center; padding:8px 9px; background:#ffe9dc; border-bottom:2px solid var(--ink); flex:none; }
@@ -961,9 +973,41 @@ h2,#toy-shelf-title{font-size:clamp(1.06rem,1.6vw,1.6rem);font-weight:800;letter
 .equipment-card h3 { color:#632d45; font-size:.92rem; line-height:1.22; }
 .equipment-card header strong { color:#3a6350; font-size:.85rem; }
 .equipment-requirement { margin:6px 0 4px; font-size:.8rem; font-weight:800; }
+.equipment-requirement-heading { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:4px 8px; }
 .equipment-ready { color:#3e684c; }
 .equipment-goal { color:#79536c; }
 .equipment-card .equipment-requirement progress { height:8px; margin:3px 0 6px; accent-color:#a36a85; }
+.equipment-line-link { font-size:.75rem; }
+
+#workshop-guide {
+  width:min(520px,calc(100% - 24px)); max-height:calc(100dvh - 24px); padding:0;
+  background:var(--theme-paper,#fff4df); color:var(--theme-ink,var(--ink));
+  border:2px solid var(--theme-edge,#a47791); box-shadow:0 6px 22px #29182f77; overflow:auto;
+}
+#workshop-guide::backdrop { background:#312038ab; }
+#workshop-guide .winter-head { gap:8px; }
+#workshop-guide-title { font-size:clamp(1.1rem,4vw,1.42rem); }
+#workshop-guide-art { display:block; width:100%; height:clamp(72px,16dvh,126px); object-fit:cover; object-position:65% 50%; }
+.guide-body { display:grid; gap:10px; padding:12px 14px; font-size:.87rem; line-height:1.45; }
+.guide-steps { display:grid; gap:6px; margin:0; padding:0; list-style:none; }
+.guide-steps li,.guide-account {
+  padding:7px 9px; background:var(--theme-surface,#fff8eb); border:1px solid var(--theme-edge,#d9afa2);
+}
+.guide-numbered { counter-reset:guide-step; }
+.guide-numbered li { position:relative; padding-inline-start:36px; counter-increment:guide-step; }
+.guide-numbered li::before {
+  content:counter(guide-step); position:absolute; inset:8px auto auto 8px; display:grid; place-items:center;
+  inline-size:20px; block-size:20px; border-radius:50%; background:var(--theme-accent,#95213c); color:#fff; font-weight:800;
+}
+.guide-steps p { margin-block-start:2px; }
+.guide-account { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:6px 12px; }
+.guide-account p { flex:1 1 235px; }
+.guide-secondary {
+  flex:none; padding:4px 8px; min-height:28px; color:var(--theme-ink,#673d5d); background:var(--theme-control,#fff1dc);
+  border:1px solid var(--theme-edge,#b38591); font-weight:800;
+}
+#workshop-guide-start { min-height:36px; margin:0; }
+@media(max-height:550px) { #workshop-guide-art { display:none; } }
 
 .mini-tabs { display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); gap:5px; margin:9px 0; }
 .mini-tabs button,.market-batches button { min-height:38px; border:1px solid #ae7f89; padding:5px 7px; background:#f7e4d9; color:#62374e; font-size:.86rem; font-weight:800; }

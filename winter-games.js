@@ -23,6 +23,7 @@ const WinterGames = (() => {
       instruction:'Уложи все фигурные детали на лист. Перетащи их в свободные клетки и поворачивай стрелками над листом.',
       reward:'За уровни получишь коробки и узоры бумаги для общей ёлки. После пяти раскроев на каждый набор в ателье уходит на одну коробку меньше.'}
   ];
+  const helpFor=id=>introductions[id] ? {id,title:gameNames[id],...introductions[id]} : null;
   const trees = [
     {name:'Ель', grow:30, seeds:3},
     {name:'Сосна', grow:40, seeds:3},
@@ -819,7 +820,7 @@ const WinterGames = (() => {
     ];
     function introduction(){
       const seen=screen===5?games.miyeon.introSeen:games.seenIntros.includes(screen);
-      return !seen&&gameAvailable[screen]()?{id:screen,title:gameNames[screen],...introductions[screen]}:null;
+      return !seen&&gameAvailable[screen]()?helpFor(screen):null;
     }
     function dismissIntroduction(id){
       if(introduction()?.id!==id)return;
@@ -834,5 +835,5 @@ const WinterGames = (() => {
     return {markup,live,act,advance,openGame,openDaily,introduction,dismissIntroduction,isGarden:()=>screen===0,isMarket:()=>screen===1,isMoon:()=>screen===2,
       isRhythm:()=>screen===3,isPaper:()=>screen===5,rhythmKey:rhythm.key,pauseRhythm:rhythm.pause,rhythmVolume:rhythm.setVolume};
   }
-  return {restore,attach,gardenBonus,gardenLine};
+  return {restore,attach,gardenBonus,gardenLine,helpFor};
 })();

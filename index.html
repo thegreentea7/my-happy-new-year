@@ -9,7 +9,7 @@
 <title>MY, Happy New Year</title>
 <link rel="icon" href="gift.svg" type="image/svg+xml">
 <link rel="preload" href="fonts/open-sans-display.woff" as="font" type="font/woff" crossorigin>
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=3">
 <link rel="stylesheet" href="moon-knots.css">
 <link rel="stylesheet" href="midnight-rehearsal.css">
 <link rel="stylesheet" href="workshop-puzzles.css">
@@ -17,10 +17,10 @@
 <link rel="stylesheet" href="packing-events.css">
 <link rel="stylesheet" href="site-themes.css">
 <link rel="stylesheet" href="toy-shelf.css">
-<script defer src="workshop-numbers.js"></script>
+<script defer src="workshop-numbers.js?v=2"></script>
 <script defer src="album.js"></script>
 <script defer src="workshop-calendar.js"></script>
-<script defer src="workshop-tasks.js"></script>
+<script defer src="workshop-tasks.js?v=2"></script>
 <script defer src="workshop-boosts.js"></script>
 <script defer src="moon-campaign.js"></script>
 <script defer src="moon-knots.js"></script>
@@ -28,7 +28,7 @@
 <script defer src="mono-notes.js"></script>
 <script defer src="midnight-rehearsal.js"></script>
 <script defer src="workshop-puzzles.js"></script>
-<script defer src="winter-games.js"></script>
+<script defer src="winter-games.js?v=3"></script>
 <script defer src="activities.js"></script>
 <script defer src="packing-events.js"></script>
 <script defer src="gift-rain.js"></script>
@@ -40,7 +40,8 @@
 <script defer src="account-save.js"></script>
 <script defer src="community-gift.js"></script>
 <script defer src="community-tree.js"></script>
-<script defer src="game.js"></script>
+<script defer src="workshop-guide.js"></script>
+<script defer src="game.js?v=3"></script>
 </head>
 <body>
 <header class="header">
@@ -79,8 +80,12 @@
       </div>
     </section>
     <section class="play" aria-labelledby="play-title">
-      <header class="play-heading"><h2 id="play-title">Упаковка подарков</h2>
-        <button id="actions-open" type="button" aria-label="Цели и доступные действия" aria-haspopup="dialog">Цели</button>
+      <header class="play-heading">
+        <h2 id="play-title">Упаковка подарков</h2>
+        <div class="guide-head-actions">
+          <button id="actions-open" type="button" aria-label="Цели и доступные действия" aria-haspopup="dialog">Цели</button>
+          <button type="button" class="guide-open" data-workshop-guide="start" aria-label="Первые шаги в мастерской" aria-haspopup="dialog" aria-controls="workshop-guide" title="С чего начать">?</button>
+        </div>
       </header>
       <div class="score">
         <div class="score-value"><strong id="balance"><span id="balance-number">0</span><span id="balance-suffix"></span></strong><span id="unit">подарков</span></div>
@@ -133,7 +138,10 @@
       <button class="album-open mobile-winter" data-open-winter type="button" aria-haspopup="dialog">Дела</button>
     </section>
     <aside class="store" aria-labelledby="store-title">
-      <div class="store-head"><h2 id="store-title">Производство</h2></div>
+      <div class="store-head guide-panel-head">
+        <h2 id="store-title">Производство</h2>
+        <button type="button" class="guide-open" data-workshop-guide="production" aria-label="Справка по открытой вкладке производства" aria-haspopup="dialog" aria-controls="workshop-guide" title="Справка по вкладке">?</button>
+      </div>
       <nav id="production-tabs" class="production-tabs" aria-label="Разделы производства">
         <button type="button" data-view="lines" aria-pressed="true">Линии</button>
         <button class="production-tab-corner" type="button" data-view="upgrades" aria-pressed="false"><span>Усиления</span><span class="production-ready-badge" aria-hidden="true" hidden>!</span></button>
@@ -172,7 +180,10 @@
 <dialog id="community-tree" aria-labelledby="community-title" data-page="square">
   <header class="winter-head">
     <h2 id="community-title">Ёлка Неверлендов</h2>
-    <form method="dialog"><button id="community-close" type="submit" class="winter-close" aria-label="Закрыть площадь">×</button></form>
+    <div class="guide-head-actions">
+      <button type="button" class="guide-open" data-workshop-guide="tree" aria-label="Справка по общей ёлке" aria-haspopup="dialog" aria-controls="workshop-guide" title="Справка по общей ёлке">?</button>
+      <form method="dialog"><button id="community-close" type="submit" class="winter-close" aria-label="Закрыть площадь">×</button></form>
+    </div>
   </header>
   <nav class="community-nav" aria-label="Новогодняя площадь">
     <button type="button" data-community-page="square" aria-pressed="true">Площадь</button>
@@ -292,7 +303,10 @@
 <dialog id="actions-dialog" aria-labelledby="actions-title">
   <header class="winter-head">
     <h2 id="actions-title">Доступные действия</h2>
-    <form method="dialog"><button type="submit" class="winter-close" id="actions-close" aria-label="Закрыть доступные действия">×</button></form>
+    <div class="guide-head-actions">
+      <button type="button" class="guide-open" data-workshop-guide="actions" aria-label="Справка по целям" aria-haspopup="dialog" aria-controls="workshop-guide" title="Справка по целям">?</button>
+      <form method="dialog"><button type="submit" class="winter-close" id="actions-close" aria-label="Закрыть доступные действия">×</button></form>
+    </div>
   </header>
   <div id="actions-list" class="workshop-actions-list">
     <section id="workshop-goal" class="workshop-action-group workshop-goal" aria-labelledby="workshop-goal-heading" hidden>
@@ -333,7 +347,10 @@
 <dialog id="winter-dialog" aria-labelledby="winter-title">
   <header class="winter-head">
     <h2 id="winter-title">Дела</h2>
-    <form method="dialog"><button type="submit" class="winter-close" id="winter-close" aria-label="Закрыть зимние дела">×</button></form>
+    <div class="guide-head-actions">
+      <button type="button" class="guide-open" data-workshop-guide="winter" aria-label="Справка по открытой вкладке дел" aria-haspopup="dialog" aria-controls="workshop-guide" title="Справка по вкладке">?</button>
+      <form method="dialog"><button type="submit" class="winter-close" id="winter-close" aria-label="Закрыть зимние дела">×</button></form>
+    </div>
   </header>
   <nav id="winter-tabs" aria-label="Дела"></nav>
   <p id="winter-rail-lock" class="winter-rail-lock" hidden>Для рейсов сначала открой транспортную линию в «Производстве».</p>
@@ -361,7 +378,10 @@
 <dialog id="winter-shop" aria-labelledby="winter-shop-title" data-view="roulette">
   <header class="winter-head">
     <h2 id="winter-shop-title">Лавка</h2>
-    <form method="dialog"><button id="winter-shop-close" class="winter-close" type="submit" aria-label="Закрыть лавку">×</button></form>
+    <div class="guide-head-actions">
+      <button type="button" class="guide-open" data-workshop-guide="store" aria-label="Справка по открытой вкладке лавки" aria-haspopup="dialog" aria-controls="workshop-guide" title="Справка по вкладке">?</button>
+      <form method="dialog"><button id="winter-shop-close" class="winter-close" type="submit" aria-label="Закрыть лавку">×</button></form>
+    </div>
   </header>
   <nav id="winter-shop-tabs" aria-label="Разделы лавки">
     <button class="winter-button" type="button" data-shop-view="roulette" aria-pressed="true">Скины</button>
@@ -391,11 +411,15 @@
 <dialog id="account-dialog" aria-labelledby="account-title">
   <header class="winter-head">
     <h2 id="account-title">Аккаунт</h2>
-    <form method="dialog"><button type="submit" class="winter-close" aria-label="Закрыть окно аккаунта">×</button></form>
+    <div class="guide-head-actions">
+      <button type="button" class="guide-open" data-workshop-guide="account" aria-label="Справка по аккаунту и сохранению" aria-haspopup="dialog" aria-controls="workshop-guide" title="Справка по сохранению">?</button>
+      <form method="dialog"><button type="submit" class="winter-close" aria-label="Закрыть окно аккаунта">×</button></form>
+    </div>
   </header>
   <div class="settings-body">
     <section class="account-settings" id="account-auth" aria-labelledby="account-auth-title" hidden>
       <h3 id="account-auth-title">Вход</h3>
+      <p>Войди, чтобы синхронизировать прогресс между устройствами.</p>
       <button type="button" id="account-google">Войти через Google</button>
       <form id="account-email-form">
         <label for="account-email">Почта</label>
@@ -426,6 +450,22 @@
       </div>
     </section>
     <p id="reset-error" role="status" hidden></p>
+  </div>
+</dialog>
+<dialog id="workshop-guide" aria-labelledby="workshop-guide-title" aria-describedby="workshop-guide-summary">
+  <header class="winter-head">
+    <h2 id="workshop-guide-title"></h2>
+    <form method="dialog"><button id="workshop-guide-close" type="submit" class="winter-close" aria-label="Закрыть справку">×</button></form>
+  </header>
+  <img id="workshop-guide-art" width="960" height="640" alt="" hidden>
+  <div class="guide-body">
+    <p id="workshop-guide-summary"></p>
+    <ol id="workshop-guide-steps" class="guide-steps" hidden></ol>
+    <div id="workshop-guide-account" class="guide-account" hidden>
+      <p><strong>Сохрани прогресс в аккаунте</strong><br>Войди через Google или почту, чтобы продолжить игру на другом устройстве.</p>
+      <button id="workshop-guide-login" type="button" class="guide-secondary">Войти в аккаунт</button>
+    </div>
+    <button id="workshop-guide-start" type="button" class="winter-button" hidden>К упаковке</button>
   </div>
 </dialog>
 <div class="live" id="status" role="status"></div>
