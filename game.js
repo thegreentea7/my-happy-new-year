@@ -106,14 +106,11 @@ const specifications = [
   {name:'Запас перламутровых лент', icon:'pearl-ribbons', quote:'Отражают свет гирлянды и лёгкое осуждение кота', clicks:235, add:6, cost:2600},
   {name:'Ленты северного сияния', icon:'aurora-ribbons', quote:'В этом рулоне поместилась вся зима. Картонная втулка в комплекте', clicks:2100, add:32, cost:7.8e6}
 ];
-const handTracks = [
-  {name:'Ленты и банты', levels:[5,6,9,10]},
-  {name:'Инструменты упаковщика', levels:[7,8]},
-  {name:'Фирменная упаковка', levels:[0,1,2,3,4],
-    intro:'Нажимай на большой подарок, пока не наберёшь число кликов с карточки. Потом нажми «Купить». Следующее улучшение поднимет награду за клик ещё выше.'}
-];
+const handTracks = [[5,6,9,10],[7,8],[0,1,2,3,4]];
+const handUpgradeOrder = specifications.map((_,id)=>id)
+  .sort((a,b)=>specifications[a].clicks-specifications[b].clicks);
 function nextHandUpgrade(track){
-  return track.levels.find(id=>!game.hand.includes(id));
+  return track.find(id=>!game.hand.includes(id));
 }
 function duetBonus(pair,level){
   return level?pair.bonus+duetStages[level-1].bonus:0;
@@ -595,7 +592,29 @@ let taskTab=null;
 let taskReceipt='';
 let visibleActions=new Map();
 let actionsLayout='';
-const productionPanel=byId('production-scroll').closest('.store');
+const productionScroll=byId('production-scroll');
+const productionPanel=productionScroll.closest('.store');
+function replaceProductionContent(panel,html,prepare){
+  const scrollTop=productionScroll.scrollTop;
+  const viewport=scrollTop?productionScroll.getBoundingClientRect():null;
+  let anchor, anchorTop;
+  if(viewport){
+    for(const card of panel.querySelectorAll('[data-production-card]')){
+      const bounds=card.getBoundingClientRect();
+      if(bounds.height&&bounds.bottom>viewport.top&&bounds.top<viewport.bottom){
+        anchor=card.dataset.productionCard;
+        anchorTop=bounds.top;
+        break;
+      }
+    }
+  }
+  panel.innerHTML=html;
+  panel.dataset.content=html;
+  prepare?.();
+  const replacement=anchor&&panel.querySelector('[data-production-card="'+anchor+'"]');
+  productionScroll.scrollTop=replacement?.getClientRects().length?
+    productionScroll.scrollTop+replacement.getBoundingClientRect().top-anchorTop:scrollTop;
+}
 let targetHighlight=null;
 function clearHighlight(root){
   if(!targetHighlight||root&&targetHighlight.root!==root)return;
@@ -910,9 +929,10 @@ function updateStoreNote(){
   const firstLocked=machines.findIndex((_,i)=>!canBuyLine(i));
   const hasProgress=game.owned.some(Boolean)||game.earned;
   const nextUnlock=firstLocked>=0?BigInt(machines[firstLocked].unlock)-game.earned:0n;
-  const storeNote=!hasProgress?'':firstLocked>=0?'Следующая линия · ещё '+amount(nextUnlock):
-    'Все линии открыты · Всего упаковано '+fmt(game.earned);
-  showNumber(note,storeNote,!hasProgress?'':exactAmount(firstLocked>=0?nextUnlock:game.earned));
+  const label=firstLocked>=0?'Следующая линия · ещё ':'Все линии открыты · Всего упаковано ';
+  const remaining=firstLocked>=0?nextUnlock:game.earned;
+  showNumber(note,hasProgress?label+(firstLocked>=0?amount(remaining):fmt(remaining)):'',
+    hasProgress?label+exactAmount(remaining):'');
 }
 function renderBalance() {
   if (shownBalance === game.balance) return;
@@ -936,7 +956,6 @@ function update() {
   const rate = income();
   const now=Date.now();
   const rewardReady=Boolean(readyTimedReward()||readyWorkshopRewards().length);
-  byId('workshop-reward-open').hidden=!rewardReady;
   const progress=winter.handProgress();
   const handReading=clickReading(rate,now,undefined,boostEffects.clickShare,progress);
   const click=handReading.total;
@@ -1163,10 +1182,6 @@ function upgradePrice(i) {
 function upgradeQuote(quote){
   return '<p class="upgrade-quote">«'+quote+'»</p>';
 }
-function upgradeSummary(title,done,total){
-  return '<summary><span class="upgrade-group-name">'+title+'</span>'+
-    '<span class="upgrade-group-count">'+done+' из '+total+'</span></summary>';
-}
 function boostCards(group,rate){
   const items=WorkshopBoosts.catalog.flatMap((boost,index)=>boost.group===group?[{boost,index}]:[]);
   const next=items.find(({boost})=>!boost.lines.every(canBuyLine));
@@ -1191,7 +1206,7 @@ function boostCard(boost,index,rate){
   const lines=paired?'<ul class="illustrated-list boost-pair-lines">'+boost.lines.map(id=>
     '<li><img src="'+lineIcon(id)+'" alt="" width="24" height="24" loading="lazy">'+machines[id].name+'</li>').join('')+'</ul>':
     general||manual?'':'<p class="boost-card-lines">'+machines[boost.lines[0]].name+'</p>';
-  return '<article class="production-card boost-card'+(paired?' boost-pair-card':'')+(purchased?' is-purchased':'')+'" data-boost-card="'+boost.id+'">'+
+  return '<article class="production-card boost-card'+(paired?' boost-pair-card':'')+(purchased?' is-purchased':'')+'" data-boost-card="'+boost.id+'" data-production-card="boost-'+boost.id+'">'+
     (paired?image+'<div class="boost-pair-body">'+heading:'<header>'+image+heading+'</header>')+lines+
     (purchased?'<p class="boost-card-owned">✓ Действует'+(game.previousLinkBoosts.includes(boost.id)?' · сохранено +'+percent+'% к подаркам/с обеих линий':'')+'</p>':
       (ready?'<p class="boost-card-preview">'+(manual?'После покупки · ':'')+increase+'</p>':
@@ -1225,38 +1240,37 @@ function selectProductionGroup(view,group){
     section.hidden=section.dataset.productionGroup!==group;
   }
 }
-function upgradesContent(rate){
-  const tracks=handTracks.map((track,index)=>{
-    const id=nextHandUpgrade(track);
-    const done=track.levels.filter(id=>game.hand.includes(id)).length;
-    const intro=track.intro?'<div class="click-intro"><p>'+track.intro+'</p></div>':'';
-    const shell='<details class="upgrade-group" data-hand-track="'+index+'"'+(track.intro?' open':'')+'>'+
-      upgradeSummary(track.name,done,track.levels.length)+intro;
-    if(id===undefined)return shell+'<p>Все улучшения куплены.</p></details>';
+function handUpgradesContent(rate){
+  const cards=handUpgradeOrder.map(id=>{
     const item=specifications[id];
+    const purchased=game.hand.includes(id);
     const effect=item.add?'+'+amountLabel(item.add)+' к базовому клику':'Базовый клик ×'+item.factor;
-    return shell+
-      '<article class="click-upgrade" data-hand-card="'+id+'"><header><img src="art/upgrades/'+item.icon+'.webp" alt="" width="144" height="144">'+
+    const header='<article class="click-upgrade" data-hand-card="'+id+'" data-production-card="hand-'+id+'">'+
+      '<header><img src="art/upgrades/'+item.icon+'.webp" alt="" width="144" height="144" loading="lazy">'+
       '<div><h4 tabindex="-1">'+item.name+'</h4><strong>'+effect+'</strong>'+
-      (item.assist?'<p>Мастерская выпускает больше подарков в секунду — выше и награда за нажатие</p>':'')+'</div></header>'+
-      upgradeQuote(item.quote)+'<div class="click-upgrade-goal"><p>Нужно всего '+fmt(item.clicks)+' нажатий на большой подарок</p>'+
+      (item.assist?'<p>Мастерская выпускает больше подарков в секунду — выше и награда за нажатие</p>':'')+'</div></header>';
+    if(purchased)return header+'<p class="boost-card-owned">✓ Куплено</p></article>';
+    const next=nextHandUpgrade(handTracks.find(track=>track.includes(id)));
+    const prerequisite=next===id?'':'<p class="click-afford">Сначала купи «'+specifications[next].name+'».</p>';
+    return header+upgradeQuote(item.quote)+'<div class="click-upgrade-goal"><p>Нужно всего '+fmt(item.clicks)+' нажатий на большой подарок</p>'+
       '<progress value="0" max="'+item.clicks+'" aria-label="Ручные клики для усиления «'+item.name+'»"></progress><small data-hand-progress></small></div>'+
-      '<p class="upgrade-result">После покупки <b data-hand-after></b></p>'+
+      prerequisite+(next===id?'<p class="upgrade-result">После покупки <b data-hand-after></b></p>':'')+
       '<footer><span>Цена <b>'+amountLabel(item.cost)+'</b></span>'+actionButton('Купить','hand',id,item.cost,true)+'</footer>'+
-      '<p class="click-afford" data-hand-balance hidden></p></article></details>';
-  });
+      '<p class="click-afford" data-hand-balance hidden></p></article>';
+  }).join('');
+  const boosts=WorkshopBoosts.catalog.map((boost,index)=>boost.group==='hand'?boostCard(boost,index,rate):'').join('');
+  return '<div class="manual-upgrade-list"><section class="click-intro"><strong id="upgrade-click-yield"></strong></section>'+
+    cards+boosts+'</div>';
+}
+function upgradesContent(rate){
   const autoIntro='<div class="click-intro"><strong>'+displayRate(rate)+' подарков/с</strong>'+
     '<p>Нажми «Купить», чтобы мастерская постоянно выпускала больше подарков. Карточка показывает, сколько подарков в секунду прибавится.</p></div>';
-  const handBoosts=WorkshopBoosts.catalog.filter(boost=>boost.group==='hand');
-  const handIntro='<section class="click-intro"><strong id="upgrade-click-yield"></strong></section>'+
-    '<details class="upgrade-group boost-group">'+upgradeSummary('Упаковка от выпуска',
-      handBoosts.filter(boost=>game.boosts.includes(boost.id)).length,handBoosts.length)+boostCards('hand',rate)+'</details>';
   const earned=eventUpgrades.reduce((sum,[id])=>sum+game.shop.levels[id],game.hand.length);
   const total=eventUpgrades.reduce((sum,[,item])=>sum+item.prices.length,specifications.length);
   return productionUpgradeBoard('upgrades','Усиления','Улучшай события, автовыпуск и ручную упаковку.',earned,total,{
     events:eventUpgrades.map(eventUpgradeCard).join(''),
     shop:autoIntro+boostCards('shop',rate),
-    hand:'<div class="manual-upgrade-group">'+handIntro+tracks.join('')+'</div>'
+    hand:handUpgradesContent(rate)
   });
 }
 function eventUpgradeCard([id,item],index){
@@ -1272,25 +1286,30 @@ function eventUpgradeCard([id,item],index){
     (price===undefined?'<p class="boost-card-owned">Максимальный уровень</p>':
       '<footer><b>'+amountLabel(price)+'</b>'+actionButton('Улучшить','event-upgrade',index,price)+'</footer>')+'</article>';
 }
-function updateHandUpgrades(panel){
+function updateHandUpgrades(panel,rate){
   const total=byId('upgrade-click-yield');
-  const currentYield=clickYield();
+  const currentYield=clickYield(undefined,rate);
   showNumber(total,amount(currentYield)+' за клик',exactAmount(currentYield)+' за клик');
+  const nextUpgrades=new Set(handTracks.map(nextHandUpgrade));
   for(const card of panel.querySelectorAll('[data-hand-card]')){
     const id=Number(card.dataset.handCard), item=specifications[id];
+    if(game.hand.includes(id))continue;
     const remaining=Math.max(0,item.clicks-game.clicks);
     const progress=card.querySelector('progress');
     const text=card.querySelector('[data-hand-progress]');
     const note=card.querySelector('[data-hand-balance]');
     const buy=card.querySelector('button');
     const after=card.querySelector('[data-hand-after]');
-    const nextYield=clickYield(id);
-    showNumber(after,amount(nextYield)+' за клик',exactAmount(nextYield)+' за клик');
+    if(after){
+      const nextYield=clickYield(id,rate);
+      showNumber(after,amount(nextYield)+' за клик',exactAmount(nextYield)+' за клик');
+    }
     const summary=fmt(Math.min(game.clicks,item.clicks))+' / '+fmt(item.clicks)+(remaining?' · осталось '+fmt(remaining):' · условие выполнено');
     progress.value=Math.min(game.clicks,item.clicks);
     if(text.textContent!==summary)text.textContent=summary;
-    buy.dataset.locked=String(remaining>0);
-    note.hidden=remaining>0||game.balance>=item.cost;
+    const locked=remaining>0||!nextUpgrades.has(id);
+    buy.dataset.locked=String(locked);
+    note.hidden=locked||game.balance>=item.cost;
     if(!note.hidden){
       const shortage=BigInt(item.cost)-game.balance;
       showNumber(note,'Не хватает '+amount(shortage),'Не хватает '+exactAmount(shortage));
@@ -1307,7 +1326,7 @@ function equipmentContent(rate){
       '<span class="equipment-goal">Копии линии · куплено '+copies+' из '+fmt(target)+'</span>'+
       '<button type="button" class="guide-secondary equipment-line-link" data-production-action="equipment-line" data-id="'+i+
       '" aria-label="К линии «'+machine.name+'»">К линии</button>';
-    return [{ready,html:'<article class="production-card equipment-card'+(ready?'':' is-waiting')+'" data-station-card="'+i+'">'+
+    return [{ready,html:'<article class="production-card equipment-card'+(ready?'':' is-waiting')+'" data-station-card="'+i+'" data-production-card="station-'+i+'">'+
       '<header><img src="'+lineIcon(i)+'" alt="" width="144" height="144" loading="lazy"><div>'+
       '<p class="upgrade-level">Уровень '+(level+2)+' · +'+Math.round((machineLevelFactor(i)-1)*100)+'%</p><h3 tabindex="-1">'+machine.name+'</h3>'+
       '<strong>+'+displayRate(stationGain(i,rate))+' подарков/с</strong></div></header>'+upgradeQuote(equipmentQuotes[i])+
@@ -1350,7 +1369,7 @@ function equipmentContent(rate){
     const explain=complete?'<button type="button" class="duet-i" aria-label="Какие линии усиливает дуэт '+pair.members+'" aria-describedby="'+tipId+'">i</button>'+
       '<div class="duet-tip" id="'+tipId+'" role="tooltip"><b>+'+duetBonus(pair,level)+'% к производству подарков</b>'+details+
       '</div>':'';
-    return [{complete,html:'<article class="production-card duet-card'+(complete?' is-complete':'')+'" data-duet-card="'+i+'">'+
+    return [{complete,html:'<article class="production-card duet-card'+(complete?' is-complete':'')+'" data-duet-card="'+i+'" data-production-card="duet-'+i+'">'+
       '<div class="duet-picture">'+art+explain+'</div><div class="duet-body"><p class="upgrade-level">'+levelLabel+'</p>'+
       '<h3 tabindex="-1">'+pair.members+'</h3><p class="duet-name">'+title+'</p>'+
       (complete?'<button type="button" class="duet-bonus" aria-describedby="'+tipId+'">Постоянный бонус +'+duetBonus(pair,level)+'%</button>':
@@ -1406,7 +1425,7 @@ function taskCard({task,goals,paid,ready,reward}){
     '<button type="button" class="buy" data-task-claim="'+task.id+'">Забрать</button>':
     '<button type="button" class="workshop-task-link" data-task-link="'+task.id+'">'+
       (link==='factory'&&!game.owned[10]?'К почте Шухуа':taskLinks[link])+'</button>';
-  return '<article class="workshop-task-card'+(paid?' is-paid':ready?' is-ready':'')+'"><h4>'+task.title+'</h4>'+
+  return '<article class="workshop-task-card'+(paid?' is-paid':ready?' is-ready':'')+'" data-production-card="task-'+task.id+'"><h4>'+task.title+'</h4>'+
     progress+(paid?'':stockNote)+(cargoWarning?'<p class="pinned-cargo-warning">'+cargoWarning+'</p>':'')+
     '<footer><span>'+(paid?'Награда забрана':'Награда')+' <b>+'+amountLabel(paid||reward)+'</b></span>'+action+'</footer></article>';
 }
@@ -1440,8 +1459,7 @@ function renderTaskBoard(rate){
   const focused=document.activeElement;
   const attribute=taskBoard.contains(focused)&&['data-task-tab','data-task-claim','data-task-link'].find(key=>focused.hasAttribute(key));
   const value=attribute?focused.getAttribute(attribute):'';
-  taskBoard.innerHTML=html;
-  taskBoard.dataset.content=html;
+  replaceProductionContent(taskBoard,html);
   if(attribute){
     const same=taskBoard.querySelector('['+attribute+'="'+value+'"]:not(:disabled)');
     (same||taskBoard.querySelector('[data-task-tab="'+taskTab+'"]'))?.focus({preventScroll:true});
@@ -1566,43 +1584,31 @@ function updateProductionView(rate=income()){
     productionSignature=signature;
     const html=productionView==='upgrades'?upgradesContent(rate):productionView==='equipment'?equipmentContent(rate):orderContent();
     if(panel.dataset.content!==html){
-      const groupKey=item=>item.querySelector('.upgrade-group-name').textContent;
-      const openGroups=new Map([...panel.querySelectorAll('.upgrade-group')].map(item=>[groupKey(item),item.open]));
       const focused=document.activeElement;
       const focusedTab=panel.contains(focused)&&focused.dataset.productionGroupTab;
-      const focusedGroup=panel.contains(focused)&&focused.matches('.upgrade-group > summary')?groupKey(focused.parentElement):null;
       const focusedAction=panel.contains(focused)&&focused.dataset.productionAction;
       const focusedId=focusedAction&&focused.dataset.id;
-      const focusedTrack=focused.closest('[data-hand-track]')?.dataset.handTrack;
-      panel.innerHTML=html;
-      panel.dataset.content=html;
-      if(!isTaskView)selectProductionGroup(productionView,selectedProductionGroup[productionView]);
+      replaceProductionContent(panel,html,isTaskView?undefined:
+        ()=>selectProductionGroup(productionView,selectedProductionGroup[productionView]));
       restoreHighlight(productionPanel);
       if(focusedTab)panel.querySelector('[data-production-group-tab="'+focusedTab+'"]')?.focus({preventScroll:true});
-      for(const group of panel.querySelectorAll('.upgrade-group')){
-        if(openGroups.has(groupKey(group)))group.open=openGroups.get(groupKey(group));
-        if(focusedGroup===groupKey(group))group.querySelector('summary').focus({preventScroll:true});
-      }
       if(focusedAction){
         const replacement=panel.querySelector('[data-production-action="'+focusedAction+'"][data-id="'+focusedId+'"]');
         let next=replacement;
-        if(focusedAction==='hand'){
-          const track=panel.querySelector('[data-hand-track="'+focusedTrack+'"]');
-          next=track?.querySelector('h4')||track?.querySelector('summary');
+        if(focusedAction==='hand'&&(!next||next.disabled)){
+          next=panel.querySelector('[data-hand-card="'+focusedId+'"] h4');
         } else if(focusedAction==='event-upgrade'&&(!next||Number(next.dataset.price)>game.balance)){
           next=panel.querySelector('[data-event-upgrade="'+focusedId+'"] h3');
         } else if(focusedAction==='boost'&&!next){
           next=panel.querySelector('[data-boost-card="'+WorkshopBoosts.catalog[focusedId].id+'"] h3');
         } else if(focusedAction==='pair'){
-          const duet=panel.querySelector('[data-duet-card="'+focusedId+'"]');
-          duet?.scrollIntoView({block:'start',inline:'nearest'});
-          next=duet?.querySelector('h3');
+          next=panel.querySelector('[data-duet-card="'+focusedId+'"] h3');
         }
         next?.focus({preventScroll:true});
       }
     }
   }
-  if(productionView==='upgrades')updateHandUpgrades(panel);
+  if(productionView==='upgrades')updateHandUpgrades(panel,rate);
   panel.querySelectorAll('[data-price]').forEach(button=>{
     button.disabled=button.dataset.locked==='true'||Number(button.dataset.price)>game.balance;
   });
@@ -1937,15 +1943,6 @@ byId('workshop-goal-open').addEventListener('click',()=>{
   if(!goalAction)return;
   actionsDialog.close();
   goalAction();
-});
-byId('workshop-reward-open').addEventListener('click',()=>{
-  const tasks=readyWorkshopRewards();
-  const timed=readyTimedReward();
-  if(tasks.length===1&&!timed&&!tasks[0].supplies){
-    claimWorkshopTask(tasks[0].id);
-    if(byId('workshop-reward-open').hidden)byId('actions-open').focus({preventScroll:true});
-  }else if(tasks.length)openWorkshopRewards();
-  else if(timed)openTimedWork('[data-production-action="claim"]');
 });
 byId('actions-open').addEventListener('click',()=>{
   actionsDialog.showModal();

@@ -104,7 +104,7 @@
 [data-workshop-theme="dark"] :is(.buy,.winter-button):disabled {
   background:#382f43; color:#bbaec9; border-color:#61536c;
 }
-[data-workshop-theme="dark"] :is(.upgrade-group>summary,.click-intro,.click-upgrade,.workshop-purchase-plan,
+[data-workshop-theme="dark"] :is(.click-intro,.click-upgrade,.workshop-purchase-plan,
   .rate-summary,.rate-line[open] summary,.settings-body button,.account-settings,.account-notice button,.album-locked .album-card-visual,
   #winter-shop-tabs button[aria-pressed="false"],#community-tree-open) {
   background:var(--theme-header); color:var(--theme-ink); border-color:var(--theme-edge);
@@ -112,7 +112,7 @@
 [data-workshop-theme="dark"] :is(.machine-wish,.machine .locked,.boost-card-lines,.boost-card-preview,.click-upgrade p,
   .click-upgrade strong,.click-upgrade h4,.click-upgrade footer b,.rate-line summary,.rate-line summary small,
   .rate-values dt,.rate-values dd,.rate-empty,.account-notice,.account-notice a,.settings-body a,.settings-offline,.settings-bonuses,
-  .workshop-purchase-plan summary,.upgrade-group>summary::before,.requirements>summary) {
+  .workshop-purchase-plan summary,.requirements>summary) {
   color:var(--theme-muted);
 }
 [data-workshop-theme="dark"] :is(.winter-shop-card .winter-shop-owned,.album-card-lines li.fulfilled,.boost-card-owned) {
