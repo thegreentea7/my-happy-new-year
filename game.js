@@ -32,7 +32,7 @@ const wishes = [
   'Неверленды, пусть в новом году всё получится в вашем собственном ритме!',
   'Желаю вам большого плюшевого объятия, даже если за окном метель!',
   'Неверленды, пусть к вам почаще приходят хорошие новости.',
-  'Этот вагон — для тёплых встреч. Неверленды, садитесь с нами!',
+  'Этот вагон для тёплых встреч. Неверленды, садитесь с нами!',
   'Пусть в новом году блестят не только коробки, но и ваши глаза!',
   'Я вплела в эту ленту луну на удачу. Она для вас, Неверленды.',
   'Пусть у каждой вашей мечты в новом году будет свой припев!',
@@ -121,11 +121,11 @@ const equipmentQuotes = [
   'Застрявший подарок достаточно назвать «секретным»',
   'Длинные уши в коробку укладываются последними',
   'Пожалуйста, не проверяйте, пролезет ли сюда целый оливье',
-  'Следующая остановка — там, где в термосе ещё есть чай',
+  'Следующая остановка там, где в термосе ещё есть чай',
   'После тиснения коробку хочется передарить вместе с упаковкой',
   'Станок не спит всю ночь. Это заметно по запасам какао',
   'Ярлык «хрупкое» можно наклеить на наше терпение',
-  'Длина шарфа — два кроличьих уха и запас на узел',
+  'Шарф длиной в два кроличьих уха, плюс запас на узел',
   'На письме можно написать «Срочно». Дед Мороз всё равно работает по часовым поясам',
   'Снег за стеклом настоящий. Поддельный снег уже утащил кот',
   'Со сцены всё в блёстках выглядит задумкой',
@@ -1258,7 +1258,7 @@ function handUpgradesContent(rate){
     const header='<article class="click-upgrade" data-hand-card="'+id+'" data-production-card="'+scrollKey+'">'+
       '<header><img src="art/upgrades/'+item.icon+'.webp" alt="" width="144" height="144" loading="lazy">'+
       '<div><h4 tabindex="-1">'+item.name+'</h4><strong>'+effect+'</strong>'+
-      (item.assist?'<p>Мастерская выпускает больше подарков в секунду — выше и награда за нажатие</p>':'')+'</div></header>';
+      (item.assist?'<p>Чем больше подарков мастерская выпускает в секунду, тем больше подарков даёт нажатие.</p>':'')+'</div></header>';
     if(purchased)return {purchased,html:header+'<p class="boost-card-owned">✓ Куплено</p></article>'};
     const next=nextHandUpgrade(handTracks.find(track=>track.includes(id)));
     const prerequisite=next===id?'':'<p class="click-afford">Сначала купи «'+specifications[next].name+'».</p>';
@@ -1351,7 +1351,7 @@ function equipmentContent(rate){
   const calibration=WorkshopBoosts.stationProduction(game.levels);
   const calibrated=game.levels.filter(Boolean).length;
   const stationSummary='<section class="click-intro"><strong>Настройка мастерской · +'+Math.round((calibration-1)*100)+'% к автовыпуску</strong>'+
-    '<p>Улучшено разных линий · '+calibrated+'. Улучши хотя бы раз 2 разные линии, и вся мастерская будет выпускать на 15% больше подарков. За 5 линий бонус вырастет до 30%, за 8 — до 45%.</p></section>';
+    '<p>Улучшено разных линий · '+calibrated+'. Улучши хотя бы раз 2 разные линии, и вся мастерская будет выпускать на 15% больше подарков. За 5 линий бонус вырастет до 30%, а за 8 линий до 45%.</p></section>';
   const equipment=stationSummary+
     (lines.length?[...readyLines,...lines.filter(item=>!item.ready)].map(item=>item.html).join(''):
       '<p class="production-empty">Здесь появятся улучшения открытых линий.</p>');
@@ -1974,10 +1974,12 @@ const guide=WorkshopGuide.attach({
   }
 });
 byId('account-retry-login').addEventListener('click',showAccountSignIn);
-byId('community-sign-in').addEventListener('click',()=>{
-  byId('community-tree').close();
-  showAccountSignIn();
-});
+for(const button of document.querySelectorAll('[data-community-sign-in]')){
+  button.addEventListener('click',()=>{
+    byId('community-tree').close();
+    showAccountSignIn();
+  });
+}
 byId('account-signout').hidden=!account.online;
 byId('workshop-goal-open').addEventListener('click',()=>{
   if(!goalAction)return;

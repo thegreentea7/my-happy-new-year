@@ -181,7 +181,7 @@ const CommunityTree = (() => {
         empty.textContent='Первое место пока свободно.';
         list.append(empty);
       }
-      showNumber(el('personal'),state.mine?'Твоё место — '+state.mine.place+' · вклад '+format(state.mine.amount):'Твоё место появится после первого взноса.',
+      showNumber(el('personal'),state.mine?'Твоё место: '+state.mine.place+' · вклад '+format(state.mine.amount):'Твоё место появится после первого взноса.',
         state.mine?exact(state.mine.amount)+' подарков':'');
     }
     function giftPreview(){
@@ -349,6 +349,7 @@ const CommunityTree = (() => {
       elapsed=0;
       view(matchMedia('(max-width:720px)').matches?'square':'gift');
       el('guest').hidden=api.online;
+      el('rating-guest').hidden=api.online;
       form.hidden=!api.online||Boolean(state?.closed);
       dialog.showModal();
       if(nicknameDraft!==null)form.elements.nickname.value=nicknameDraft;

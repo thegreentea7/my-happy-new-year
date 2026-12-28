@@ -190,7 +190,7 @@ const WinterActivities = (() => {
     {title:'Узелки для катка',author:'Команда зимнего катка',text:'Соберём призы для тех, кто сегодня впервые встал на коньки.',cargo:[['parts',0,12],['parts',1,15]],min:950,seconds:90,member:1,xp:6},
     {title:'Тихий концерт у ёлки',author:'Музыканты с площади',text:'Подпишем подарки слушателям и перевяжем их лентами в цвет сцены.',cargo:[['parts',1,18],['parts',2,24]],min:1200,seconds:115,member:2,xp:7},
     {title:'Кролики с адресами',author:'Дежурные на зимней почте',text:'Каждому кролику нужна открытка, чтобы он точно знал дорогу домой.',cargo:[['parts',3,16],['parts',4,20]],min:1450,seconds:140,member:3,xp:8},
-    {title:'Подарки на ночной поезд',author:'Проводницы экспресса',text:'Часть гостинцев поедет пассажирам, часть — тем, кто встречает поезд.',cargo:[['crates',0,4],['crates',1,3]],min:1800,seconds:165,member:0,xp:9},
+    {title:'Подарки на ночной поезд',author:'Проводницы экспресса',text:'Часть гостинцев поедет пассажирам, остальные достанутся тем, кто встречает поезд.',cargo:[['crates',0,4],['crates',1,3]],min:1800,seconds:165,member:0,xp:9},
     {title:'Ярмарка перед полуночью',author:'Хозяйки подарочных лавок',text:'К последним покупкам положим открытку, а детям оставим праздничные наборы.',cargo:[['crates',2,5],['crates',3,3]],min:2100,seconds:195,member:4,xp:10}
   ];
   const residentCargo=order=>order.cargo??[[order.kind,order.item,order.count]];
@@ -790,7 +790,7 @@ const WinterActivities = (() => {
       });
       return '<section class="rail-map" aria-labelledby="rail-map-title"><header><h3 id="rail-map-title">Карта экспресса</h3><span>Открытки <b>'+unlocked+' / '+routes.length+'</b></span></header>'+
         '<div class="rail-introduction"><blockquote>По заснеженным рельсам i-dle везут Неверлендам подарки, а с каждой остановки домой летит открытка</blockquote>'+
-        '<p>Собери наборы и отправь экспресс. Две фиолетовые станции на карте — дополнительные рейсы за успехи в мини-играх и улучшение станков.</p></div>'+
+        '<p>Собери наборы и отправь экспресс. Две фиолетовые станции на карте открывают дополнительные рейсы за успехи в мини-играх и улучшение станков.</p></div>'+
         '<div class="rail-map-art"><img src="art/express-map.webp" alt="Карта заснеженных городов, бухт и горных остановок экспресса" width="1440" height="720">'+
         '<svg viewBox="0 0 100 100" preserveAspectRatio="none" class="rail-track" aria-hidden="true">'+track+'</svg>'+stops.map(stop=>stop.pin).join('')+'</div>'+
         '<ol class="rail-stops" aria-label="Остановки экспресса">'+stops.map(stop=>stop.legend).join('')+'</ol></section>';

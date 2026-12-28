@@ -316,7 +316,7 @@ const MidnightRehearsal = (() => {
       return '<ol class="paper-rules">'+[
         ['<span class="rehearsal-rule-beat"><img src="art/minigames/moon-ribbons/gift.webp" alt="" width="26" height="26"></span>','Попади в такт',
           'Ставь печать, когда середина подарка проходит золотую черту.'],
-        ['<kbd>D</kbd><kbd>F</kbd><kbd>J</kbd>','Выбери дорожку','Одна дорожка — Пробел. Три — D, F и J. Можно нажимать кнопки под полем.'],
+        ['<kbd>D</kbd><kbd>F</kbd><kbd>J</kbd>','Выбери дорожку','Для одной дорожки нажимай пробел. Для трёх дорожек используй D, F и J. Можно нажимать кнопки под полем.'],
         ['<kbd>D</kbd><b>+</b><kbd>J</kbd>','Нажми вместе','Если два подарка дошли до черты одновременно, нажми обе клавиши.'],
         ['<span class="paper-rule-stars">★★★</span>','Открой следующую партитуру','Набери 60% точности. Звёзды дают за 60%, 80% и 95%.']
       ].map(([art,heading,description])=>'<li><div class="paper-rule-picture" aria-hidden="true">'+art+
@@ -361,7 +361,7 @@ const MidnightRehearsal = (() => {
       return '<section class="rehearsal-game arcade-game">'+decorate()+'<div class="garden-bonuses arcade-bonuses'+
         (bonusActive?' has-rhythm-bonus':'')+'">'+
         '<span>Партитуры <b>'+state.best.filter(score=>score>=60).length+' / '+charts.length+'</b></span>'+
-        '<span>Рекорд партитуры <b>'+(best?best+'%':'—')+'</b></span>'+
+        '<span>Рекорд партитуры <b>'+(best?best+'%':'нет')+'</b></span>'+
         (bonusActive?'<span>Базовый клик +50% <b id="rehearsal-bonus-clock"></b></span>':'')+'</div>'+
         '<div class="arcade-layout rehearsal-layout'+(calibrationView?' is-calibration-view':'')+'"><section class="rehearsal-play">'+
         '<div class="rehearsal-title"><div><h3 id="rehearsal-title" tabindex="-1">'+(calibrationView?'Калибровка':(current.source?group().name+' · ':'')+current.name)+'</h3>'+
@@ -371,7 +371,7 @@ const MidnightRehearsal = (() => {
         transportTools(calibrationView)+'</div>'+
         (calibrationView?'<div class="rehearsal-calibration-stage">'+settings()+'</div>':'<div class="rehearsal-stats"><span>Серия <b id="rehearsal-streak">0</b></span><span id="rehearsal-timing">'+
         (paused?'Пауза':loading?'Загружаем запись…':active?'Приготовься':'Жми на золотой черте')+
-        '</span><span>Точность <b id="rehearsal-accuracy">—</b></span></div>'+
+        '</span><span>Точность <b id="rehearsal-accuracy">нет</b></span></div>'+
         '<div class="rehearsal-stage">'+(result?summary():field())+'</div><div class="rehearsal-footer"><div class="rehearsal-pads">'+keys().map((lane,id)=>button('<span aria-hidden="true">'+lane.mark+'</span> <b>'+
         lane.letter+'</b>','hit',id,' class="rehearsal-pad '+lane.tone+'" aria-label="'+lane.label+' · '+lane.letter+'"',!active||paused||loading)).join('')+'</div>'+
         '<div class="rehearsal-actions">'+(active?
@@ -428,7 +428,7 @@ const MidnightRehearsal = (() => {
       const streak=root.querySelector('#rehearsal-streak'), accuracy=root.querySelector('#rehearsal-accuracy');
       const timing=root.querySelector('#rehearsal-timing');
       if(streak)streak.textContent=run.streak;
-      if(accuracy)accuracy.textContent=judged?Math.floor(100*run.points/(2*judged))+'%':'—';
+      if(accuracy)accuracy.textContent=judged?Math.floor(100*run.points/(2*judged))+'%':'нет';
       if(timing)timing.textContent=run.paused?'Пауза':duration<0?Math.ceil(-duration/1000):
         duration-state.inputOffset<run.feedbackUntil?run.feedback:'Ставь печати';
       root.querySelectorAll('[data-note]').forEach(marker=>{

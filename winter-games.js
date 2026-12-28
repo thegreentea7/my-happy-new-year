@@ -537,7 +537,7 @@ const WinterGames = (() => {
         const current=priceAt(i,slot);
         const sell=Math.floor(current*.92);
         const stock=market.stock[i];
-        const mean=stock?decimal.format(market.costs[i]/stock):'—';
+        const mean=stock?decimal.format(market.costs[i]/stock):'нет';
         const prices=Array.from({length:6},(_,index)=>priceAt(i,slot-5+index));
         const trend=current-prices.at(-2);
         const chart=prices.map((value,index)=>'<i style="--quote-height:'+Math.round(100*value/Math.max(...prices))+

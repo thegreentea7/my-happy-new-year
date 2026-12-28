@@ -9,11 +9,11 @@
 <title>MY, Happy New Year</title>
 <link rel="icon" href="gift.svg" type="image/svg+xml">
 <link rel="preload" href="fonts/open-sans-display.woff" as="font" type="font/woff" crossorigin>
-<link rel="stylesheet" href="style.css?v=8">
+<link rel="stylesheet" href="style.css?v=9">
 <link rel="stylesheet" href="moon-knots.css">
 <link rel="stylesheet" href="midnight-rehearsal.css">
 <link rel="stylesheet" href="workshop-puzzles.css">
-<link rel="stylesheet" href="community-tree.css">
+<link rel="stylesheet" href="community-tree.css?v=2">
 <link rel="stylesheet" href="packing-events.css">
 <link rel="stylesheet" href="site-themes.css?v=8">
 <link rel="stylesheet" href="toy-shelf.css">
@@ -26,22 +26,22 @@
 <script defer src="moon-knots.js"></script>
 <script defer src="queencard-notes.js"></script>
 <script defer src="mono-notes.js"></script>
-<script defer src="midnight-rehearsal.js"></script>
+<script defer src="midnight-rehearsal.js?v=2"></script>
 <script defer src="workshop-puzzles.js"></script>
-<script defer src="winter-games.js?v=4"></script>
-<script defer src="activities.js"></script>
+<script defer src="winter-games.js?v=5"></script>
+<script defer src="activities.js?v=2"></script>
 <script defer src="packing-events.js"></script>
 <script defer src="gift-rain.js"></script>
-<script defer src="toy-shelf.js"></script>
+<script defer src="toy-shelf.js?v=2"></script>
 <script defer src="track-skins.js"></script>
-<script defer src="winter-shop.js?v=7"></script>
+<script defer src="winter-shop.js?v=8"></script>
 <script defer src="workshop-config.js"></script>
 <script defer src="workshop-host.js"></script>
 <script defer src="account-save.js"></script>
 <script defer src="community-gift.js"></script>
-<script defer src="community-tree.js"></script>
-<script defer src="workshop-guide.js?v=7"></script>
-<script defer src="game.js?v=8"></script>
+<script defer src="community-tree.js?v=2"></script>
+<script defer src="workshop-guide.js?v=8"></script>
+<script defer src="game.js?v=9"></script>
 </head>
 <body>
 <header class="header">
@@ -188,6 +188,9 @@
     </aside>
   </div>
 </main>
+<footer class="site-footer">
+  <a href="https://t.me/my_miyeon_collection" target="_blank" rel="noopener noreferrer">@my_miyeon_collection</a>
+</footer>
 <dialog id="community-tree" aria-labelledby="community-title" data-page="square">
   <header class="winter-head">
     <h2 id="community-title">Ёлка Неверлендов</h2>
@@ -210,7 +213,7 @@
         <p id="community-gift-tag" class="community-gift-tag" hidden><span id="community-tag-text"></span><button type="button" id="community-tag-close" aria-label="Закрыть бирку">×</button></p>
       </figure>
       <div class="community-goal">
-        <div class="community-totals"><div><span>Собрали вместе</span><strong id="community-total">—</strong><p id="community-count"></p></div>
+        <div class="community-totals"><div><span>Собрали вместе</span><strong id="community-total">…</strong><p id="community-count"></p></div>
           <div class="community-target"><span>Общая цель</span><strong id="community-target" title="1 000 000 000 000 000 000 подарков">1 квинт.</strong><p id="community-deadline"></p></div></div>
         <div class="community-meter">
           <div class="community-meter-caption"><label for="community-progress" id="community-next">Загружаем общую площадь…</label>
@@ -223,7 +226,7 @@
       </div>
     </section>
     <section id="community-gift-panel" class="community-panel" aria-label="Оформить подарок">
-      <p id="community-guest" hidden>Войди в аккаунт, чтобы положить подарок под общую ёлку. <button type="button" id="community-sign-in">Войти</button></p>
+      <p id="community-guest" hidden>Войди в аккаунт, чтобы положить подарок под общую ёлку. <button type="button" id="community-sign-in" data-community-sign-in>Войти</button></p>
       <p id="community-closed" hidden>Итоговый рейтинг и подарки остались на площади.</p>
       <form id="community-donation" autocomplete="off" hidden>
         <fieldset id="community-fields">
@@ -261,7 +264,7 @@
                 <input id="community-amount" name="amount" type="text" inputmode="numeric" maxlength="23" placeholder="Сумма">
                 <div class="community-presets" aria-label="Доля запаса для ёлки"><button type="button" data-share="10">10%</button><button type="button" data-share="25">25%</button><button type="button" data-share="100">Максимум</button></div>
               </div>
-              <p id="community-wallet">Запас для ёлки —</p>
+              <p id="community-wallet">Запас для ёлки…</p>
               <p class="community-hint" id="community-wallet-rules"></p>
             </div>
             <div class="community-fund" id="community-rewards-fund" hidden>
@@ -296,6 +299,7 @@
     <section id="community-rating-panel" class="community-panel community-rating" aria-label="Рейтинг вкладов" hidden>
       <p>В рейтинге учитываются подарки из запаса площади и взносы мастерской.</p>
       <h3>Рейтинг вкладов</h3>
+      <p id="community-rating-guest" hidden>Войди в аккаунт, чтобы увидеть рейтинг. <button type="button" data-community-sign-in>Войти</button></p>
       <ol id="community-leaders"></ol>
       <p id="community-personal"></p>
     </section>

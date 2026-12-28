@@ -313,7 +313,7 @@ const WinterShop = (() => {
       unlockNotice.dataset.section=next;
       document.getElementById('shop-unlock-image').src=section.art;
       document.getElementById('shop-unlock-title').textContent='Открыт раздел «'+section.title+'»';
-      document.getElementById('shop-unlock-text').textContent='Порог открытия — '+api.amount(section.threshold)+'.';
+      document.getElementById('shop-unlock-text').textContent='Для открытия нужно '+api.amount(section.threshold)+'.';
       document.getElementById('shop-unlock-summary').textContent=section.summary;
       unlockLink.textContent='Открыть «'+section.title+'»';
     }
