@@ -1117,7 +1117,7 @@ const WinterActivities = (() => {
         const arrived=state.letters.includes(id), read=state.readLetters.includes(id);
         const label=read?'Прочитано':arrived?'Новое письмо':'Пока нет в коллекции';
         const status='<span class="letter-status" role="img" aria-label="'+label+'" title="'+label+'"><span aria-hidden="true">'+
-          (read?'✓✓':arrived?'✦':'◌')+'</span></span>';
+          (read?'✓':arrived?'✦':'◌')+'</span></span>';
         const cover=read?'<img class="letter-preview" src="art/letters/'+reply.art+'.webp" width="900" height="600" alt="" loading="lazy">':
           envelopeArt(reply);
         return card(read?escapeText(reply.title):'Запечатанное письмо',cover+

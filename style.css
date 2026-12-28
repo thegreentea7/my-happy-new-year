@@ -1057,7 +1057,7 @@ body:has(dialog[open]) .shop-unlock-notice { display:none; }
   position:absolute; inset:6px 6px auto auto; display:grid; place-items:center; width:27px; height:25px;
   border:1px solid #c9ab9e; border-radius:4px; background:#fff1df; color:#725064; font-weight:900; line-height:1;
 }
-.letter-card.is-received .letter-status { color:#306750; background:#e4eedb; border-color:#a1bb9d; letter-spacing:-2px; padding-right:2px; }
+.letter-card.is-received .letter-status { color:#306750; background:#e4eedb; border-color:#a1bb9d; }
 .letter-card.is-unread .letter-status { color:#8d3f61; background:#ffe2ae; border-color:#c89663; }
 .letter-card .winter-button { margin-top:auto; }
 .letter-card.is-received { border-top-color:#5d9a7b; background:#f2f4df; }
