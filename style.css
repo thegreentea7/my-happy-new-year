@@ -530,6 +530,9 @@ h2,#toy-shelf-title{font-size:clamp(1.06rem,1.6vw,1.6rem);font-weight:800;letter
 .rail-stop { display:flex; align-items:center; gap:6px; width:100%; min-height:38px; text-align:left; padding:3px 6px; color:#fff4dc; background:#554059; border:1px solid #8b6278; font-size:.82rem; line-height:1.2; }
 .rail-stop:hover,.rail-stop:focus-visible { background:#6d4863; }
 .rail-stop span { width:24px; min-height:24px; flex:none; border-width:1px; font-size:.72rem; }
+.rail-stop-copy { min-width:0; font-weight:inherit; overflow-wrap:anywhere; }
+.rail-stop-status { display:block; margin-top:2px; color:#d5f4dc; font-weight:700; }
+.rail-stop.in-transit .rail-stop-status { color:#ffdfa8; }
 .rail-stop time { margin-inline-start:auto; color:#ffdfa8; font-size:.78rem; font-variant-numeric:tabular-nums; white-space:nowrap; }
 .craft-grid,.letters-grid { align-items:stretch; }
 .route-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:11px; align-items:stretch; padding:6px 0 11px; }

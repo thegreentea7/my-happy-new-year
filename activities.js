@@ -743,23 +743,19 @@ const WinterActivities = (() => {
         (wait?' · '+shortDuration(wait):'');
     }
     function routeRequirements(id,taken){
-      const requirements=routeRequirementItems(id,taken).filter(item=>!item.series);
+      const requirements=routeRequirementItems(id,taken).filter(item=>!item.series&&!item.done);
       if(!requirements.length)return '';
-      const left=requirements.filter(item=>!item.done).length;
       return '<section class="route-conditions" id="route-conditions-'+id+'">'+
-        '<h4 tabindex="-1">Условия рейса <span>'+ (left?'Осталось '+left:'Выполнены ✓')+'</span></h4>'+
+        '<h4 tabindex="-1">Условия рейса <span>Осталось '+requirements.length+'</span></h4>'+
         '<ul class="route-requirements">'+requirements.map(item=>'<li><span class="route-condition-copy"><img src="art/'+item.icon+
           '.webp" alt="" width="24" height="24" loading="lazy"><span>'+item.text+'</span></span>'+
-          (item.done?'<b class="winter-done" aria-label="Условие выполнено">✓</b>':item.link??'')+'</li>').join('')+'</ul></section>';
+          (item.link??'')+'</li>').join('')+'</ul></section>';
     }
     function routeSeriesProgress(route){
-      if(!route.cards)return '';
-      const count=Math.min(game.series.length,route.cards);
-      const complete=count===route.cards;
-      const next=complete?null:api.nextSeriesName?.();
-      return '<div class="route-series-progress"><p><strong>Фабричные серии</strong> <b>'+count+' / '+route.cards+
-        (complete?' ✓':'')+'</b></p>'+(next?'<small>Ближайшая · '+next+'</small>':'')+
-        (complete?'':button('В альбом','route-album',0))+'</div>';
+      if(game.series.length>=route.cards)return '';
+      const next=api.nextSeriesName?.();
+      return '<div class="route-series-progress"><p><strong>Фабричные серии</strong> <b>'+game.series.length+' / '+route.cards+
+        '</b></p>'+(next?'<small>Ближайшая · '+next+'</small>':'')+button('В альбом','route-album',0)+'</div>';
     }
     function routeImage(route){
       return '<img src="art/postcards/'+route.postcard+'.webp" alt="'+route.scene+'" width="1200" height="800">';
@@ -823,19 +819,23 @@ const WinterActivities = (() => {
       const track=routes.slice(1).map((route,i)=>{
         const id=i+1;
         const [x1,y1]=routes[route.from??i].pin,[x2,y2]=route.pin,mid=(x1+x2)/2;
-        const status=state.trip?.id===id?'track-active':state.postcards.includes(id)?'track-visited':'';
+        const status=state.arrivedTrips.includes(id)?'track-visited':state.trip?.id===id?'track-active':
+          state.postcards.includes(id)?'track-visited':'';
         const branch=route.from===undefined?'':' track-branch';
         return '<path class="'+status+branch+'" d="M '+x1+' '+y1+' C '+mid+' '+y1+' '+mid+' '+y2+' '+x2+' '+y2+'" vector-effect="non-scaling-stroke"/>';
       }).join('');
       const stops=routeOrder.map(id=>{
         const route=routes[id];
-        const complete=state.postcards.includes(id), underway=state.trip?.id===id, marker=routeMarker(id);
-        const status=(route.from===undefined?'':'дополнительный маршрут · ')+(underway?'в пути':state.arrivedTrips.includes(id)?'прибыл':
+        const complete=state.postcards.includes(id), arrived=state.arrivedTrips.includes(id);
+        const underway=!arrived&&state.trip?.id===id, marker=routeMarker(id);
+        const status=(route.from===undefined?'':'дополнительный маршрут · ')+(arrived?'прибыл':underway?'в пути':
           state.tripQueue.includes(id)?'в очереди':complete?'открытка получена':'открытка закрыта');
-        const classes=(underway?' in-transit':complete?' visited':'')+(route.from===undefined?'':' is-branch');
+        const classes=(underway?' in-transit':arrived||complete?' visited':'')+(route.from===undefined?'':' is-branch');
+        const current=arrived?'Прибыл':underway?'В пути':'';
         const label='Рейс '+marker+' · '+route.name+' · '+clock(route.seconds)+' · '+status;
         return {pin:'<button type="button" class="rail-pin'+classes+'" style="--pin-x:'+route.pin[0]+'%;--pin-y:'+route.pin[1]+'%" data-winter-action="jump-route" data-key="'+id+'" aria-label="'+label+'">'+marker+'</button>',
-          legend:'<li><button type="button" class="rail-stop'+classes+'" data-winter-action="jump-route" data-key="'+id+'" aria-label="'+label+'"><span aria-hidden="true">'+marker+'</span>'+route.name+'<time datetime="PT'+route.seconds+'S">'+clock(route.seconds)+'</time></button></li>'};
+          legend:'<li><button type="button" class="rail-stop'+classes+'" data-winter-action="jump-route" data-key="'+id+'" aria-label="'+label+'"><span aria-hidden="true">'+marker+'</span><b class="rail-stop-copy">'+route.name+
+          (current?'<small class="rail-stop-status">'+current+'</small>':'')+'</b><time datetime="PT'+route.seconds+'S">'+clock(route.seconds)+'</time></button></li>'};
       });
       return '<section class="rail-map" aria-labelledby="rail-map-title"><header><h3 id="rail-map-title">Карта экспресса</h3><span>Открытки <b>'+unlocked+' / '+routes.length+'</b></span></header>'+
         '<div class="rail-introduction"><blockquote>По заснеженным рельсам i-dle везут Неверлендам подарки, а с каждой остановки домой летит открытка</blockquote>'+
@@ -1331,7 +1331,9 @@ const WinterActivities = (() => {
     let animation=0;
     function animate(){
       if(!dialog.open)return;
-      live(Date.now());
+      const now=Date.now();
+      if(view==='map'&&state.trip?.arrival<=now&&advanceTrips(now))api.changed();
+      else live(now);
       animation=requestAnimationFrame(animate);
     }
     function refresh(){
