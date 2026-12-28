@@ -1272,6 +1272,10 @@ function eventUpgradeCard([id,item],index){
   const complete=level===maxLevel;
   const current=WinterShop.effectText(id,item.values[level-1]??0);
   const next=complete?'':WinterShop.effectText(id,item.values[level]);
+  const effect=complete?'<strong>'+current+'</strong>':
+    '<span class="event-upgrade-reader">Сейчас </span><span class="event-upgrade-current">'+current+'</span>'+
+    '<span class="event-upgrade-arrow" aria-hidden="true">→</span>'+
+    '<span class="event-upgrade-reader">После покупки </span><strong>'+next+'</strong>';
   return '<article class="production-card event-upgrade-card'+(complete?' is-complete':'')+'" data-event-upgrade="'+index+
     '" data-production-card="event-'+id+'" data-event="'+id+'">'+
     '<header class="event-upgrade-cover">'+
@@ -1279,8 +1283,7 @@ function eventUpgradeCard([id,item],index){
     '<div class="event-upgrade-title"><p>Уровень '+level+' из '+maxLevel+'</p><h3 tabindex="-1">'+item.name+'</h3></div>'+
     '<img class="event-upgrade-icon" src="'+PackingEvents.artPath(item.art)+'" alt="" width="56" height="56" loading="lazy"></header>'+
     '<div class="event-upgrade-body"><p class="event-upgrade-description">'+item.description+'</p>'+
-    '<div class="event-upgrade-effect"><p>'+item.label+'</p><dl class="event-upgrade-stats"><div><dt>'+(complete?'Действует':'Сейчас')+
-    '</dt><dd>'+current+'</dd></div>'+(complete?'':'<div class="event-upgrade-next"><dt>После покупки</dt><dd>'+next+'</dd></div>')+'</dl></div>'+
+    '<dl class="event-upgrade-effect"><dt>'+item.label+'</dt><dd>'+effect+'</dd></dl>'+
     (complete?'<p class="event-upgrade-complete">✓ Максимальный уровень</p>':
       actionButton('Улучшить · '+amountLabel(price),'event-upgrade',index,price))+'</div></article>';
 }
