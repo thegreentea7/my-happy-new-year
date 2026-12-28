@@ -828,19 +828,21 @@ body:has(dialog[open]) .shop-unlock-notice { display:none; }
 .event-upgrade-body { display:grid; gap:7px; padding:8px; }
 .event-upgrade-body .event-upgrade-description { color:var(--muted); font-size:.79rem; }
 .event-upgrade-effect {
-  display:grid; gap:5px; padding:6px; border:1px solid var(--line);
-  background:var(--theme-paper,#fff0d6); color:var(--ink);
+  display:flex; flex-wrap:wrap; justify-content:space-between; align-items:baseline;
+  gap:2px 9px; margin:0; padding:5px 7px;
+  border-inline-start:3px solid color-mix(in srgb,var(--event-cover-edge) 62%,var(--event-cover-ink));
+  background:var(--theme-paper,#faecd7); color:var(--ink);
 }
-.event-upgrade-effect p { font-size:.75rem; font-weight:800; }
-.event-upgrade-stats { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:5px; margin:0; }
-.event-upgrade-card.is-complete .event-upgrade-stats { grid-template-columns:minmax(0,1fr); }
-.event-upgrade-stats div {
-  display:grid; gap:2px; align-content:center; padding:4px 5px;
-  border:1px solid var(--line); background:var(--theme-surface,#fff8e9);
+.event-upgrade-effect dt { font-size:.75rem; font-weight:700; }
+.event-upgrade-effect dd {
+  display:flex; align-items:baseline; gap:5px; margin:0;
+  font-size:.82rem; font-variant-numeric:tabular-nums;
 }
-.event-upgrade-stats .event-upgrade-next { background:var(--theme-control,#f9dfab); }
-.event-upgrade-stats dt { color:var(--muted); font-size:.69rem; }
-.event-upgrade-stats dd { margin:0; font-size:.94rem; font-weight:800; font-variant-numeric:tabular-nums; }
+.event-upgrade-current,.event-upgrade-arrow { color:var(--muted); }
+.event-upgrade-effect strong { font-weight:800; }
+.event-upgrade-reader {
+  position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap;
+}
 .event-upgrade-card .buy { margin:0; min-height:34px; }
 .event-upgrade-body .event-upgrade-complete { padding:5px 6px; color:var(--theme-ink,#375b43); font-size:.77rem; font-weight:800; }
 .winter-shop-card .buy { margin-top:auto; box-shadow:none; }
