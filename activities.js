@@ -477,11 +477,11 @@ const WinterActivities = (() => {
     }
     const mini=WinterGames.attach(state.games,{
       balance:()=>game.balance,rate:api.rate,
+      gameUnlocked:id=>WinterGames.isUnlocked(game.owned,id),
       lineOwned:()=>game.owned[WinterGames.gardenLine],
-      lineName:()=>api.line(WinterGames.gardenLine),
-      openLine:()=>{
+      openLine:id=>{
         dialog.close();
-        requestAnimationFrame(()=>api.openLine(WinterGames.gardenLine));
+        requestAnimationFrame(()=>api.openLine(id,true));
       },
       moon:{
         lineOwned:()=>game.owned[MoonKnots.line],
@@ -1297,13 +1297,13 @@ const WinterActivities = (() => {
         showViewLabels();
       }
       renderDetail();
+      const views={map:showMap,factory:factoryMarkup,contract:showOrders,arcade:mini.markup,letters:showLetters};
+      const html=views[view]();
       dialog.classList.toggle('is-arcade',view==='arcade');
       dialog.classList.toggle('is-garden',view==='arcade'&&mini.isGarden());
       dialog.classList.toggle('is-market',view==='arcade'&&mini.isMarket());
       dialog.classList.toggle('is-moon',view==='arcade'&&mini.isMoon());
       dialog.classList.toggle('is-rehearsal',view==='arcade'&&mini.isRhythm());
-      const views={map:showMap,factory:factoryMarkup,contract:showOrders,arcade:mini.markup,letters:showLetters};
-      const html=views[view]();
       if(html!==paintKey){
         paintKey=html;
         const focused=document.activeElement;
@@ -1635,6 +1635,7 @@ const WinterActivities = (() => {
       content.scrollTop=0;
       schedule();
       refresh();
+      api.introduce(view);
     }
     const tabBar=document.getElementById('winter-tabs');
     tabBar.innerHTML=tabs.map(([id,name])=>'<button type="button" data-winter-view="'+id+'">'+name+'</button>').join('');
@@ -1904,18 +1905,21 @@ const WinterActivities = (() => {
       }].filter(Boolean);
     }
     function openMiniGame(id){
+      if(!mini.openGame(id)){
+        openView('arcade');
+        return false;
+      }
       if(!dialog.open)dialog.showModal();
-      mini.openGame(id);
       selectView('arcade');
       api.highlightTarget(content,'[data-winter-action="games-screen"][data-key="'+id+'"]');
       if(!introDialog.open)(content.querySelector('.paper-game .puzzle-locked button')||
         content.querySelector('[data-winter-action="games-screen"][data-key="'+id+'"]'))?.focus();
       cancelAnimationFrame(animation);
       animation=requestAnimationFrame(animate);
+      return true;
     }
     function openDaily(id){
-      openMiniGame(id);
-      mini.openDaily(id);
+      if(openMiniGame(id))mini.openDaily(id);
     }
     function update(){
       schedule();

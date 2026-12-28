@@ -88,9 +88,9 @@ const GiftSave = (() => {
         void flush();
       }, waitBetweenSaves);
     }
-    async function push(save) {
+    async function push(save, resetRanking = false) {
       try {
-        const body = JSON.stringify({account, revision, save});
+        const body = JSON.stringify({account, revision, save, ...(resetRanking ? {resetRanking} : {})});
         const response = await WorkshopHost.request('save', {
           method: 'PUT', headers: {'Content-Type': 'application/json'}, body,
           keepalive: new TextEncoder().encode(body).length < 60 * 1024,
@@ -151,14 +151,14 @@ const GiftSave = (() => {
       else if(firstDirty)notify('syncing');
       schedule();
     }
-    async function reset(state) {
+    async function reset(state, {resetRanking = false} = {}) {
       if (conflict) return false;
       resetting = true;
       clearTimeout(timer);
       timer = null;
       try {
         if (inFlight) await inFlight;
-        if (conflict || !(await push(state))) return false;
+        if (conflict || !(await push(state, resetRanking))) return false;
         dirty = null;
         cache(state, false);
         write(backupKey, null);
@@ -203,7 +203,7 @@ const GiftSave = (() => {
       return {error:'receipt_unknown'};
     }
     return {
-      online: true, snapshot, generation: snapshot?.generation || '',
+      online: true, profile:viewer.profile, snapshot, generation: snapshot?.generation || '',
       treeNickname:()=>stored(accountKey+'-tree-nickname'),
       saveTreeNickname:nickname=>write(accountKey+'-tree-nickname',nickname),
       backup: () => parse(stored(backupKey)), save, reset, flush, donate,

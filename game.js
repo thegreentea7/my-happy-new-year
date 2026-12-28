@@ -232,7 +232,7 @@ const syncDetails = {
 function showSync(state){
   const urgent=['conflict','sign-in','unavailable','unsaved','retrying'].includes(state);
   const mode=byId('account-mode');
-  const modeLabel=state==='guest'?'Гостевой режим':urgent?'Проверь сохранение':'Облачное сохранение';
+  const modeLabel=state==='guest'?'Прогресс на этом устройстве':urgent?'Проверь сохранение':'Облачное сохранение';
   if(mode.textContent!==modeLabel)mode.textContent=modeLabel;
   mode.dataset.warning=String(urgent);
   if(byId('account-status').textContent!==syncDetails[state])byId('account-status').textContent=syncDetails[state];
@@ -265,6 +265,19 @@ if(account.unavailable){
   return;
 }
 const game = load(account.snapshot, account.generation);
+const newGame=!game.clicks&&!game.lifetime&&!game.owned.some(Boolean);
+const guideSeenKey=storageKey+'-guide-seen'+(game.generation?'-'+game.generation:'');
+const trainingKey=guideSeenKey+'-training';
+const firstSteps=byId('first-steps');
+const firstStepTitle=byId('first-step-title');
+const firstStepProgress=byId('first-step-progress');
+const firstStepAction=byId('first-step-action');
+let trainingActive=newGame;
+try {
+  const previousTraining=localStorage.getItem(trainingKey);
+  if(previousTraining)trainingActive=previousTraining==='active';
+  else if(newGame)localStorage.setItem(trainingKey,'active');
+} catch {}
 if(game.shop.toys.celebratedThrough===null)WorkshopToys.advanceMilestones(game.shop.toys,game.lifetime);
 let boostEffects=WorkshopBoosts.effects(game.boosts,machines.length,game.previousLinkBoosts);
 const orderMembers=[0,1,3,4,2];
@@ -898,8 +911,11 @@ function renderWorkshopActions(now=Date.now()){
     }
   }
 }
+function availableWorkshopTask(task){
+  return task.group!=='arcade'||WinterGames.isUnlocked(game.owned,task.link[1]);
+}
 function readyWorkshopRewards(){
-  return WorkshopTasks.catalog.filter(task=>!game.taskRewards[task.id]&&WorkshopTasks.inspect(game,task,0).ready);
+  return WorkshopTasks.catalog.filter(task=>availableWorkshopTask(task)&&!game.taskRewards[task.id]&&WorkshopTasks.inspect(game,task,0).ready);
 }
 function readyTimedReward(){
   return game.order&&game.order.progress>=game.order.target&&!game.fulfilled.includes(game.order.id);
@@ -958,9 +974,24 @@ function renderBalance() {
   }
   balanceDisplay.title = exactAmount(shownBalance);
 }
+function renderFirstSteps(){
+  firstSteps.hidden=!trainingActive;
+  if(!trainingActive)return;
+  const price=BigInt(machines[WorkshopPuzzles.paperLine].cost);
+  const ownsTable=Boolean(game.owned[WorkshopPuzzles.paperLine]);
+  const ready=game.balance>=price;
+  const title=ownsTable?'Открой «Цели» и посмотри, что делать дальше':
+    ready?'Купи упаковочный стол Миён':'Накопи '+price+' подарков';
+  const progress=ownsTable||ready?'':game.balance+' / '+price+' подарков';
+  if(firstStepTitle.textContent!==title)firstStepTitle.textContent=title;
+  if(firstStepProgress.textContent!==progress)firstStepProgress.textContent=progress;
+  firstStepAction.hidden=!ownsTable&&!ready;
+  firstStepAction.textContent=ownsTable?'Открыть цели':'К станку';
+}
 function update() {
   if(game.taskRewardReserve)earn(0);
   renderBalance();
+  renderFirstSteps();
   updateWorkshop();
   const rate = income();
   const now=Date.now();
@@ -991,11 +1022,8 @@ function update() {
       return;
     }
     const {buy,stats,gain}=rows[i]??(rows[i]=mountLine(i));
-    if(i===WorkshopPuzzles.paperLine){
-      const paperLink=rows[i].row.querySelector('.line-mini-link');
-      paperLink.disabled=!game.owned[i];
-      paperLink.title=paperLink.disabled?'Сначала купи Упаковочный стол Миён':'';
-    }
+    const miniLink=rows[i].row.querySelector('.line-mini-link');
+    if(miniLink)miniLink.hidden=!game.owned[i];
     const {count,cost}=purchase(i);
     const maxed=game.owned[i]>=copyPrices[i].length;
     if(!stats.hidden)updateStats(stats,i);
@@ -1120,7 +1148,7 @@ function clickGoalsMarkup({percent,games,stations}){
   const order='<li>'+(percent?'<span>Первая поставка жителям</span>':
     '<button type="button" data-production-action="hand-orders" data-id="0">Первая поставка жителям</button>')+
     '<b>'+(percent?'✓ ':'')+'+10%</b></li>';
-  const goals=games.map(goal=>'<li><button type="button" data-production-action="hand-game" data-id="'+goal.screen+'">'+goal.name+'</button>'+
+  const goals=games.filter(goal=>WinterGames.isUnlocked(game.owned,goal.screen)).map(goal=>'<li><button type="button" data-production-action="hand-game" data-id="'+goal.screen+'">'+goal.name+'</button>'+
     '<span>'+goal.goal+' · '+goal.progress+' / '+goal.target+' <b>'+(goal.progress===goal.target?'✓ ':'')+'+2 п.п.</b></span></li>').join('');
   const equipment=stations.map(({line,done})=>{
     const name=machines[line].name;
@@ -1426,44 +1454,42 @@ function openTimedWork(selector){
   taskReceipt='';
   openProductionAction('orders',selector);
 }
-const taskTabs={ready:'К получению',shop:'Цех',arcade:'Мини‑игры',rail:'Рейсы',archive:'Архив',timed:'На время'};
+const taskTabs={ready:'К получению',shop:'Цех',arcade:'Мини‑игры',rail:'Рейсы',timed:'На время'};
 const taskLinks={wrap:'К упаковке',lines:'К линиям',equipment:'К станкам',album:'В альбом',
   factory:'В ателье',mini:'К мини‑игре',rail:'К рейсам'};
-function taskCard({task,goals,paid,ready,reward}){
+function taskCard({task,goals,ready,reward}){
   const [link]=task.link;
-  const progress=goals.map(({label,progress,target})=>paid?
-    '<p class="workshop-task-completed">'+label+' <b>'+fmt(target)+'</b></p>':
+  const progress=goals.map(({label,progress,target})=>
     '<label><span>'+label+'<b>'+fmt(progress)+' / '+fmt(target)+'</b></span>'+
     '<progress value="'+progress+'" max="'+target+'"></progress></label>').join('');
   const stockNote=task.supplies?'<p class="workshop-task-stock">Расход · 120 коробок и 120 открыток</p>':'';
-  const cargoWarning=ready&&!paid&&task.supplies?
+  const cargoWarning=ready&&task.supplies?
     winter.pinnedWarningText(task.supplies.map(([part,count])=>['parts',part,count])):'';
-  const action=paid?'':ready?
+  const action=ready?
     '<button type="button" class="buy" data-task-claim="'+task.id+'">Забрать</button>':
     '<button type="button" class="workshop-task-link" data-task-link="'+task.id+'">'+
       (link==='factory'&&!game.owned[10]?'К почте Шухуа':taskLinks[link])+'</button>';
-  return '<article class="workshop-task-card'+(paid?' is-paid':ready?' is-ready':'')+'" data-production-card="task-'+task.id+'"><h4>'+task.title+'</h4>'+
-    progress+(paid?'':stockNote)+(cargoWarning?'<p class="pinned-cargo-warning">'+cargoWarning+'</p>':'')+
-    '<footer><span>'+(paid?'Награда забрана':'Награда')+' <b>+'+amountLabel(paid||reward)+'</b></span>'+action+'</footer></article>';
+  return '<article class="workshop-task-card'+(ready?' is-ready':'')+'" data-production-card="task-'+task.id+'"><h4>'+task.title+'</h4>'+
+    progress+stockNote+(cargoWarning?'<p class="pinned-cargo-warning">'+cargoWarning+'</p>':'')+
+    '<footer><span>Награда <b>+'+amountLabel(reward)+'</b></span>'+action+'</footer></article>';
 }
 function renderTaskBoard(rate){
-  const offers=WorkshopTasks.catalog.map(task=>WorkshopTasks.inspect(game,task,rate));
+  const offers=WorkshopTasks.catalog.filter(availableWorkshopTask).map(task=>WorkshopTasks.inspect(game,task,rate));
   const ready=offers.filter(item=>item.ready&&!item.paid);
   const paid=offers.filter(item=>item.paid);
   taskTab??=ready.length?'ready':'shop';
   const timed=taskTab==='timed';
   byId('timed-work-content').hidden=!timed;
-  const filtered=taskTab==='ready'?ready:taskTab==='archive'?paid:offers.filter(item=>item.task.group===taskTab&&!item.paid);
+  const filtered=taskTab==='ready'?ready:offers.filter(item=>item.task.group===taskTab&&!item.paid);
   const next=new Set();
   const visible=filtered.filter(({task,ready})=>{
-    if(ready||taskTab==='archive')return true;
+    if(ready)return true;
     if(next.has(task.track))return false;
     next.add(task.track);
     return true;
-  }).sort((a,b)=>taskTab==='archive'?b.paid-a.paid:
-    Number(b.ready)-Number(a.ready)||(a.ready&&b.ready?b.reward-a.reward:0));
+  }).sort((a,b)=>Number(b.ready)-Number(a.ready)||(a.ready&&b.ready?b.reward-a.reward:0));
   const empty=taskTab==='ready'?'Готовые задания появятся здесь. Прогресс можно посмотреть в соседних разделах.':
-    taskTab==='archive'?'Здесь появятся задания, за которые ты уже забрала подарки.':'Все задания этого раздела выполнены.';
+    taskTab==='arcade'?'Задания появятся, когда откроешь мини-игры или купишь новые станки.':'Все задания этого раздела выполнены.';
   const html=productionHero('Доска заданий','Выполняй цели параллельно и забирай подарки на покупки.',
     'Наград получено '+paid.length+' из '+offers.length,'workshop-task-hero')+
     '<nav class="workshop-task-tabs" aria-label="Разделы доски заданий">'+Object.entries(taskTabs).map(([key,label])=>
@@ -1744,6 +1770,7 @@ function wrap(e) {
 }
 
 const winter=WinterActivities.attach(game,{
+  introduce:topic=>guide.firstVisit(topic),
   line:id=>canBuyLine(id)?machines[id].name:null,
   lineAction,
   lineName:id=>machines[id].name,
@@ -1900,6 +1927,11 @@ window.addEventListener('storage',event=>{
   }
 });
 const accountDialog = byId('account-dialog');
+if(account.online){
+  byId('account-name').textContent=account.profile?.name||'Игрок';
+  byId('account-provider').textContent=account.profile?.provider==='google'?'Вход через Google':
+    account.profile?.provider==='email'?'Вход через почту':'Вход выполнен';
+}
 const resetStart = byId('reset-start');
 const resetConfirmation = byId('reset-confirmation');
 const resetError = byId('reset-error');
@@ -1921,7 +1953,7 @@ WinterShop.attachThemes(game.shop,()=>{
   save();
 });
 function openAccount(){
-  byId('account-reset-tools').open=false;
+  byId('account-backup-tools').open=false;
   resetConfirmation.hidden=true;
   resetStart.setAttribute('aria-expanded','false');
   resetError.hidden=true;
@@ -1948,7 +1980,7 @@ byId('reset-confirm').addEventListener('click',async ()=>{
   button.disabled=true;
   const blank=load(null,crypto.randomUUID());
   blank.savedAt=Date.now();
-  if(await account.reset(saveSnapshot(blank))){
+  if(await account.reset(saveSnapshot(blank),{resetRanking:true})){
     location.reload();
     return;
   }
@@ -1963,7 +1995,7 @@ function showAccountSignIn(){
   promptAccountSignIn();
 }
 const guide=WorkshopGuide.attach({
-  seenKey:storageKey+'-guide-seen'+(game.generation?'-'+game.generation:''),
+  seenKey:guideSeenKey,
   guest:!account.online&&Boolean(globalThis.WorkshopConfig?.firebase),
   duetCopyRequirements,
   signIn:showAccountSignIn,
@@ -1987,10 +2019,19 @@ byId('workshop-goal-open').addEventListener('click',()=>{
   goalAction();
 });
 byId('actions-open').addEventListener('click',()=>{
+  if(trainingActive&&game.owned[WorkshopPuzzles.paperLine]){
+    trainingActive=false;
+    try { localStorage.setItem(trainingKey,'done'); } catch {}
+    renderFirstSteps();
+  }
   actionsDialog.showModal();
   renderWorkshopActions();
   actionsList.scrollTop=0;
   byId('actions-close').focus();
+});
+firstStepAction.addEventListener('click',()=>{
+  if(game.owned[WorkshopPuzzles.paperLine])byId('actions-open').click();
+  else openWorkshopLine(WorkshopPuzzles.paperLine,true,{highlight:true});
 });
 purchaseGoal.addEventListener('change',()=>{
   game.purchaseGoal=purchaseGoal.value===''?null:Number(purchaseGoal.value);
@@ -2216,7 +2257,7 @@ byId('account-open').disabled=false;
 byId('winter-shop-open').disabled=false;
 byId('game-loading').hidden=true;
 gift.addEventListener('click',wrap);
-if(!game.clicks&&!game.lifetime&&!game.owned.some(Boolean))guide.welcome();
+if(newGame)guide.welcome();
 let lastBalanceFrame = -Infinity;
 let economyChanged = false;
 function tickBalance(frameTime) {

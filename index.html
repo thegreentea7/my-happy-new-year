@@ -9,7 +9,7 @@
 <title>MY, Happy New Year</title>
 <link rel="icon" href="gift.svg" type="image/svg+xml">
 <link rel="preload" href="fonts/open-sans-display.woff" as="font" type="font/woff" crossorigin>
-<link rel="stylesheet" href="style.css?v=10">
+<link rel="stylesheet" href="style.css?v=11">
 <link rel="stylesheet" href="moon-knots.css">
 <link rel="stylesheet" href="midnight-rehearsal.css">
 <link rel="stylesheet" href="workshop-puzzles.css">
@@ -28,8 +28,8 @@
 <script defer src="mono-notes.js"></script>
 <script defer src="midnight-rehearsal.js?v=2"></script>
 <script defer src="workshop-puzzles.js"></script>
-<script defer src="winter-games.js?v=5"></script>
-<script defer src="activities.js?v=2"></script>
+<script defer src="winter-games.js?v=6"></script>
+<script defer src="activities.js?v=3"></script>
 <script defer src="packing-events.js"></script>
 <script defer src="gift-rain.js"></script>
 <script defer src="toy-shelf.js?v=2"></script>
@@ -37,16 +37,16 @@
 <script defer src="winter-shop.js?v=8"></script>
 <script defer src="workshop-config.js"></script>
 <script defer src="workshop-host.js"></script>
-<script defer src="account-save.js"></script>
+<script defer src="account-save.js?v=2"></script>
 <script defer src="community-gift.js"></script>
 <script defer src="community-tree.js?v=2"></script>
-<script defer src="workshop-guide.js?v=8"></script>
-<script defer src="game.js?v=10"></script>
+<script defer src="workshop-guide.js?v=9"></script>
+<script defer src="game.js?v=11"></script>
 </head>
 <body>
 <header class="header">
   <div class="header-inner">
-    <p class="header-kicker"><span aria-hidden="true">✦</span> i-dle <span class="kicker-dot" aria-hidden="true"></span> MY, collection</p>
+    <p class="header-kicker"><span aria-hidden="true">✦</span> i-dle <span class="kicker-dot" aria-hidden="true"></span> <a href="https://t.me/my_miyeon_collection" target="_blank" rel="noopener noreferrer">MY, collection</a></p>
     <h1 class="brand">MY, <span>Happy New Year</span></h1>
     <div class="header-flakes" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
   </div>
@@ -99,6 +99,10 @@
           <button type="button" class="guide-open" data-workshop-guide="start" aria-label="Первые шаги в мастерской" aria-haspopup="dialog" aria-controls="workshop-guide" title="С чего начать">?</button>
         </div>
       </header>
+      <aside class="first-steps" id="first-steps" aria-label="Первые шаги в мастерской" hidden>
+        <div><strong id="first-step-title" aria-live="polite"></strong><p id="first-step-progress"></p></div>
+        <button id="first-step-action" class="winter-button" type="button" hidden></button>
+      </aside>
       <div class="score">
         <div class="score-value"><strong id="balance"><span id="balance-number">0</span><span id="balance-suffix"></span></strong><span id="unit">подарков</span></div>
         <p><button type="button" id="click-yield" popovertarget="click-breakdown" aria-haspopup="dialog" title="Открыть расчёт подарков за клик">+1 за клик</button><span class="divider" aria-hidden="true"></span><button type="button" id="rate" popovertarget="rate-breakdown" aria-haspopup="dialog">0 в секунду</button></p>
@@ -188,9 +192,6 @@
     </aside>
   </div>
 </main>
-<footer class="site-footer">
-  <a href="https://t.me/my_miyeon_collection" target="_blank" rel="noopener noreferrer">@my_miyeon_collection</a>
-</footer>
 <dialog id="community-tree" aria-labelledby="community-title" data-page="square">
   <header class="winter-head">
     <h2 id="community-title">Ёлка Неверлендов</h2>
@@ -442,7 +443,6 @@
 <dialog id="account-dialog" aria-labelledby="account-title">
   <header class="winter-head">
     <div class="account-heading">
-      <img class="account-icon" src="art/factory/cards.webp" width="36" height="36" alt="">
       <h2 id="account-title">Аккаунт</h2>
     </div>
     <div class="guide-head-actions">
@@ -452,19 +452,23 @@
   </header>
   <nav class="account-tabs" aria-label="Разделы аккаунта">
     <button type="button" class="winter-button" data-account-view="progress" aria-controls="account-progress" aria-pressed="true">
-      <img class="account-icon" src="art/upgrades/shuhua-seal.webp" width="24" height="24" alt="">Прогресс
+      Профиль
     </button>
     <button type="button" class="winter-button" data-account-view="themes" aria-controls="account-themes" aria-pressed="false">
-      <img class="account-icon" src="art/factory/aurora-card.webp" width="24" height="24" alt="">Темы сайта
+      Темы сайта
     </button>
   </nav>
   <div class="settings-body">
     <div id="account-progress">
       <div class="account-hero">
         <div class="account-hero-copy">
-          <strong id="account-mode" class="account-mode">Сохранение</strong>
-          <p id="account-status" role="status">Проверяем прогресс…</p>
+          <h3 id="account-name">Гость</h3>
+          <p id="account-provider" class="account-mode">Гостевой режим</p>
         </div>
+      </div>
+      <div class="account-sync-card">
+        <strong id="account-mode">Сохранение</strong>
+        <p id="account-status" role="status">Проверяем прогресс…</p>
       </div>
       <section class="account-settings" id="account-auth" aria-labelledby="account-auth-title" hidden>
         <h3 class="account-heading" id="account-auth-title">
@@ -479,10 +483,10 @@
         </form>
         <p id="account-auth-status" role="status"></p>
       </section>
-      <section class="account-settings" aria-labelledby="account-save-title">
-        <h3 class="account-heading" id="account-save-title">
+      <details class="account-details" id="account-backup-tools">
+        <summary class="account-heading">
           <img class="account-icon" src="art/factory/boxes.webp" width="26" height="26" alt="">Резервная копия
-        </h3>
+        </summary>
         <div class="account-file-actions">
           <button type="button" id="settings-backup" class="account-file-action">
             <img class="account-icon" src="art/factory/warm-parcel.webp" width="36" height="36" alt="">
@@ -496,7 +500,7 @@
         <button type="button" id="settings-recovered-backup" hidden>Скачать копию до конфликта</button>
         <input type="file" id="settings-save-file" accept=".json,application/json" hidden>
         <p id="settings-import-status" role="status" hidden></p>
-      </section>
+      </details>
       <details class="account-details">
         <summary class="account-heading">
           <img class="account-icon" src="art/gift-skins/moon.webp" width="28" height="28" alt="">Подарки, пока тебя нет
@@ -511,18 +515,17 @@
         <button type="button" id="account-signout" hidden>Выйти из аккаунта</button>
         <p id="account-signout-status" role="status" hidden></p>
       </div>
-      <details class="account-details account-reset" id="account-reset-tools">
-        <summary class="account-heading"><span class="account-warning-icon" aria-hidden="true">!</span>Сброс прогресса</summary>
+      <section class="account-reset" aria-label="Сброс прогресса">
         <button type="button" id="reset-start" class="settings-reset" aria-expanded="false" aria-controls="reset-confirmation">Сбросить весь прогресс</button>
         <section id="reset-confirmation" hidden>
-          <p>Твоё сохранение, включая подарки, производство, заказы и коллекции, будет сброшено. Игра начнётся с нуля.</p>
+          <p>Подарки, станки, заказы и коллекции сбросятся. Твоё место в рейтинге общей ёлки исчезнет. Игра начнётся с нуля.</p>
           <div class="reset-actions">
             <button type="button" id="reset-cancel">Отмена</button>
             <button type="button" id="reset-confirm" class="settings-reset">Да, сбросить</button>
           </div>
         </section>
         <p id="reset-error" role="status" hidden></p>
-      </details>
+      </section>
     </div>
     <section id="account-themes" aria-label="Темы сайта" hidden>
       <div id="account-theme-grid"></div>
