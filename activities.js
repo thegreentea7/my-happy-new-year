@@ -70,6 +70,9 @@ const WinterActivities = (() => {
   ];
   // Route IDs are part of saved trips and collections. New branches follow the existing finale.
   const finale=6;
+  const railCapacity=8;
+  const validRoute=id=>Number.isInteger(id)&&id>=0&&id<routes.length;
+  const savedRoutes=value=>Array.isArray(value)?value.filter(validRoute).slice(0,railCapacity):[];
   const routeOrder=routes.map((_,id)=>id).sort((a,b)=>routes[a].seconds-routes[b].seconds);
   const routeMarker=id=>String(routeOrder.indexOf(id)+1).padStart(2,'0');
   const routeMiniGoals=[
@@ -108,21 +111,24 @@ const WinterActivities = (() => {
     for(let route=0;route<id;route++)if(!postcards.includes(route))return route;
     return -1;
   }
-  function routeIsUnlocked(id,game){
+  function routeIsUnlocked(id,game,delivered=game.winter.postcards){
     const route=routes[id];
     const {mini,stations}=routeChecks(id,game);
-    return previousUnfinished(id,game.winter.postcards)<0&&
+    return previousUnfinished(id,delivered)<0&&
       (route.lines??[]).every(line=>game.owned[line])&&game.series.length>=route.cards&&
       mini.every(check=>check.done)&&stations.every(({count,target})=>count>=target);
   }
+  const bookedRoute=(state,id)=>state.trip?.id===id||state.tripQueue.includes(id)||state.arrivedTrips.includes(id);
+  const crateSpace=(state,recipe)=>Math.max(0,Number.MAX_SAFE_INTEGER-state.crates[recipe]-
+    state.tripQueue.reduce((sum,id)=>sum+(routes[id].cargo[recipe]??0),0));
   const recipeCosts=(id,game)=>WorkshopBoosts.recipeCosts(recipes[id].parts,id,game);
   function craftCapacity(id,game,cost=recipeCosts(id,game)){
     const state=game.winter;
     return cost.reduce((limit,needed,part)=>needed?Math.min(limit,Math.floor(state.parts[part]/needed)):limit,
-      Number.MAX_SAFE_INTEGER-state.crates[id]);
+      crateSpace(state,id));
   }
   const factoryRouteFor=(requested,state)=>Number.isInteger(requested)&&routes[requested]?requested:state.pinnedRoute;
-  const routeSetShortage=(route,recipe,state)=>route===null||state.trip?.id===route?0:
+  const routeSetShortage=(route,recipe,state)=>route===null?0:
     Math.max(0,(routes[route].cargo[recipe]??0)-state.crates[recipe]);
   function routeCargoPlan(id,game){
     const state=game.winter;
@@ -143,7 +149,7 @@ const WinterActivities = (() => {
     return {sets,missingSets:sets.filter(set=>set.missing>0),missingParts};
   }
   function routeBatch(route,game,priority=null){
-    if(route===null||game.winter.trip?.id===route)return {items:[],spent:parts.map(()=>0)};
+    if(route===null)return {items:[],spent:parts.map(()=>0)};
     const available=[...game.winter.parts];
     const sets=routeCargoPlan(route,game).missingSets;
     const first=sets.find(set=>set.recipe===priority);
@@ -151,7 +157,8 @@ const WinterActivities = (() => {
     const items=[];
     for(const set of order){
       const cost=recipeCosts(set.recipe,game);
-      const count=cost.reduce((limit,need,part)=>need?Math.min(limit,Math.floor(available[part]/need)):limit,set.missing);
+      const count=cost.reduce((limit,need,part)=>need?Math.min(limit,Math.floor(available[part]/need)):limit,
+        Math.min(set.missing,crateSpace(game.winter,set.recipe)));
       if(!count)continue;
       cost.forEach((need,part)=>{available[part]-=need*count;});
       items.push({recipe:set.recipe,name:set.name,count});
@@ -160,7 +167,7 @@ const WinterActivities = (() => {
   }
   function pinnedCargoLoss(game,cargo){
     const state=game.winter,id=state.pinnedRoute;
-    if(id===null||state.trip?.id===id)return [];
+    if(id===null||bookedRoute(state,id))return [];
     const needParts=parts.map(()=>0);
     for(const set of routeCargoPlan(id,game).missingSets){
       recipeCosts(set.recipe,game).forEach((amount,part)=>{needParts[part]+=amount*set.missing;});
@@ -364,8 +371,10 @@ const WinterActivities = (() => {
         return postcards.includes(id)&&WorkshopNumbers.readGiftTotal(value)!==null?value:null;
       }),
       routeRuns:routes.map((_,id)=>postcards.includes(id)?Math.max(1,int(valid.routeRuns?.[id],Number.MAX_SAFE_INTEGER)):0),
-      trip:active&&Boolean(active.repeat)===postcards.includes(active.id)&&active.arrival>0&&Number.isInteger(active.id)&&active.id>=0&&active.id<routes.length&&Number.isSafeInteger(active.arrival)
-        ? {id:active.id,arrival:active.arrival,repeat:active.repeat===true}:null,
+      trip:validRoute(active?.id)&&Number.isSafeInteger(active.arrival)&&active.arrival>0
+        ? {id:active.id,arrival:active.arrival}:null,
+      tripQueue:savedRoutes(valid.tripQueue),
+      arrivedTrips:savedRoutes(valid.arrivedTrips),
       experience:array(valid.experience,5,experienceLimit), orders:unique(valid.orders,5),
       games:WinterGames.restore(valid.games),
       contract:valid.contract?.started===true&&valid.contract.done!==true&&Number.isSafeInteger(valid.contract.week)&&
@@ -429,6 +438,45 @@ const WinterActivities = (() => {
     const detailMessage=document.getElementById('winter-detail-message');
     const lockNotice=document.getElementById('winter-rail-lock');
     const hasExpress=()=>Boolean(game.owned[5]);
+    const deliveredRoutes=()=>[...state.postcards,...state.arrivedTrips];
+    const aheadOfQueue=()=>state.trip?[...deliveredRoutes(),state.trip.id]:deliveredRoutes();
+    const plannedRoutes=()=>[...aheadOfQueue(),...state.tripQueue];
+    const railSpaces=()=>railCapacity-state.arrivedTrips.length-state.tripQueue.length-Number(Boolean(state.trip));
+    const canBook=id=>railSpaces()>0&&routeIsUnlocked(id,game,plannedRoutes())&&quantity(state.crates,routes[id].cargo);
+    function canCancelTrip(index){
+      const planned=aheadOfQueue();
+      return state.tripQueue.every((id,i)=>{
+        if(i===index)return true;
+        if(previousUnfinished(id,planned)>=0)return false;
+        planned.push(id);
+        return true;
+      });
+    }
+    function startNextTrip(at){
+      const id=state.tripQueue.shift();
+      if(id===undefined)return false;
+      state.trip={id,arrival:at+routes[id].seconds*1000};
+      return true;
+    }
+    function advanceTrips(now){
+      if(!hasExpress())return false;
+      let advanced=!state.trip&&startNextTrip(now);
+      while(state.trip&&state.trip.arrival<=now){
+        const {id,arrival}=state.trip;
+        state.arrivedTrips.push(id);
+        state.trip=null;
+        startNextTrip(arrival);
+        advanced=true;
+      }
+      if(advanced)schedule();
+      return advanced;
+    }
+    function expressStatus(now){
+      if(!hasExpress())return null;
+      if(state.trip)return {text:clock(secondsLeft(state.trip.arrival-now)),label:'До прибытия: '+routes[state.trip.id].name};
+      const ready=state.arrivedTrips.length;
+      return ready?{text:'Награды · '+ready,label:'Рейсов прибыло: '+ready}:{text:'На станции',label:'Экспресс на станции'};
+    }
     let detailMode='', detailKey='', detailTrigger=null;
     let view=hasExpress()?'map':'contract', paintKey='', factoryRoute=null;
     let rewardPreview=null;
@@ -656,18 +704,18 @@ const WinterActivities = (() => {
     }
     function routeRequirementItems(id,taken){
       const route=routes[id];
-      const before=previousUnfinished(id,state.postcards);
+      const before=previousUnfinished(id,plannedRoutes());
       const requirements=before<0?[]:[{icon:'postcards/'+routes[before].postcard,text:'Заверши рейс «'+routes[before].name+'»',
         link:button('К рейсу','jump-route',before),label:'К рейсу',open:()=>openView('map',before)}];
       for(const line of route.lines??[]){
-        if(!game.owned[line])requirements.push({icon:'lines/line-'+line,text:'Купи «'+api.lineName(line)+'»',link:button('К линии','route-line',line),
-          label:'К линии',open:()=>api.openLine(line,true)});
+        const done=Boolean(game.owned[line]);
+        requirements.push({icon:'lines/line-'+line,text:done?api.lineName(line):'Купи «'+api.lineName(line)+'»',
+          done,link:button('К линии','route-line',line),label:'К линии',open:()=>api.openLine(line,true)});
       }
       if(game.series.length<route.cards){
         requirements.push({series:true,icon:'factory/aurora-card',text:'Фабричные серии · '+statusText(game.series.length,route.cards),
           link:button('В альбом','route-album',0),label:'В альбом',open:api.openAlbum});
       }
-      if(state.trip)requirements.push({icon:'lines/line-5',text:'Дождись завершения текущего рейса',label:'К экспрессу',open:()=>openView('map','trip')});
       if(!taken){
         const {mini,stations}=routeChecks(id,game);
         for(const {line,count,target} of stations){
@@ -698,11 +746,11 @@ const WinterActivities = (() => {
       const requirements=routeRequirementItems(id,taken).filter(item=>!item.series);
       if(!requirements.length)return '';
       const left=requirements.filter(item=>!item.done).length;
-      return '<details class="route-conditions" id="route-conditions-'+id+'">'+
-        '<summary>Условия рейса <span>'+ (left?'Осталось '+left:'Выполнены ✓')+'</span></summary>'+
+      return '<section class="route-conditions" id="route-conditions-'+id+'">'+
+        '<h4 tabindex="-1">Условия рейса <span>'+ (left?'Осталось '+left:'Выполнены ✓')+'</span></h4>'+
         '<ul class="route-requirements">'+requirements.map(item=>'<li><span class="route-condition-copy"><img src="art/'+item.icon+
           '.webp" alt="" width="24" height="24" loading="lazy"><span>'+item.text+'</span></span>'+
-          (item.done?'<b class="winter-done" aria-label="Условие выполнено">✓</b>':item.link??'')+'</li>').join('')+'</ul></details>';
+          (item.done?'<b class="winter-done" aria-label="Условие выполнено">✓</b>':item.link??'')+'</li>').join('')+'</ul></section>';
     }
     function routeSeriesProgress(route){
       if(!route.cards)return '';
@@ -730,8 +778,8 @@ const WinterActivities = (() => {
       return pin+zoom;
     }
     function routeCard(route,id){
-      const taken=state.postcards.includes(id), active=state.trip?.id===id;
-      const canDepart=!state.trip&&routeIsUnlocked(id,game)&&quantity(state.crates,route.cargo);
+      const taken=state.postcards.includes(id), canDepart=canBook(id);
+      const planned=state.tripQueue.filter(route=>route===id).length;
       const receipt=state.routeRewards[id];
       const [minutes,xp]=route.reward;
       const cover=taken?routeImage(route):'<div class="route-sealed"><span class="route-lock" aria-hidden="true"></span><strong>Открытка закрыта</strong><small>Откроется после рейса</small></div>';
@@ -739,7 +787,7 @@ const WinterActivities = (() => {
         if(!need)return '';
         const recipe=recipes[i], have=state.crates[i];
         const shortage='Не хватает '+fmt(need-have)+' шт.';
-        const amount=!active&&have<need?
+        const amount=have<need?
           '<a href="#craft-set-'+i+'" data-winter-action="open-factory-recipe" data-key="'+i+'" data-route="'+id+'" class="item-row-value" title="'+shortage+'" aria-label="Собрать набор «'+recipe.name+'» · '+shortage+'">'+fmt(have)+' / '+fmt(need)+' · Собрать</a>':
           '<b class="item-row-value">'+fmt(need)+' шт.</b>';
         return '<li>'+factoryIcon(recipe,24)+'<span>'+recipe.name+'</span>'+amount+'</li>';
@@ -754,8 +802,8 @@ const WinterActivities = (() => {
         '<span>'+(receipt===null?'За первый рейс · открытка и взнос для общей ёлки'+experienceText(routeExperience(xp)):
           'Доставок · '+fmt(state.routeRuns[id])+' · за первый рейс получено '+api.giftLabel(receipt))+'</span>'+
         (partBonuses.length?'<span class="route-workshop-bonus">'+(taken?'Действует постоянно · ':'После первого рейса · ')+partBonuses.join(' · ')+'</span>':'')+'</div></div>';
-      const buttons=active?'<p class="route-current">Награду можно забрать по прибытии</p>':
-        button(taken?'Отправить повторно':'Отправить в экспресс','depart',id,!canDepart);
+      const buttons=(planned?'<p class="route-current">В очереди · '+planned+'</p>':'')+
+        button(state.trip?'В очередь':taken?'Отправить повторно':'Отправить экспресс','depart',id,!canDepart);
       const pinned=state.pinnedRoute===id;
       const stamp=game.events?.stamps.includes(id)?
         '<span class="route-picture-stamp" tabindex="0" role="img" aria-label="Штамп «Северное сияние»" title="Штамп «Северное сияние»">'+
@@ -766,7 +814,7 @@ const WinterActivities = (() => {
         '<div class="route-card-head"><span class="route-card-marker" aria-hidden="true">'+routeMarker(id)+'</span><h3 tabindex="-1">'+route.name+'</h3><div class="route-time-wrap"><time tabindex="0" datetime="PT'+route.seconds+'S" aria-describedby="rail-time-'+id+'">'+clock(route.seconds)+'</time>'+
         '<span class="route-time-tip" id="rail-time-'+id+'" role="tooltip">Время в пути · '+clock(route.seconds)+'</span></div></div>'+
         '<p class="route-place">'+route.place+'</p>'+routeSeriesProgress(route)+
-        (active?'':'<h4>Груз для рейса</h4>'+cargo+routeRequirements(id,taken))+
+        '<h4>Груз для рейса</h4>'+cargo+routeRequirements(id,taken)+
         (canDepart&&state.pinnedRoute!==id?pinnedWarning(route.cargo.flatMap((count,recipe)=>count?[['crates',recipe,count]]:[])):'')+
         '<div class="route-footer">'+footer+'</div></div></article>';
     }
@@ -782,7 +830,8 @@ const WinterActivities = (() => {
       const stops=routeOrder.map(id=>{
         const route=routes[id];
         const complete=state.postcards.includes(id), underway=state.trip?.id===id, marker=routeMarker(id);
-        const status=(route.from===undefined?'':'дополнительный маршрут · ')+(underway?'в пути':complete?'открытка получена':'открытка закрыта');
+        const status=(route.from===undefined?'':'дополнительный маршрут · ')+(underway?'в пути':state.arrivedTrips.includes(id)?'прибыл':
+          state.tripQueue.includes(id)?'в очереди':complete?'открытка получена':'открытка закрыта');
         const classes=(underway?' in-transit':complete?' visited':'')+(route.from===undefined?'':' is-branch');
         const label='Рейс '+marker+' · '+route.name+' · '+clock(route.seconds)+' · '+status;
         return {pin:'<button type="button" class="rail-pin'+classes+'" style="--pin-x:'+route.pin[0]+'%;--pin-y:'+route.pin[1]+'%" data-winter-action="jump-route" data-key="'+id+'" aria-label="'+label+'">'+marker+'</button>',
@@ -790,7 +839,7 @@ const WinterActivities = (() => {
       });
       return '<section class="rail-map" aria-labelledby="rail-map-title"><header><h3 id="rail-map-title">Карта экспресса</h3><span>Открытки <b>'+unlocked+' / '+routes.length+'</b></span></header>'+
         '<div class="rail-introduction"><blockquote>По заснеженным рельсам i-dle везут Неверлендам подарки, а с каждой остановки домой летит открытка</blockquote>'+
-        '<p>Собери наборы и отправь экспресс. Две фиолетовые станции на карте открывают дополнительные рейсы за успехи в мини-играх и улучшение станков.</p></div>'+
+        '<p>Собери наборы и отправь экспресс. Пока один рейс в пути, другие можно добавить в очередь. Их груз сразу откладывается, а следующий рейс уезжает по прибытии предыдущего, даже если игра закрыта.</p></div>'+
         '<div class="rail-map-art"><img src="art/express-map.webp" alt="Карта заснеженных городов, бухт и горных остановок экспресса" width="1440" height="720">'+
         '<svg viewBox="0 0 100 100" preserveAspectRatio="none" class="rail-track" aria-hidden="true">'+track+'</svg>'+stops.map(stop=>stop.pin).join('')+'</div>'+
         '<ol class="rail-stops" aria-label="Остановки экспресса">'+stops.map(stop=>stop.legend).join('')+'</ol></section>';
@@ -803,9 +852,18 @@ const WinterActivities = (() => {
         '<img class="journey-landscape" src="art/rail-landscape.webp" alt=""><img class="journey-engine" src="art/rail-train.webp" alt="">'+
         '<span class="journey-snow" aria-hidden="true"></span></figure>'+
         '<p id="trip-time" tabindex="-1"></p>'+
-        progress(0,routes[trip.id].seconds,'Рейс в пути')+
-        button(trip.repeat?'Забрать подарки за рейс':'Забрать открытку и награду','arrive',trip.id,true),'','winter-transit'):'';
-      return railMap()+transit+
+        progress(0,routes[trip.id].seconds,'Рейс в пути'),'','winter-transit'):'';
+      const arrived=state.arrivedTrips.length?'<section class="winter-card rail-arrivals"><h3>Прибывшие рейсы</h3><ol>'+
+        state.arrivedTrips.map((id,index)=>'<li><div><span>'+routes[id].name+'</span>'+
+          (!index?button(state.postcards.includes(id)?'Забрать подарки':'Забрать открытку и награду','arrive',id):'')+
+          '</div></li>').join('')+'</ol></section>':'';
+      const queue=state.tripQueue.length?'<section class="winter-card rail-queue"><h3>Очередь рейсов</h3><ol>'+
+        state.tripQueue.map((id,index)=>'<li><div><span>'+routes[id].name+'</span>'+
+          (canCancelTrip(index)?button('Убрать из очереди','cancel-trip',index):'<small>Нужен следующему рейсу</small>')+
+          '</div></li>').join('')+'</ol></section>':'';
+      const operations='<div class="rail-operations" id="rail-operations" tabindex="-1">'+arrived+transit+queue+
+        (railSpaces()<=0?'<p class="winter-small">Все места заняты. Забери награду за прибывший рейс или освободи место в очереди.</p>':'')+'</div>';
+      return operations+railMap()+
         '<div class="winter-section-head rail-section-head"><h3>Большие поставки экспресса</h3><button class="winter-button rail-factory-link" type="button" data-winter-action="open-factory" data-key="0"><span aria-hidden="true">✦</span> Собрать подарочные наборы</button></div>'+
         '<div class="route-grid">'+routeOrder.map(id=>routeCard(routes[id],id)).join('')+'</div>';
     }
@@ -921,8 +979,7 @@ const WinterActivities = (() => {
         ' к получению</span>'+button('Забрать','claim-part',id,state.parts[id]>=9999)+'</li>':[]);
       const rewards=queued.length?'<section class="factory-rewards"><h3>Ожидают места на складе</h3><ul>'+queued.join('')+'</ul></section>':'';
       const id=factoryRouteFor(factoryRoute,state);
-      const underway=id!==null&&state.trip?.id===id;
-      const cargo=id===null||underway?null:routeCargoPlan(id,game);
+      const cargo=id===null?null:routeCargoPlan(id,game);
       const source=state.pinnedRoute===id?'Закреплённый рейс':'Груз для рейса';
       const switchToPin=state.pinnedRoute!==null&&state.pinnedRoute!==id?
         button('К закреплённому грузу','open-factory',0):'';
@@ -934,7 +991,7 @@ const WinterActivities = (() => {
             (hint.daily?button(hint.daily,'open-daily',hint.screen):
               hint.gameAvailable?button('К мини-игре','open-game',hint.screen):'')+'</div></li>';
         }).join('')+'</ul></div>':'';
-      const status=underway?'Груз уже в экспрессе.':cargo&&!cargo.missingSets.length?'Все наборы для рейса собраны.':
+      const status=cargo&&!cargo.missingSets.length?'Все наборы для рейса собраны.':
         cargo&&!cargo.missingParts.length?'Деталей на весь груз хватает.':'';
       const routeHeader=id===null?'':'<section class="factory-route" aria-labelledby="factory-route-title">'+
         '<div class="winter-section-head"><div><p>'+source+'</p><h3 id="factory-route-title">'+routes[id].name+'</h3></div>'+
@@ -1268,8 +1325,6 @@ const WinterActivities = (() => {
         const timing=remaining?'До прибытия · '+clock(remaining):'Экспресс прибыл';
         if(label&&label.textContent!==timing)label.textContent=timing;
         if(bar)bar.value=route.seconds-remaining;
-        const claim=content.querySelector('[data-winter-action="arrive"]');
-        if(claim)claim.disabled=remaining>0;
       }
       if(view==='arcade')mini.live(now,content);
     }
@@ -1286,9 +1341,7 @@ const WinterActivities = (() => {
       const railTab=dialog.querySelector('[data-winter-view="map"]');
       railTab.disabled=!hasExpress();
       railTab.textContent=hasExpress()?'Рейсы':'Рейсы · Закрыто';
-      const requiredLine=api.line(5);
-      const railRequirement=requiredLine?'Рейсы откроются после покупки линии «'+requiredLine+'».':
-        'Для рейсов сначала открой транспортную линию в «Производстве».';
+      const railRequirement='Рейсы откроются после покупки линии «'+api.lineName(5)+'» в разделе «Производство → Линии».';
       railTab.title=hasExpress()?'':railRequirement;
       if(lockNotice.textContent!==railRequirement)lockNotice.textContent=railRequirement;
       lockNotice.hidden=hasExpress()||view==='arcade';
@@ -1320,13 +1373,8 @@ const WinterActivities = (() => {
         if(oldPlushAlbum?.clientHeight)plushAlbumScroll=oldPlushAlbum.scrollTop;
         const oldWorkshopPanel=content.querySelector('[data-workshop-scroll]');
         if(oldWorkshopPanel?.clientHeight)workshopScrollPositions.set(oldWorkshopPanel.dataset.workshopScroll,oldWorkshopPanel.scrollTop);
-        const openRouteConditions=view==='map'?Array.from(content.querySelectorAll('.route-conditions[open]'),item=>item.id):[];
         content.innerHTML=html;
         api.restoreHighlight(content);
-        for(const id of openRouteConditions){
-          const detail=document.getElementById(id);
-          if(detail)detail.open=true;
-        }
         const newGardenScroll=content.querySelector('#garden-panel-scroll');
         if(panel==='0')gardenSeedScroll=scroll;
         if(newGardenScroll&&newGardenScroll.dataset.panel===panel)newGardenScroll.scrollTop=scroll;
@@ -1521,25 +1569,39 @@ const WinterActivities = (() => {
         changed('Собрано · «'+recipe.name+'» × '+fmt(count));
         api.highlightTarget(content,'#craft-set-'+id);
       } else if(action==='depart'){
-        const route=routes[id];
-        if(!hasExpress()||!route||state.trip||!routeIsUnlocked(id,game)||!quantity(state.crates,route.cargo))return;
-        subtract(state.crates,route.cargo);
-        state.trip={id,arrival:Date.now()+route.seconds*1000,repeat:state.postcards.includes(id)};
-        changed('Экспресс отправился. Он доедет, даже если закрыть игру.');
-        content.querySelector('#trip-time')?.focus({preventScroll:true});
-        content.querySelector('.winter-transit')?.scrollIntoView({block:'start'});
+        if(!hasExpress()||!validRoute(id)||!canBook(id))return;
+        const queued=Boolean(state.trip);
+        subtract(state.crates,routes[id].cargo);
+        state.tripQueue.push(id);
+        if(!queued)startNextTrip(Date.now());
+        changed(queued?'Рейс «'+routes[id].name+'» добавлен в очередь. Груз отложен.':
+          'Экспресс отправился. Он доедет, даже если закрыть игру.');
+        if(!queued){
+          content.querySelector('#trip-time')?.focus({preventScroll:true});
+          content.querySelector('.winter-transit')?.scrollIntoView({block:'start'});
+        }
+      } else if(action==='cancel-trip'){
+        const route=state.tripQueue[id];
+        if(!validRoute(route)||!canCancelTrip(id))return;
+        state.tripQueue.splice(id,1);
+        routes[route].cargo.forEach((count,recipe)=>{state.crates[recipe]+=count;});
+        changed('Рейс снят с очереди. Наборы возвращены на склад.');
       } else if(action==='arrive'){
-        if(!hasExpress()||state.trip?.id!==id||Date.now()<state.trip.arrival)return;
-        const repeat=state.trip.repeat;
-        state.trip=null;
+        if(!hasExpress()||state.arrivedTrips[0]!==id)return;
+        state.arrivedTrips.shift();
+        const repeat=state.postcards.includes(id);
         if(state.pinnedRoute===id)state.pinnedRoute=null;
         if(!repeat)state.postcards.push(id);
         state.routeRuns[id]=Math.min(Number.MAX_SAFE_INTEGER,state.routeRuns[id]+1);
         if(id===finale&&!repeat)openDetail('postcard',id);
         changed((repeat?'Повторная доставка завершена. ':'Открытка «'+routes[id].name+'» получена. ')+grantRouteReward(id,!repeat,true));
-        const stop=document.getElementById('rail-stop-'+id);
-        stop?.querySelector('h3').focus({preventScroll:true});
-        stop?.scrollIntoView({block:'start'});
+        const next=content.querySelector('[data-winter-action="arrive"]');
+        if(next)next.focus({preventScroll:true});
+        else{
+          const stop=document.getElementById('rail-stop-'+id);
+          stop?.querySelector('h3').focus({preventScroll:true});
+          stop?.scrollIntoView({block:'start'});
+        }
       } else if(action==='route-reward'){
         if(!hasExpress()||!state.postcards.includes(id)||state.routeRewards[id]!==null)return;
         changed(grantRouteReward(id,true));
@@ -1710,13 +1772,13 @@ const WinterActivities = (() => {
       }
       selectView(target,routeId);
       const anchor=target==='factory'?'#craft-set-'+id:target==='map'?
-        id==='trip'?'.winter-transit':'#rail-stop-'+id:
+        id==='trip'?'#rail-operations':'#rail-stop-'+id:
         target==='contract'&&id==='resident'?'.resident-board':target==='contract'&&id==='weekly'?'.weekly-board':'';
       const item=anchor?content.querySelector(anchor):null;
       if(item){
         if(target==='map'||target==='factory')api.highlightTarget(content,anchor);
         item.scrollIntoView({block:'start'});
-        (item.querySelector('button:not(:disabled)')||item.querySelector('h3'))?.focus({preventScroll:true});
+        (item.querySelector('button:not(:disabled)')||item.querySelector('[tabindex="-1"]')||item).focus({preventScroll:true});
       }else tabBar.querySelector('[aria-pressed="true"]')?.focus();
     }
     function introAction(){
@@ -1740,8 +1802,10 @@ const WinterActivities = (() => {
     }
     function firstTripGuide(now){
       if(state.postcards.includes(0))return null;
-      if(state.trip?.id===0)return {step:6,title:now>=state.trip.arrival?'Забери награду за первый рейс':'Экспресс едет на Ёлочную площадь',
-        text:now>=state.trip.arrival?'Открой рейс и получи первую открытку.':'До прибытия · '+clock(secondsLeft(state.trip.arrival-now)),
+      if(state.arrivedTrips.includes(0))return {step:6,title:'Забери награду за первый рейс',
+        text:'Открой рейс и получи первую открытку.',label:'К экспрессу',action:()=>openView('map','trip')};
+      if(state.trip?.id===0)return {step:6,title:'Экспресс едет на Ёлочную площадь',
+        text:'До прибытия · '+clock(secondsLeft(state.trip.arrival-now)),
         label:'К экспрессу',action:()=>openView('map','trip')};
       if(!game.owned[0]){
         const purchase=api.lineAction(0);
@@ -1769,16 +1833,19 @@ const WinterActivities = (() => {
         return {title:pinned.name,text:pinned.next?.text??pinned.status,
           label:step?.label??pinned.label,action:step?.open??pinned.open};
       }
-      return firstTripGuide(now)??(state.trip?routeAction(now):null)??
+      return firstTripGuide(now)??(state.trip||state.arrivedTrips.length?routeAction(now):null)??
         (state.resident?.nextAt===null?residentAction(now):null)??routeAction(now)??residentAction(now);
     }
     function routeAction(now){
       if(!hasExpress())return null;
+      if(state.arrivedTrips.length){
+        return {key:'route',ready:true,title:routes[state.arrivedTrips[0]].name,
+          text:'Экспресс прибыл. Можно забрать награду.',label:'К экспрессу',action:()=>openView('map','trip')};
+      }
       if(state.trip){
         if(state.trip.id===state.pinnedRoute)return null;
-        const ready=now>=state.trip.arrival;
-        return {key:'route',ready,title:routes[state.trip.id].name,
-          text:ready?'Экспресс прибыл. Можно забрать награду.':'Экспресс в пути · ещё '+clock(secondsLeft(state.trip.arrival-now))+'.',
+        return {key:'route',ready:false,title:routes[state.trip.id].name,
+          text:'Экспресс в пути · ещё '+clock(secondsLeft(state.trip.arrival-now))+'.',
           label:'К экспрессу',action:()=>openView('map','trip')};
       }
       const next=routes.findIndex((_,id)=>id<=finale&&!state.postcards.includes(id));
@@ -1857,26 +1924,25 @@ const WinterActivities = (() => {
       const id=state.pinnedRoute;
       if(id===null||!hasExpress())return null;
       const route=routes[id];
-      const underway=state.trip?.id===id;
-      if(underway){
-        const remaining=secondsLeft(state.trip.arrival-now);
-        return {name:route.name,status:remaining?'В пути · ещё '+clock(remaining):'Экспресс прибыл. Можно забрать награду.',
+      if(bookedRoute(state,id)){
+        const status=state.arrivedTrips.includes(id)?'Экспресс прибыл. Можно забрать награду.':
+          state.trip?.id===id?'В пути · ещё '+clock(secondsLeft(state.trip.arrival-now)):'Груз готов. Рейс в очереди.';
+        return {name:route.name,status,
           label:'К экспрессу',open:()=>openView('map','trip'),missingSets:[],missingParts:[]};
       }
       const {missingSets,missingParts}=routeCargoPlan(id,game);
-      const unlocked=routeIsUnlocked(id,game);
+      const unlocked=routeIsUnlocked(id,game,plannedRoutes());
       const open=()=>{
         openView('map',id);
         if(unlocked)return;
         const conditions=content.querySelector('#route-conditions-'+id);
         if(conditions){
-          conditions.open=true;
           conditions.scrollIntoView({block:'nearest'});
-          conditions.querySelector('summary').focus({preventScroll:true});
+          conditions.querySelector('h4')?.focus({preventScroll:true});
         }
       };
-      const status=!unlocked?'Осталось выполнить условия рейса.':state.trip?'Другой экспресс ещё в пути.':
-        missingSets.length?'Собери груз для отправки.':'Груз собран. Экспресс можно отправить.';
+      const status=!unlocked?'Осталось выполнить условия рейса.':missingSets.length?'Собери груз для отправки.':
+        state.trip?'Груз собран. Рейс можно поставить в очередь.':'Груз собран. Экспресс можно отправить.';
       const blocker=routeRequirementItems(id,state.postcards.includes(id)).find(item=>!item.done);
       const material=missingParts[0];
       const hint=material?materialHint(material.part,material.missing):null;
@@ -1925,7 +1991,8 @@ const WinterActivities = (() => {
       schedule();
       refresh();
     }
-    return {update,produce,credit,orderCompleted,lineParts,rewardParts,workshopActions,pinnedRoutePlan,nextWorkshopGoal,unpinRoute,handProgress:()=>handProgress(game),
+    return {update,produce,credit,orderCompleted,lineParts,rewardParts,workshopActions,pinnedRoutePlan,nextWorkshopGoal,unpinRoute,
+      advanceTrips,expressStatus,handProgress:()=>handProgress(game),
       bonuses:()=>{
         const garden=gardenBonus();
         return [
@@ -1953,7 +2020,7 @@ const WinterActivities = (() => {
         bow:bowBoost('click'),
         rhythm:MidnightRehearsal.clickBoost(state.games.rhythm,now)
       }),
-      rewardBoost:orderRewardBoost,openOrders:()=>openView('contract','resident'),
+      openOrders:()=>openView('contract','resident'),
       pinnedWarningText,
       treeRecipe:()=>recipeCosts(3,game).flatMap((count,id)=>count?[parts[id].name.toLowerCase()+' ×'+count]:[]).join(' · '),
       openTreeRecipe:()=>openView('factory',3),openWeekly:()=>openView('contract','weekly'),

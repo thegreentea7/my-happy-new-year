@@ -136,11 +136,11 @@ const equipmentQuotes = [
   'Северное сияние бесплатно, вагон-ресторан об этом пока не знает'
 ];
 const orders = [
-  {name:'Коробки для Миён', counter:'clicks', target:25, duration:60, unlock:300, reward:450},
-  {name:'Лунная партия Минни', lines:[1,7], target:15000, duration:150, unlock:12000, reward:3500},
-  {name:'Новогодние сани для MY', lines:[3,5], target:3e6, duration:240, unlock:1e6, reward:850000},
-  {name:'Ночная почта Шухуа', lines:[4,10], target:2e9, duration:360, unlock:650e6, reward:420e6},
-  {name:'Полночь по всему миру', lines:[12,14,17], target:2e13, duration:600, unlock:8e12, reward:4e12}
+  {name:'Коробки для Миён', counter:'clicks', target:25, unlock:300},
+  {name:'Лунная партия Минни', lines:[1,7], target:15000, unlock:12000},
+  {name:'Новогодние сани для MY', lines:[3,5], target:3e6, unlock:1e6},
+  {name:'Ночная почта Шухуа', lines:[4,10], target:2e9, unlock:650e6},
+  {name:'Полночь по всему миру', lines:[12,14,17], target:2e13, unlock:8e12}
 ];
 
 const {series} = WorkshopAlbum;
@@ -166,7 +166,7 @@ const exactAmount = n => exactNumber(n)+' '+gifts(n);
 const amountLabel = n => numberLabel(n)+' '+displayGiftUnit(n);
 function load(data,generation) {
   const defaults = {balance:0n, earned:0n, lifetime:0n, clicks:0, owned:machines.map(()=>0),
-    levels:machines.map(()=>0), duetLevels:pairings.map(()=>0), previousPairs:[], duetEdition:3, productionCarry:0, hand:[], boosts:[], boostEdition:2, previousLinkBoosts:[], purchaseGoal:null, order:null, fulfilled:[], taskRewards:{}, taskRewardReserve:0, savedAt:0, series:[], albumBackdrop:null, winter:WinterActivities.restore(), events:GiftRain.restore(), shop:WinterShop.restore(), generation};
+    levels:machines.map(()=>0), duetLevels:pairings.map(()=>0), previousPairs:[], duetEdition:3, productionCarry:0, hand:[], boosts:[], boostEdition:2, previousLinkBoosts:[], order:null, fulfilled:[], taskRewards:{}, taskRewardQuotes:{}, taskRewardReserve:0, savedAt:0, series:[], albumBackdrop:null, winter:WinterActivities.restore(), events:GiftRain.restore(), shop:WinterShop.restore(), generation};
   try {
     if (!data || !Array.isArray(data.owned)) return defaults;
     const valid = n => Number.isSafeInteger(n) && n >= 0;
@@ -194,9 +194,9 @@ function load(data,generation) {
       boosts:WorkshopBoosts.restore(data.boosts),
       boostEdition:2,
       previousLinkBoosts:WorkshopBoosts.links.filter(link=>oldBoosts.includes(link.id)).map(link=>link.id),
-      purchaseGoal:valid(data.purchaseGoal)&&data.purchaseGoal<machines.length?data.purchaseGoal:null,
       fulfilled:ids(data.fulfilled,orders.length),
       taskRewards:WorkshopTasks.restore(data.taskRewards),
+      taskRewardQuotes:WorkshopTasks.restore(data.taskRewardQuotes),
       taskRewardReserve:valid(data.taskRewardReserve)?data.taskRewardReserve:0,
       series:collected,
       albumBackdrop:collected.includes(data.albumBackdrop)?data.albumBackdrop:null,
@@ -212,11 +212,12 @@ function readOrder(active,valid){
   if(!valid(active?.id)||active.id>=orders.length||!valid(active.deadline)||!Number.isFinite(active.progress)||active.progress<0)return null;
   const legacy=orders[active.id];
   const target=valid(active.target)&&active.target?active.target:legacy.target;
+  const reward=readGiftTotal(active.reward);
   const sources=Array.isArray(active.sources)
     ? [...new Set(active.sources.filter(id=>legacy.lines?.includes(id)))] : null;
   return {
     id:active.id,deadline:active.deadline,progress:Math.min(active.progress,target),target,sources:sources?.length?sources:null,
-    reward:valid(active.reward)&&active.reward?active.reward:legacy.reward
+    reward:reward>0n?saveGiftTotal(reward):null
   };
 }
 const syncDetails = {
@@ -292,13 +293,12 @@ function canBuyLine(i){
 }
 function orderTerms(index){
   const duration=orderTime[index];
-  if(index===0)return {duration,target:25,reward:Math.floor(40*winter.rewardBoost()),sources:null,available:true};
+  if(index===0)return {duration,target:25,sources:null,available:true};
   const sources=orders[index].lines;
   const rate=income(sources);
   const target=Math.max(orderFloors[index],Math.min(1e15,Math.ceil(rate*duration*.78)));
   const available=rate*duration>=target;
-  const rewardShare = index===1 ? .12 : .20+index*.025;
-  return {duration,target,reward:Math.ceil(target*rewardShare*winter.rewardBoost()),sources,available};
+  return {duration,target,sources,available};
 }
 let lastTick = performance.now();
 const store = byId('machines');
@@ -406,7 +406,7 @@ function purchase(i,quantity=bulk) {
   return {count:requested,cost};
 }
 function earn(count) {
-  const packed=BigInt(Math.floor(count))+BigInt(WorkshopTasks.releaseReserve(game));
+  const packed=(typeof count==='bigint'?count:BigInt(Math.floor(count)))+BigInt(WorkshopTasks.releaseReserve(game));
   game.balance+=packed;
   game.earned+=packed;
   game.lifetime+=packed;
@@ -414,9 +414,18 @@ function earn(count) {
 }
 function progressOrder(counter,amount,occurred=Date.now()){
   const active=game.order;
-  if(!active||occurred>active.deadline)return;
+  if(!active||occurred>active.deadline||active.progress>=active.target)return false;
   const order=orders[active.id];
   if((order.counter||'production')===counter)active.progress=Math.min(active.target,active.progress+amount);
+  return active.progress>=active.target;
+}
+function lockProductionRewards(rate){
+  const locked=WorkshopTasks.lockRewards(game,rate);
+  const active=game.order;
+  if(active&&active.progress>=active.target&&active.reward===null){
+    active.reward=saveGiftTotal(WorkshopTasks.rewardFor(rate));
+    save();
+  }else if(locked)save();
 }
 function settle() {
   const now = performance.now();
@@ -440,16 +449,18 @@ function settle() {
   game.productionCarry=Math.max(0,produced-packed);
   earn(packed);
   const materialTime=Math.max(0,seconds-PackingEvents.frostSeconds(scene,intervalStart,intervalEnd));
-  if(materialTime)winter.produce(materialTime);
+  const producedParts=materialTime>0&&winter.produce(materialTime).length>0;
   const active=game.order;
+  let orderReady=false;
   if(active && orders[active.id].counter!=='clicks'){
     const allowed=Math.max(0,Math.min(intervalEnd,active.deadline)-intervalStart)/1000;
     const allowedBonus=Math.max(0,bonusSeconds-Math.max(0,bonusEnd-active.deadline)/1000)-
       PackingEvents.frostSeconds(scene,bonusStart,Math.min(bonusEnd,active.deadline));
     const allowedLoss=PackingEvents.lostSeconds(scene,intervalStart,Math.min(intervalEnd,active.deadline));
     const work=Math.max(0,allowed-allowedLoss)+allowedBonus;
-    if(work)progressOrder('production',income(active.sources)*work,active.deadline);
+    if(work)orderReady=progressOrder('production',income(active.sources)*work,active.deadline);
   }
+  if(producedParts||orderReady)lockProductionRewards(income());
   return true;
 }
 
@@ -597,13 +608,6 @@ const workshopGoal=byId('workshop-goal');
 let goalAction=null;
 let pinnedRoutePlan=null;
 let pinnedRouteMarkup='';
-const purchaseGoal=byId('purchase-goal');
-const purchasePlan=byId('purchase-plan');
-const purchaseOptions=byId('purchase-options');
-purchaseGoal.innerHTML='<option value="">Следующая новая линия</option>'+machines.map((machine,id)=>
-  '<option value="'+id+'">'+machine.name+'</option>').join('');
-purchaseGoal.value=game.purchaseGoal??'';
-let plannedLine=-1, plannedUpgrades=[];
 const taskBoard=byId('workshop-task-board');
 let taskTab=null;
 let taskReceipt='';
@@ -786,68 +790,12 @@ function productionActions(now){
   }
   return tasks;
 }
-function savingDuration(seconds){
-  if(seconds<60)return Math.max(1,Math.ceil(seconds))+' сек.';
-  if(seconds<3600)return Math.ceil(seconds/60)+' мин.';
-  if(seconds<86400)return displayRate(seconds/3600)+' ч.';
-  return displayRate(seconds/86400)+' дн.';
-}
 function stationGain(id,rate){
   const next=game.levels.map((level,line)=>line===id?level+1:level);
   const oldBonus=WorkshopBoosts.stationProduction(game.levels);
   const nextBonus=WorkshopBoosts.stationProduction(next);
   const gain=lineOutput(id)*game.owned[id]*(machineLevelFactor(id)-1);
   return Math.min(LIMIT,(rate+gain)*nextBonus/oldBonus)-rate;
-}
-function renderPurchasePlan(){
-  if(purchasePlan.hidden||!purchasePlan.open||productionView!=='lines')return;
-  const next=machines.findIndex((_,id)=>!game.owned[id]);
-  const id=game.purchaseGoal??(next<0?machines.length-1:next);
-  const line=machines[id], {count,cost}=purchase(id,1);
-  const unlock=game.owned[id]?0:line.unlock;
-  const rate=income();
-  const time=WorkshopBoosts.savingTime(game.balance,game.earned,rate,cost,unlock);
-  plannedLine=id;
-  const estimate=count?(time===0?'Можно купить сейчас · '+amount(cost):
-    'Копить · '+(Number.isFinite(time)?'≈ '+savingDuration(time)+' · ':'')+amount(cost)):
-    'Линия куплена полностью';
-  showNumber(byId('purchase-estimate'),estimate,count?exactAmount(cost):'');
-  byId('purchase-open').hidden=!count;
-  const choices=[];
-  if(count&&time>0){
-    for(let i=0;i<machines.length;i++){
-      const price=copyPrice(i,game.owned[i]);
-      if(i!==id&&canBuyLine(i)&&price<=game.balance)choices.push({kind:'line',price,gain:lineOutput(i),
-        name:machines[i].name+' ×1',action:()=>openWorkshopLine(i,true)});
-      if(game.levels[i]<upgradeSteps.length&&game.owned[i]>=upgradeTarget(i)&&upgradePrice(i)<=game.balance){
-        choices.push({kind:'boost',price:upgradePrice(i),gain:stationGain(i,rate),name:'Улучшить '+machines[i].name,
-          action:()=>stationAction(i)?.action()});
-      }
-    }
-    for(const boost of WorkshopBoosts.catalog){
-      if(!['shop','line'].includes(boost.group)||game.boosts.includes(boost.id)||boost.cost>game.balance||
-        !WorkshopBoosts.ready(boost,game))continue;
-      choices.push({kind:'boost',price:boost.cost,gain:(boost.group==='shop'?rate:income(boost.lines))*(boost.factor-1),
-        name:boost.name,action:()=>openProductionAction(boost.group==='shop'?'upgrades':'equipment','[data-boost-card="'+boost.id+'"]')});
-    }
-  }
-  const best={};
-  for(const choice of choices){
-    const after=WorkshopBoosts.savingTime(game.balance-BigInt(choice.price),game.earned,Math.min(LIMIT,rate+choice.gain),cost,unlock);
-    if(Number.isFinite(after)&&(!best[choice.kind]||after<best[choice.kind].after))best[choice.kind]={...choice,after};
-  }
-  plannedUpgrades=[best.line,best.boost].filter(Boolean);
-  const html=plannedUpgrades.map((choice,index)=>
-    '<div class="purchase-choice"><div><strong>'+choice.name+'</strong><p>'+
-    amount(choice.price)+' · +'+displayRate(choice.gain)+'/с · до цели ≈ '+savingDuration(choice.after)+
-    (choice.after<time?' <b>· быстрее</b>':'')+'</p></div><button type="button" class="winter-button" data-compare-buy="'+index+
-    '" aria-label="К покупке: '+choice.name+'">К покупке</button></div>').join('');
-  if(purchaseOptions.dataset.content!==html){
-    const active=purchaseOptions.contains(document.activeElement)?document.activeElement.dataset.compareBuy:null;
-    purchaseOptions.innerHTML=html;
-    purchaseOptions.dataset.content=html;
-    if(active!=null)(purchaseOptions.querySelector('[data-compare-buy="'+active+'"]')||purchaseGoal).focus({preventScroll:true});
-  }
 }
 function renderPinnedRoute(now){
   const plan=winter.pinnedRoutePlan(now);
@@ -911,11 +859,8 @@ function renderWorkshopActions(now=Date.now()){
     }
   }
 }
-function availableWorkshopTask(task){
-  return task.group!=='arcade'||WinterGames.isUnlocked(game.owned,task.link[1]);
-}
 function readyWorkshopRewards(){
-  return WorkshopTasks.catalog.filter(task=>availableWorkshopTask(task)&&!game.taskRewards[task.id]&&WorkshopTasks.inspect(game,task,0).ready);
+  return WorkshopTasks.catalog.filter(task=>WorkshopTasks.eligible(game,task)&&!game.taskRewards[task.id]&&WorkshopTasks.inspect(game,task,0).ready);
 }
 function readyTimedReward(){
   return game.order&&game.order.progress>=game.order.target&&!game.fulfilled.includes(game.order.id);
@@ -988,13 +933,21 @@ function renderFirstSteps(){
   firstStepAction.hidden=!ownsTable&&!ready;
   firstStepAction.textContent=ownsTable?'Открыть цели':'К станку';
 }
+function renderExpress(now=Date.now()){
+  const timer=byId('pack-train-timer');
+  const express=winter.expressStatus(now);
+  timer.hidden=!express;
+  if(express)showNumber(byId('pack-train-time'),express.text,express.label);
+}
 function update() {
   if(game.taskRewardReserve)earn(0);
   renderBalance();
   renderFirstSteps();
   updateWorkshop();
   const rate = income();
+  lockProductionRewards(rate);
   const now=Date.now();
+  renderExpress(now);
   const rewardReady=Boolean(readyTimedReward()||readyWorkshopRewards().length);
   const progress=winter.handProgress();
   const handReading=clickReading(rate,now,undefined,boostEffects.clickShare,progress);
@@ -1046,8 +999,6 @@ function update() {
   renderWorkshopActions();
   updateStoreNote();
   byId('bulk-controls').hidden = game.earned<300;
-  purchasePlan.hidden=!game.owned.some(Boolean);
-  renderPurchasePlan();
   updateProductionView(rate);
   updateProductionNotices(rewardReady);
   renderAlbum();
@@ -1457,7 +1408,7 @@ function openTimedWork(selector){
 const taskTabs={ready:'К получению',shop:'Цех',arcade:'Мини‑игры',rail:'Рейсы',timed:'На время'};
 const taskLinks={wrap:'К упаковке',lines:'К линиям',equipment:'К станкам',album:'В альбом',
   factory:'В ателье',mini:'К мини‑игре',rail:'К рейсам'};
-function taskCard({task,goals,ready,reward}){
+function taskCard({task,goals,ready,reward,locked}){
   const [link]=task.link;
   const progress=goals.map(({label,progress,target})=>
     '<label><span>'+label+'<b>'+fmt(progress)+' / '+fmt(target)+'</b></span>'+
@@ -1471,10 +1422,10 @@ function taskCard({task,goals,ready,reward}){
       (link==='factory'&&!game.owned[10]?'К почте Шухуа':taskLinks[link])+'</button>';
   return '<article class="workshop-task-card'+(ready?' is-ready':'')+'" data-production-card="task-'+task.id+'"><h4>'+task.title+'</h4>'+
     progress+stockNote+(cargoWarning?'<p class="pinned-cargo-warning">'+cargoWarning+'</p>':'')+
-    '<footer><span>Награда <b>+'+amountLabel(reward)+'</b></span>'+action+'</footer></article>';
+    '<footer><span>'+(locked?'Награда':'Примерная награда')+' <b>+'+amountLabel(reward)+'</b></span>'+action+'</footer></article>';
 }
 function renderTaskBoard(rate){
-  const offers=WorkshopTasks.catalog.filter(availableWorkshopTask).map(task=>WorkshopTasks.inspect(game,task,rate));
+  const offers=WorkshopTasks.catalog.filter(task=>WorkshopTasks.eligible(game,task)).map(task=>WorkshopTasks.inspect(game,task,rate));
   const ready=offers.filter(item=>item.ready&&!item.paid);
   const paid=offers.filter(item=>item.paid);
   taskTab??=ready.length?'ready':'shop';
@@ -1487,10 +1438,10 @@ function renderTaskBoard(rate){
     if(next.has(task.track))return false;
     next.add(task.track);
     return true;
-  }).sort((a,b)=>Number(b.ready)-Number(a.ready)||(a.ready&&b.ready?b.reward-a.reward:0));
+  }).sort((a,b)=>Number(b.ready)-Number(a.ready)||(a.ready&&b.ready?Number(b.reward-a.reward):0));
   const empty=taskTab==='ready'?'Готовые задания появятся здесь. Прогресс можно посмотреть в соседних разделах.':
     taskTab==='arcade'?'Задания появятся, когда откроешь мини-игры или купишь новые станки.':'Все задания этого раздела выполнены.';
-  const html=productionHero('Доска заданий','Выполняй цели параллельно и забирай подарки на покупки.',
+  const html=productionHero('Доска заданий','Награда за 60 секунд выпуска фиксируется, когда задание выполнено.',
     'Наград получено '+paid.length+' из '+offers.length,'workshop-task-hero')+
     '<nav class="workshop-task-tabs" aria-label="Разделы доски заданий">'+Object.entries(taskTabs).map(([key,label])=>
       '<button type="button" data-task-tab="'+key+'" aria-pressed="'+(key===taskTab)+'">'+label+
@@ -1520,12 +1471,13 @@ function openTaskLink(task){
     wrap.focus({preventScroll:true});
   } else openProductionAction(link,link==='lines'?'.machine-info':'#equipment-group-levels .equipment-card');
 }
-function orderContent(){
+function orderContent(rate){
   const active=game.order;
   if(active){
     const order=orders[active.id], done=active.progress>=active.target;
     const expired=!done&&Date.now()>active.deadline;
-    const badges=badge('<span id="order-clock"></span>','accent')+badge('Награда +'+numberLabel(active.reward));
+    const badges=badge('<span id="order-clock"></span>','accent')+
+      badge((active.reward===null?'Примерно +':'Награда +')+numberLabel(active.reward??WorkshopTasks.rewardFor(rate)));
     return card(order.name,badges,done?actionButton('Забрать награду','claim',active.id):
       actionButton(expired?'Повторить':'Отменить',expired?'retry':'cancel',active.id),
       orderSource(order,active.sources)+'<p class="order-progress" id="order-progress" title="'+exactNumber(active.progress)+' / '+exactNumber(active.target)+'">'+fmt(active.progress)+' / '+fmt(active.target)+'</p>'+
@@ -1536,7 +1488,7 @@ function orderContent(){
   const cards=ready.map(i=>{
     const order=orders[i], terms=orderTerms(i);
     const badges=badge(clock(terms.duration),'accent')+badge(numberLabel(terms.target)+(order.counter==='clicks'?' кликов':' подарков'))+
-      badge('Награда +'+numberLabel(terms.reward));
+      badge('Примерно +'+numberLabel(WorkshopTasks.rewardFor(rate)));
     return card(order.name,badges,actionButton(terms.available?'Взять заказ':'Нужно больше выпуска','order',i,0,!terms.available),
       orderSource(order,terms.sources));
   });
@@ -1617,7 +1569,7 @@ function updateProductionView(rate=income()){
   const active=game.order;
   const stage=active?(active.progress>=active.target?'done':Date.now()>active.deadline?'expired':'active'):'';
   const signature=JSON.stringify([productionView,game.owned,game.levels,game.hand,game.duetLevels,game.fulfilled,
-    stage,active?.id,active?.deadline,machines.map((_,i)=>canBuyLine(i)),orders.map((_,i)=>canTakeOrder(i)),game.series,game.winter.games.moon.equippedBow,
+    stage,active?.id,active?.deadline,active?.reward,active?.reward===null&&productionView==='orders'?rate:null,machines.map((_,i)=>canBuyLine(i)),orders.map((_,i)=>canTakeOrder(i)),game.series,game.winter.games.moon.equippedBow,
     game.boosts,productionView==='orders'?null:rate,
     productionView==='upgrades'?[winter.handProgress().percent,winter.clickFactors(),PackingEvents.handFactor(game.events.scene,Date.now()),game.shop.levels]:null]);
   const isTaskView=productionView==='orders';
@@ -1625,7 +1577,7 @@ function updateProductionView(rate=income()){
   if(isTaskView)renderTaskBoard(rate);
   if(signature!==productionSignature||productionView==='orders'&&!active){
     productionSignature=signature;
-    const html=productionView==='upgrades'?upgradesContent(rate):productionView==='equipment'?equipmentContent(rate):orderContent();
+    const html=productionView==='upgrades'?upgradesContent(rate):productionView==='equipment'?equipmentContent(rate):orderContent(rate);
     if(panel.dataset.content!==html){
       const focused=document.activeElement;
       const focusedTab=panel.contains(focused)&&focused.dataset.productionGroupTab;
@@ -1717,15 +1669,15 @@ function productionAction(action,i){
     }
   } else if((action==='order'||action==='retry')&&orders[i]&&canTakeOrder(i)&&!game.fulfilled.includes(i)){
     if(!active||active.id===i&&Date.now()>active.deadline&&active.progress<active.target){
-      const {target,reward,duration,sources,available}=orderTerms(i);
-      if(available)game.order={id:i,progress:0,target,reward,sources,deadline:Date.now()+duration*1000};
+      const {target,duration,sources,available}=orderTerms(i);
+      if(available)game.order={id:i,progress:0,target,reward:null,sources,deadline:Date.now()+duration*1000};
     }
   } else if(action==='cancel'&&active?.id===i&&active.progress<active.target){
     game.order=null;
-  } else if(action==='claim'&&active?.id===i&&active.progress>=active.target&&!game.fulfilled.includes(i)){
+  } else if(action==='claim'&&active?.id===i&&active.progress>=active.target&&active.reward!==null&&!game.fulfilled.includes(i)){
     game.fulfilled.push(i);
     game.order=null;
-    earn(active.reward);
+    earn(readGiftTotal(active.reward));
     winter.orderCompleted(orderMembers[i]);
     status.textContent='Заказ выполнен. Получено '+amount(active.reward)+'.';
   }
@@ -2033,25 +1985,12 @@ firstStepAction.addEventListener('click',()=>{
   if(game.owned[WorkshopPuzzles.paperLine])byId('actions-open').click();
   else openWorkshopLine(WorkshopPuzzles.paperLine,true,{highlight:true});
 });
-purchaseGoal.addEventListener('change',()=>{
-  game.purchaseGoal=purchaseGoal.value===''?null:Number(purchaseGoal.value);
-  renderPurchasePlan();
-  save();
-});
 byId('rhythm-boost').addEventListener('click',()=>{
   settle();
   if(!MidnightRehearsal.activateBonus(game.winter.games.rhythm,Date.now()))return;
   update();
   save();
   packingFocusTarget().focus({preventScroll:true});
-});
-byId('purchase-open').addEventListener('click',()=>{
-  openWorkshopLine(plannedLine,true);
-});
-purchasePlan.addEventListener('toggle',renderPurchasePlan);
-purchaseOptions.addEventListener('click',event=>{
-  const button=event.target.closest('[data-compare-buy]');
-  if(button)plannedUpgrades[Number(button.dataset.compareBuy)]?.action();
 });
 pinnedRoutePanel.addEventListener('click',event=>{
   const action=event.target.closest('[data-pinned-route]')?.dataset.pinnedRoute;
@@ -2151,7 +2090,8 @@ function creditOffline(now){
 showSync(account.online?(account.pending?'syncing':'saved'):'guest');
 const shopUnlocked=WinterShop.unlockSections(game.shop,game.balance,game.series.length>0);
 const offlineCredited=creditOffline(Date.now());
-if(shopUnlocked||offlineCredited||account.pending)save();
+const offlineTrips=winter.advanceTrips(Date.now());
+if(shopUnlocked||offlineCredited||offlineTrips||account.pending)save();
 if(account.pending)void account.flush();
 document.addEventListener('visibilitychange',()=>{
   if(resetting||donating)return;
@@ -2230,9 +2170,9 @@ byId('production-scroll').addEventListener('click',event=>{
 });
 function claimWorkshopTask(id){
   settle();
-  const reward=WorkshopTasks.claim(game,id,income());
+  const reward=WorkshopTasks.claim(game,id);
   if(!reward)return;
-  earn(0);
+  earn(reward);
   taskReceipt='Получено '+amount(reward)+'.';
   status.textContent=taskReceipt;
   update();
@@ -2287,10 +2227,12 @@ window.setInterval(()=>{
     save();
   }
   const gardenChanged=winter.growGarden();
+  const tripsChanged=winter.advanceTrips(Date.now());
+  renderExpress();
   const eventChanged=giftRain.tick(delta,!blocked&&game.owned.some(Boolean))||pauseChanged;
-  if (packed||gardenChanged||eventChanged||shownRhythmSeconds!==rhythmSeconds(Date.now())) {
+  if (packed||gardenChanged||tripsChanged||eventChanged||shownRhythmSeconds!==rhythmSeconds(Date.now())) {
     update();
-    if(gardenChanged||eventChanged||Date.now()-game.savedAt>=2500)save();
+    if(gardenChanged||tripsChanged||eventChanged||Date.now()-game.savedAt>=2500)save();
   } else {
     if(productionView==='orders'&&game.order)updateProductionView();
     if(actionsDialog.open)renderWorkshopActions();

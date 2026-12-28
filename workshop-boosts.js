@@ -53,15 +53,6 @@ const WorkshopBoosts = (() => {
     return count>=8?1.45:count>=5?1.30:count>=2?1.15:1;
   }
 
-  function savingTime(balance,earned,rate,quote,unlock){
-    const deficit=(goal,total)=>{
-      if(goal<=total)return 0;
-      return typeof goal==='bigint'||typeof total==='bigint'?Number(BigInt(goal)-BigInt(total)):goal-total;
-    };
-    const missing=Math.max(deficit(quote,balance),deficit(unlock,earned));
-    return missing===0?0:rate>0?missing/rate:Infinity;
-  }
-
   function clickProduction(gifts,rate){
     if(rate<=0)return 0;
     const fullRate=rate*.2;
@@ -70,5 +61,5 @@ const WorkshopBoosts = (() => {
     // Leave every bonus useful while keeping the factory contribution below 40% of a second.
     return fullRate+fullRate*(excess/(fullRate+excess));
   }
-  return {catalog,restore,ready,effects,links,recipeLink,recipeCosts,stationProduction,savingTime,clickProduction};
+  return {catalog,restore,ready,effects,links,recipeLink,recipeCosts,stationProduction,clickProduction};
 })();
