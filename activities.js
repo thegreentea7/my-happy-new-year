@@ -265,13 +265,6 @@ const WinterActivities = (() => {
     state.letters.push(id);
     return id;
   }
-  const episodes=[
-    {member:0,goal:15,clicks:25,cargo:0},
-    {member:1,goal:20,clicks:35,cargo:0},
-    {member:2,goal:25,clicks:45,cargo:1},
-    {member:3,goal:30,clicks:55,cargo:1},
-    {member:4,goal:35,clicks:65,cargo:2}
-  ];
   // IDs 0–4 belonged to the placeholder letters and must not be reused.
   const replies={
     5:{title:"Здоровья, счастья и тепла",from:"from sharli / from mira",channel:"miyeonsgf",
@@ -301,37 +294,10 @@ const WinterActivities = (() => {
     state.experience[member]+=granted;
     return granted;
   }
-  const projectState=item=>({index:int(item?.index,4),step:int(item?.step,2),progress:int(item?.progress)});
-  function savedWeeklyOrder(entry){
-    const choice=int(entry.choice,1);
-    const tier=int(entry.tier,4);
-    return {week:entry.week,choice,tier,bonus:int(entry.bonus,160)||priorWeeklyBonuses[tier][choice]};
-  }
-  function restoreWeeklyHistory(valid,completed){
-    const records=new Map();
-    for(const entry of Array.isArray(valid.weeklyHistory)?valid.weeklyHistory:[]){
-      if(!completed.includes(entry?.week))continue;
-      if(Number.isInteger(entry.legacy)){
-        records.set(entry.week,{week:entry.week,legacy:int(entry.legacy,4),bonus:entry.bonus===50?50:0,xp:entry.xp===undefined?22:int(entry.xp,22)});
-      } else {
-        records.set(entry.week,{...savedWeeklyOrder(entry),xp:entry.xp===undefined?undefined:int(entry.xp,experienceLimit)});
-      }
-    }
-    const recent=valid.weekly;
-    if(completed.includes(recent?.week)&&!records.has(recent.week)){
-      records.set(recent.week,savedWeeklyOrder(recent));
-    }
-    const legacy=valid.contract;
-    if(legacy?.done&&completed.includes(legacy.week)&&!records.has(legacy.week)){
-      records.set(legacy.week,{week:legacy.week,legacy:int(legacy.index,4),bonus:0});
-    }
-    return [...records.values()];
-  }
   function restore(source={}){
     const valid=source&&typeof source==='object'?source:{};
     const active=valid.trip;
     const postcards=unique(valid.postcards,routes.length);
-    const contractWeeks=unique(valid.contractWeeks,10000);
     const letters=Array.isArray(valid.letters)?
       [...new Set(valid.letters.filter(id=>Number.isSafeInteger(id)&&Object.hasOwn(replies,id)))]:[];
     const oldResident=valid.resident;
@@ -377,29 +343,10 @@ const WinterActivities = (() => {
       arrivedTrips:savedRoutes(valid.arrivedTrips),
       experience:array(valid.experience,5,experienceLimit), orders:unique(valid.orders,5),
       games:WinterGames.restore(valid.games),
-      contract:valid.contract?.started===true&&valid.contract.done!==true&&Number.isSafeInteger(valid.contract.week)&&
-        valid.contract.week>=0&&!contractWeeks.includes(valid.contract.week)
-        ? {...projectState(valid.contract),week:valid.contract.week,started:true}:null,
-      contractWeeks, weeklyHistory:restoreWeeklyHistory(valid,contractWeeks),
-      weekly:Number.isSafeInteger(valid.weekly?.week)&&valid.weekly.week>=0
-        ? {...savedWeeklyOrder(valid.weekly),
-          clickStart:int(valid.weekly.clickStart,Number.MAX_SAFE_INTEGER),produced:int(valid.weekly.produced,9999)}:null,
-      weeklyClickPercent:int(valid.weeklyClickPercent),
+      permanentClickPercent:int(valid.permanentClickPercent??valid.weeklyClickPercent),
       permanentProductionBonus:valid.permanentProductionBonus===10||valid.festival===true?10:0
     };
   }
-  const chapterStart=Date.UTC(2026,10,22,19);
-  const week=()=>Math.max(0,Math.floor((Date.now()-chapterStart)/604800000));
-  const weeklyNames=['Ярмарка цветочных коробок','Лунные ленты для маяка','Посылки в ритме','Тепло для зимней почты','Открытки для Неверлендов'];
-  const weeklyTiers=[
-    {parts:[40,75],sets:[3,6],copies:5,clicks:80,xp:[12,16],bonus:[10,15]},
-    {parts:[175,300],sets:[10,18],copies:8,clicks:140,xp:[16,20],bonus:[14,20]},
-    {parts:[600,1000],sets:[30,50],copies:18,clicks:250,xp:[20,25],bonus:[18,26]},
-    {parts:[1500,3000],sets:[100,180],copies:30,clicks:450,xp:[25,32],bonus:[24,34]},
-    {parts:[5000,7500],sets:[450,1000],copies:60,clicks:800,xp:[32,40],bonus:[32,44]}
-  ];
-  const priorWeeklyBonuses=[[50,65],[60,80],[75,100],[95,125],[125,160]];
-  const weekEndFormat=new Intl.DateTimeFormat('ru-RU',{day:'numeric',month:'long',hour:'2-digit',minute:'2-digit',timeZone:'Asia/Yekaterinburg'});
   const quantity=(values,need)=>need.every((item,i)=>values[i]>=item);
   const subtract=(values,need,count=1)=>need.forEach((item,i)=>{values[i]-=item*count;});
   const statusText=(done,total)=>done+' / '+total;
@@ -480,7 +427,7 @@ const WinterActivities = (() => {
     let detailMode='', detailKey='', detailTrigger=null;
     let view=hasExpress()?'map':'contract', paintKey='', factoryRoute=null;
     let rewardPreview=null;
-    let refreshNeeded=true, displayedContractWeek=-1, displayedResidentWait=false;
+    let refreshNeeded=true, displayedResidentWait=false;
     let batchRoute=null, batchPriority=null;
     let choosingResident=false, gardenSeedScroll=0, plushAlbumScroll=null;
     const moonScrollPositions=new Map();
@@ -503,9 +450,7 @@ const WinterActivities = (() => {
       refreshNeeded=true;
     }
     function rewardParts(part,amount){
-      const result=stockReward(state,part,amount);
-      if(result.granted)credit('parts',result.granted,part);
-      return result;
+      return stockReward(state,part,amount);
     }
     function workshopPuzzle(line,part){
       return {
@@ -541,7 +486,6 @@ const WinterActivities = (() => {
         reward:amount=>{
           const ribbons=Math.min(9999-state.parts[1],amount);
           state.parts[1]+=ribbons;
-          if(ribbons)credit('parts',ribbons,1);
           return ribbons;
         },
 
@@ -559,7 +503,6 @@ const WinterActivities = (() => {
         reward:amount=>{
           const tags=Math.min(9999-state.parts[2],amount);
           state.parts[2]+=tags;
-          if(tags)credit('parts',tags,2);
           return tags;
         },
 
@@ -651,19 +594,6 @@ const WinterActivities = (() => {
       grantExperience(state,member,12);
       schedule();
     }
-    function credit(kind,value,id){
-      const project=state.contract;
-      if(project){
-        const episode=episodes[project.index];
-        if(kind==='parts'&&project.step===0&&id===episode.member)project.progress=Math.min(episode.goal*2,project.progress+value);
-        if(kind==='clicks'&&project.step===1)project.progress=Math.min(episode.clicks+25,project.progress+value);
-      }
-      const active=state.weekly;
-      if(kind==='parts'&&active?.week===week()&&!state.contractWeeks.includes(active.week)){
-        const spec=weeklySpec(active.week,active.tier,active.choice);
-        if(id===spec.member)active.produced=Math.min(spec.parts,active.produced+value);
-      }
-    }
     function partProduction(id,routeBonusOverride){
       const part=parts[id];
       const [base,advanced]=part.lines.map(line=>game.owned[line]);
@@ -697,7 +627,6 @@ const WinterActivities = (() => {
           const added=Math.min(9999-state.parts[i],units);
           state.parts[i]+=added;
           if(added+pending)received.push(parts[i].name.toLowerCase()+' +'+fmt(added+pending));
-          if(units)credit('parts',units,i);
         }
       }
       return received;
@@ -1004,7 +933,7 @@ const WinterActivities = (() => {
       const stock='<section class="parts-section"><h3>Детали на складе</h3><ul class="parts-sources">'+parts.map(factoryPart).join('')+'</ul></section>';
       const welcome='<div class="factory-welcome">'+
         still('assembly','Все пять участниц i-dle собирают новогодние подарки за общим столом')+
-        '<div><p>Получай детали на станках и в мини-играх. Собирай из них подарочные наборы для рейсов, заказов жителей и заказа недели.</p>'+
+        '<div><p>Получай детали на станках и в мини-играх. Собирай из них подарочные наборы для рейсов и заказов жителей.</p>'+
         '<p>Можно собрать один набор или сразу десять. Кнопка «Всё» соберёт столько, на сколько хватит деталей.</p></div></div>';
       return welcome+stock+rewards+routeHeader+routeRecipes+
         '<h3 class="winter-subtitle">'+(routeSets.length?'Остальные подарочные наборы':'Подарочные наборы')+
@@ -1042,49 +971,6 @@ const WinterActivities = (() => {
       renderDetail();
       document.getElementById('winter-detail-close').focus();
     }
-    function projectMarkup(project,id){
-      const episode=episodes[project.index];
-      const target=project.step===0?episode.goal*2:episode.clicks+25;
-      if(project.step===2){
-        const recipe=recipes[episode.cargo];
-        return '<p>3. Отправь набор «'+recipe.name+'».</p>'+
-          button('Отправить и забрать награду','contract',id,state.crates[episode.cargo]<1);
-      }
-      const label=project.step===0?'1. Сделай детали категории «'+parts[episode.member].name+'».':'2. Упакуй подарки вручную.';
-      return '<p>'+label+'</p>'+progress(project.progress,target,label)+pill(statusText(project.progress,target))+
-        button('Завершить этап','contract',id,project.progress<target);
-    }
-    function weeklyTier(){
-      return game.owned[17]?4:game.owned[10]?3:game.owned[5]?2:game.owned[2]?1:0;
-    }
-    function weeklySpec(current,tier,choice,savedBonus){
-      const limits=weeklyTiers[tier];
-      const member=tier===0?(current+choice)%2:(current+choice*2)%(tier===1?3:5);
-      const line=parts[member].lines[tier>=3?1:0];
-      const recipe=tier<2?0:tier>=4&&choice===1?3:episodes[member].cargo;
-      return {member,line,recipe,parts:limits.parts[choice],sets:limits.sets[choice],copies:limits.copies,
-        clicks:limits.clicks,xp:limits.xp[choice],bonus:savedBonus??limits.bonus[choice]};
-    }
-    function weeklyGoals(spec,choice,active){
-      const produced=active?.produced??0;
-      const clicks=active?Math.max(0,game.clicks-active.clickStart):0;
-      const lineName=api.line(spec.line);
-      const component=parts[spec.member], recipe=recipes[spec.recipe];
-      return [
-        choice===0?{title:'Линия «'+api.lineName(spec.line)+'»',
-          icon:lineName?'lines/line-'+spec.line:'events/lever',need:spec.copies,value:game.owned[spec.line],unit:'станков',
-          action:button('К линии','route-line',spec.line)}:
-          {title:'Упаковать подарки вручную',icon:wrappedGiftIcon,need:spec.clicks,value:clicks,unit:'кликов',
-            note:active?'Считаются клики после принятия заказа':''},
-        {title:'Произвести детали · '+component.name.toLowerCase(),icon:'factory/'+component.image,need:spec.parts,
-          value:Math.min(produced,state.parts[spec.member]),unit:'шт.',
-          note:active?'С начала заказа произведено '+fmt(produced)+' · на складе '+fmt(state.parts[spec.member]):
-            'После принятия заказа. Детали понадобятся при сдаче.',
-          action:partLink(spec.member)},
-        {title:'Подготовить наборы «'+recipe.name+'»',icon:'factory/'+recipe.image,need:spec.sets,value:state.crates[spec.recipe],unit:'шт.',
-          action:button('В ателье','open-factory-recipe',spec.recipe)}
-      ];
-    }
     function pinnedWarningText(cargo){
       const lost=pinnedCargoLoss(game,cargo);
       return lost.length?'Для «'+routes[state.pinnedRoute].name+'» понадобится ещё: '+
@@ -1094,66 +980,11 @@ const WinterActivities = (() => {
       const text=pinnedWarningText(cargo);
       return text?'<p class="pinned-cargo-warning">'+text+'</p>':'';
     }
-    function weeklyCard(current,tier,choice,active,{done=false,record}={}){
-      const spec=weeklySpec(current,tier,choice,record?.bonus??active?.bonus);
-      const xp=done?record?.xp??spec.xp:availableExperience(state,spec.member,spec.xp);
-      const objectives=weeklyGoals(spec,choice,active);
-      const completed=objectives.filter(goal=>goal.value>=goal.need).length;
-      const ready=completed===objectives.length;
-      const goals=done?'':objectives.map(goal=>{
-        const complete=Boolean(active&&goal.value>=goal.need);
-        const count=fmt(goal.need)+' '+goal.unit;
-        const action=active&&!complete?goal.action:'';
-        return '<li'+(complete?' class="goal-ready"':'')+'>'+itemIcon(goal.icon,36)+'<strong>'+goal.title+'</strong>'+
-          '<span class="item-row-value">'+(complete?'<span class="order-check" role="img" aria-label="Выполнено">✓</span> ':'')+
-          (active?fmt(Math.min(goal.value,goal.need))+' / ':'')+count+'</span>'+
-          (active?progress(Math.min(goal.value,goal.need),goal.need,goal.title):'')+
-          (goal.note||action?'<div class="order-goal-details">'+(goal.note?'<small>'+goal.note+'</small>':'')+
-            (action??'')+'</div>':'')+'</li>';
-      }).join('');
-      const prizes='<section class="weekly-rewards" aria-label="Награда"><strong>Награда</strong><ul class="weekly-prizes">'+
-        '<li>'+itemIcon(wrappedGiftIcon,34)+'<b>+'+spec.bonus+'%</b><span>К базовому клику навсегда</span></li>'+
-        '<li>'+factoryIcon(parts[spec.member],34)+'<b>'+(xp?'+'+xp:'Максимум')+'</b><span>Опыт · '+members[spec.member]+'</span></li>'+
-        '</ul></section>';
-      const status=done?'<span class="order-status is-complete">✓ Заказ сдан</span>':
-        active?'<span class="order-status'+(ready?' is-complete':'')+'">'+
-          (ready?'Можно сдать':'Выполнено '+completed+' из '+objectives.length)+'</span>':'';
-      return '<article class="winter-card weekly-order'+(done?' weekly-completed':'')+'">'+
-        '<img class="weekly-story-art" src="art/orders/weekly-cases/'+spec.member+'.webp" width="623" height="414" alt="" loading="lazy">'+
-        '<header class="order-card-head weekly-order-head"><div><h4>'+weeklyNames[spec.member]+'</h4><p>'+members[spec.member]+'</p></div>'+status+'</header>'+
-        (goals?'<ol class="illustrated-list weekly-goals">'+goals+'</ol>':'')+prizes+
-        (done?'':active?'<p class="weekly-deduction">При сдаче спишутся детали и наборы.</p>'+pinnedWarning([['parts',spec.member,spec.parts],['crates',spec.recipe,spec.sets]])+button('Сдать заказ и забрать награду','weekly-submit',choice,!ready):
-          button('Выбрать этот заказ','weekly-start',choice))+'</article>';
-    }
     function orderHero(id,kind,title,description,details){
       return '<header class="orders-hero orders-hero-'+kind+'">'+
         '<img src="art/orders/'+kind+'.webp" width="1000" height="400" alt="">'+
         '<div class="orders-hero-copy"><h3 id="'+id+'" tabindex="-1">'+title+'</h3><p>'+description+'</p>'+
         '<div class="orders-hero-meta">'+details+'</div></div></header>';
-    }
-    function showContract(){
-      const current=week();
-      displayedContractWeek=current;
-      const active=state.weekly?.week===current?state.weekly:null;
-      const legacy=state.contract;
-      const done=state.contractWeeks.includes(current);
-      const expiry=weekEndFormat.format(chapterStart+(current+1)*604800000);
-      const tier=active?.tier??weeklyTier();
-      const legacyMarkup=legacy?card('Ранее принятый заказ · '+members[legacy.index],projectMarkup(legacy,legacy.week)+
-        '<p class="winter-small">Заказ перенесён из прежней версии'+memberExperienceText(legacy.index,availableExperience(state,legacy.index,22))+(legacy.week===current?' · +50% к базовому клику навсегда':'')+'.</p>', '', 'winter-feature') : '';
-      const record=done?state.weeklyHistory.find(entry=>entry.week===current):null;
-      const orders=active?weeklyCard(current,tier,active.choice,active,{done,record}):done?
-        record&&record.legacy===undefined?weeklyCard(current,record.tier,record.choice,null,{done,record}):
-          '<p class="order-status is-complete">✓ Заказ этой недели сдан</p>':
-        legacy?.week===current?'':'<div class="weekly-options">'+[0,1].map(choice=>weeklyCard(current,tier,choice,null)).join('')+'</div>';
-      const description=done?'За выполненный заказ можно сделать взнос под общую ёлку.':
-        active||legacy?.week===current?'Выполни задания до конца недели, чтобы навсегда усилить ручной клик.':
-          'Выбери один из двух заказов и выполни три задания. Награда навсегда усилит ручной клик.';
-      return orderHero('weekly-board-title','weekly','Заказ недели',description,
-        '<span class="orders-hero-tag">Неделя '+fmt(current+1)+'</span>'+
-        '<span>'+(done?'Следующая неделя с ':'До ')+expiry+' по Екатеринбургу</span>')+
-        (state.weeklyClickPercent?'<p class="weekly-total">Бонус за заказы недели <strong>+'+fmt(state.weeklyClickPercent)+'% к базовому клику</strong></p>':'')+
-        orders+legacyMarkup;
     }
     function residentReward(order){
       const base=Math.max(order.min,api.rate()*order.seconds);
@@ -1246,12 +1077,9 @@ const WinterActivities = (() => {
         '</div>'+(ready?pinnedWarning(cargo):'')+'</div></article></section>';
     }
     function showOrders(){
-      const navigation='<nav class="orders-nav" aria-label="Виды заказов">'+
-        button(starterOrderAvailable()?'К учебной посылке':'К заказам жителей','jump-order',0)+button('К заказу недели','jump-order',1)+'</nav>';
-      const weekly='<section class="weekly-board" aria-labelledby="weekly-board-title">'+showContract()+'</section>';
       if(starterOrderAvailable()){
         displayedResidentWait=residentWaiting(Date.now());
-        return navigation+starterOrder()+weekly;
+        return starterOrder();
       }
       const accepted=state.resident;
       const active=accepted?.nextAt===null;
@@ -1262,7 +1090,7 @@ const WinterActivities = (() => {
       const mailTip=state.letters.length===replyIds.length?'Все поздравления собраны.':
         state.letters.length===0?'Первый заказ жителей · письмо гарантировано':
         state.residentLetterMisses>=2?'Следующее письмо гарантировано.':'Новое письмо · шанс 50%';
-      const clockMarkup=waiting?'<span class="resident-clock">До новых заказов <b id="resident-countdown"></b></span>':
+      const clockMarkup=waiting?'<span class="resident-clock">Следующий заказ через <b id="resident-countdown"></b></span>':
         '<span class="orders-hero-tag">'+(active?'Заказ принят':'Можно выбрать заказ')+'</span>';
       const offers=waiting?[]:residentOffers(game);
       const alternatives=active?offers.filter(id=>id!==accepted.id):[];
@@ -1275,13 +1103,12 @@ const WinterActivities = (() => {
       const quickMarkup=quick?residentSideCard(quick.title,quick.art,pill('Короткий заказ на время ожидания')+orderRequest(quick.text)+orderCargoList(residentCargo(quick),true)+
         pinnedWarning(residentCargo(quick))+'<footer class="resident-pay"><span>'+itemIcon(wrappedGiftIcon)+'<b>'+api.giftLabel(residentReward(quick))+'</b></span>'+
         button('Сдать короткий заказ','resident-quick',0,!residentReady(state,quick))+'</footer>','resident-quick'):'';
-      return navigation+'<section class="resident-board" aria-labelledby="resident-title">'+
-        orderHero('resident-title','resident','Заказы жителей',
-          waiting?'Жители готовят новые заказы.':active?
-            'Собери груз и сдай заказ за подарки. Следующий заказ появится через 1 ч 30 мин.':
-            'Выбери заказ и собери груз. За сдачу получишь подарки и можешь найти письмо.',
+      const description='Собери груз и сдай заказ за подарки. За выполнение заказов можно получить письмо от картонщиков.'+
+        (waiting?'':' Следующий заказ появится через 1 ч 30 мин после сдачи.');
+      return '<section class="resident-board" aria-labelledby="resident-title">'+
+        orderHero('resident-title','resident','Заказы жителей',description,
           clockMarkup+'<span>'+mailTip+'</span>')+
-        pane+quickMarkup+(unread?residentEnvelope(letter):'')+'</section>'+weekly;
+        pane+quickMarkup+(unread?residentEnvelope(letter):'')+'</section>';
     }
     function showLetters(){
       return '<div class="winter-section-head"><h3>Письма от картонщиков · '+state.letters.length+' / '+replyIds.length+'</h3>'+
@@ -1301,7 +1128,7 @@ const WinterActivities = (() => {
     }
     function live(now){
       if(!dialog.open)return;
-      if(view==='contract'&&(week()!==displayedContractWeek||residentWaiting(now)!==displayedResidentWait)){
+      if(view==='contract'&&residentWaiting(now)!==displayedResidentWait){
         schedule();
         refresh();
         return;
@@ -1446,27 +1273,6 @@ const WinterActivities = (() => {
       schedule();
       api.changed();
     }
-    function progressProject(project,id){
-      const episode=episodes[project.index];
-      if(project.step===2){
-        if(!state.crates[episode.cargo])return;
-        state.crates[episode.cargo]--;
-        state.contract=null;
-        const xp=grantExperience(state,episode.member,22);
-        state.contractWeeks.push(id);
-        const bonus=id===week()?50:0;
-        state.weeklyClickPercent+=bonus;
-        state.weeklyHistory.push({week:id,legacy:project.index,bonus,xp});
-        changed('Большая смена завершена. Награда получена!');
-      } else {
-        const target=project.step===0?episode.goal*2:episode.clicks+25;
-        if(project.progress<target)return;
-        project.step++;
-        project.progress=0;
-        changed('Этап выполнен.');
-      }
-    }
-
     function act(action,id,routeId){
       if(action==='reward-preview'&&view==='map'&&routes[id]){
         rewardPreview=rewardPreview===id?null:id;
@@ -1480,12 +1286,6 @@ const WinterActivities = (() => {
         api.highlightTarget(content,selector);
         stop?.querySelector('h3').focus({preventScroll:true});
         stop?.scrollIntoView({block:'start'});
-        return;
-      }
-      if(action==='jump-order'){
-        const section=content.querySelector(id===1?'.weekly-board':'.resident-board');
-        section?.querySelector('.orders-hero h3, .intro-order h3')?.focus({preventScroll:true});
-        section?.scrollIntoView({block:'start'});
         return;
       }
       if(action==='open-rail-route'){
@@ -1661,27 +1461,6 @@ const WinterActivities = (() => {
           content.querySelector('.resident-board')?.scrollIntoView({block:'start'});
           envelope.querySelector('button')?.focus({preventScroll:true});
         }
-      } else if(action==='weekly-start'){
-        const current=week();
-        if((id!==0&&id!==1)||state.weekly?.week===current||state.contractWeeks.includes(current)||
-          state.contract?.week===current)return;
-        const tier=weeklyTier();
-        state.weekly={week:current,choice:id,tier,bonus:weeklyTiers[tier].bonus[id],clickStart:game.clicks,produced:0};
-        changed('Заказ принят. Все три задания можно выполнять одновременно.');
-      } else if(action==='weekly-submit'){
-        const active=state.weekly;
-        if(!active||active.week!==week()||active.choice!==id||state.contractWeeks.includes(active.week))return;
-        const spec=weeklySpec(active.week,active.tier,id,active.bonus);
-        if(!weeklyGoals(spec,id,active).every(goal=>goal.value>=goal.need))return;
-        state.parts[spec.member]-=spec.parts;
-        state.crates[spec.recipe]-=spec.sets;
-        state.contractWeeks.push(active.week);
-        const xp=grantExperience(state,spec.member,spec.xp);
-        state.weeklyHistory.push({week:active.week,tier:active.tier,choice:id,bonus:spec.bonus,xp});
-        state.weeklyClickPercent+=spec.bonus;
-        changed('Заказ сдан. Базовый клик +'+spec.bonus+'%'+memberExperienceText(spec.member,xp)+'.');
-      } else if(action==='contract'){
-        if(state.contract?.week===id)progressProject(state.contract,id);
       }
     }
     function showViewLabels(){
@@ -1749,6 +1528,8 @@ const WinterActivities = (() => {
     }));
     dialog.addEventListener('close',()=>{
       if(introDialog.open)introDialog.close();
+      const bowOffer=document.getElementById('moon-bow-offer');
+      if(bowOffer.open)bowOffer.close('keep');
       api.clearHighlight(content);
       cancelAnimationFrame(animation);
       clearTimeout(toastTimer);
@@ -1775,7 +1556,7 @@ const WinterActivities = (() => {
       selectView(target,routeId);
       const anchor=target==='factory'?'#craft-set-'+id:target==='map'?
         id==='trip'?'#rail-operations':'#rail-stop-'+id:
-        target==='contract'&&id==='resident'?'.resident-board':target==='contract'&&id==='weekly'?'.weekly-board':'';
+        target==='contract'&&id==='resident'?'.resident-board':'';
       const item=anchor?content.querySelector(anchor):null;
       if(item){
         if(target==='map'||target==='factory')api.highlightTarget(content,anchor);
@@ -1993,14 +1774,14 @@ const WinterActivities = (() => {
       schedule();
       refresh();
     }
-    return {update,produce,credit,orderCompleted,lineParts,rewardParts,workshopActions,pinnedRoutePlan,nextWorkshopGoal,unpinRoute,
+    return {update,produce,orderCompleted,lineParts,rewardParts,workshopActions,pinnedRoutePlan,nextWorkshopGoal,unpinRoute,
       advanceTrips,expressStatus,handProgress:()=>handProgress(game),
       bonuses:()=>{
         const garden=gardenBonus();
         return [
           'Ёлки · +'+garden.click+'% к базовому клику и +'+garden.production+'% к выпуску подарков',
           'Бант · базовый клик ×'+bowBoost('click')+' · подарки/с ×'+bowBoost('production')+' · детали ×'+bowBoost('parts')+' · новые заказы ×'+bowBoost('orders')+' · офлайн ×'+bowBoost('offline'),
-          'Заказы недели · +'+fmt(state.weeklyClickPercent)+'% к базовому клику',
+          ...(state.permanentClickPercent?['Бонус мастерской · +'+fmt(state.permanentClickPercent)+'% к базовому клику']:[]),
           ...(state.postcards.includes(7)?['Фонарная мастерская · +20% к выпуску коробок и лент']:[]),
           ...(state.postcards.includes(8)?['Ярмарка на станции · +20% к выпуску игрушек и открыток']:[]),
           'Репетиция · ×'+MidnightRehearsal.clickBoost(state.games.rhythm,Date.now())+' к базовому клику',
@@ -2017,7 +1798,7 @@ const WinterActivities = (() => {
         bow:bowBoost('production')
       }),
       clickFactors:(now=Date.now())=>({
-        weekly:1+state.weeklyClickPercent/100,
+        permanent:1+state.permanentClickPercent/100,
         garden:1+gardenBonus().click/100,
         bow:bowBoost('click'),
         rhythm:MidnightRehearsal.clickBoost(state.games.rhythm,now)
@@ -2025,7 +1806,7 @@ const WinterActivities = (() => {
       openOrders:()=>openView('contract','resident'),
       pinnedWarningText,
       treeRecipe:()=>recipeCosts(3,game).flatMap((count,id)=>count?[parts[id].name.toLowerCase()+' ×'+count]:[]).join(' · '),
-      openTreeRecipe:()=>openView('factory',3),openWeekly:()=>openView('contract','weekly'),
+      openTreeRecipe:()=>openView('factory',3),
       openRail:()=>openView('map'),openFactory:()=>openView('factory'),
       routeName:id=>routes[id].name,
       openPostcard:id=>{if(state.postcards.includes(id))openDetail('postcard',id);}

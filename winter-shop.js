@@ -209,6 +209,7 @@ const WinterShop = (() => {
     const unlockLink=document.getElementById('shop-unlock-link');
     const exchangedHere=new Set();
     let view='roulette', activeView='', pendingUnlock, skinView='packs', packId='classic', albumFilter='', shown='', spinning=false, reelMotion;
+    const selectable=id=>id==='album'||Boolean(state.access[id]);
 
     function reelCards(ids){
       return ids.map(id=>'<div class="roulette-slot"><img src="'+skins[id].art+'" alt="" width="512" height="512"></div>').join('');
@@ -336,9 +337,7 @@ const WinterShop = (() => {
       const available=Boolean(state.access[view]);
       const panelKey=view+':'+available;
       for(const button of tabButtons){
-        const label=button.querySelector('small');
-        const hide=Boolean(state.access[button.dataset.shopView]);
-        if(label.hidden!==hide)label.hidden=hide;
+        button.disabled=!selectable(button.dataset.shopView);
       }
       if(activeView!==panelKey){
         activeView=panelKey;
@@ -411,6 +410,7 @@ const WinterShop = (() => {
     }
 
     function selectView(next){
+      if(!selectable(next))next=Object.keys(sections).find(id=>state.access[id])??'album';
       if(next!==view)reelMotion?.cancel();
       view=next;
       activeView='';
@@ -440,7 +440,7 @@ const WinterShop = (() => {
     });
     tabs.addEventListener('click',event=>{
       const button=event.target.closest('[data-shop-view]');
-      if(!button||button.dataset.shopView===view)return;
+      if(!button||button.disabled||button.dataset.shopView===view)return;
       selectView(button.dataset.shopView);
     });
     content.addEventListener('change',event=>{

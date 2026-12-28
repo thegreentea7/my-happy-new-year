@@ -27,7 +27,7 @@ const CommunityTree = (() => {
     let fund='wallet', selectedReward='', rewardKey='';
     let nicknameDraft=api.nickname?.()??null;
     const fundTabs=[...form.querySelectorAll('[data-fund]')];
-    const links={paper:api.openPaper,moon:api.openMoon,rail:api.openRail,weekly:api.openWeekly,recipe:api.openRecipe};
+    const links={paper:api.openPaper,moon:api.openMoon,rail:api.openRail,recipe:api.openRecipe};
     const album=el('album-card');
     const pile=el('boxes');
     const nodes=new Map();
@@ -148,7 +148,7 @@ const CommunityTree = (() => {
     }
     function sourceName(value){
       if(value?.startsWith('route-'))return 'Первый рейс «'+api.routeName(Number(value.slice(6)))+'»';
-      if(value?.startsWith('week-'))return 'Заказ недели '+(Number(value.slice(5))+1);
+      if(value?.startsWith('week-'))return 'Взнос мастерской';
       return '';
     }
     function rating(){

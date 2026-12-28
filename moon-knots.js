@@ -37,11 +37,11 @@ const MoonKnots = (() => {
     {factor:1.75, stats:['production'], label:'Подарки от автопроизводства'},
     {factor:2, stats:['parts'], label:'Выпуск деталей для ателье'},
     {factor:2.25, stats:['click'], label:'Бонус к базовому клику'},
-    {factor:2.5, stats:['orders'], label:'Подарки за новые заказы жителей и производства'},
+    {factor:2.5, stats:['orders'], label:'Подарки за новые заказы жителей'},
     {factor:2.75, stats:['production'], label:'Подарки от автопроизводства'},
     {factor:3, stats:['parts'], label:'Выпуск деталей для ателье'},
     {factor:3.25, stats:['offline'], label:'Подарки за время вне игры'},
-    {factor:3.5, stats:['orders'], label:'Подарки за новые заказы жителей и производства'},
+    {factor:3.5, stats:['orders'], label:'Подарки за новые заказы жителей'},
     {factor:4, stats:['production'], label:'Подарки от автопроизводства'},
     {factor:5, stats:['click'], label:'Бонус к базовому клику'},
     {factor:6, stats:['click','production'], label:'Базовый клик и автовыпуск'}
@@ -58,6 +58,7 @@ const MoonKnots = (() => {
   const dailyReward=18;
   const {day,dateLabel,resetLabel}=WorkshopCalendar;
   const number = new Intl.NumberFormat('ru-RU');
+  const bowEffect=id=>bowBonuses[id].label+' ×'+number.format(bowBonuses[id].factor);
   const plural = new Intl.PluralRules('ru-RU');
   const ribbonsText=n=>number.format(n)+' '+({one:'лента',few:'ленты',many:'лент'}[plural.select(n)]||'ленты');
   const movesText=n=>number.format(n)+' '+({one:'поворот',few:'поворота',many:'поворотов'}[plural.select(n)]||'поворота');
@@ -220,6 +221,34 @@ const MoonKnots = (() => {
     const tabs=['Уровни','Банты','Правила'];
     const targets=[];
     let side=0, finished=null, shownDay=-1,highlight=-1, menuOpen=false;
+    const bowOffer=document.getElementById('moon-bow-offer');
+    let offeredBow=null;
+    function equipBow(id){
+      if(id===state.equippedBow||(id!==null&&!bowUnlocked(state.best,id)))return;
+      state.equippedBow=id;
+      api.toast?.(id===null?'Бант снят':'Активирован бант «'+levels[id].name+'»');
+      api.changed();
+    }
+    function showBowOffer(id, fresh=false){
+      if(bowOffer.open||id===state.equippedBow||!bowUnlocked(state.best,id))return;
+      const current=state.equippedBow;
+      offeredBow=id;
+      bowOffer.querySelector('img').src=bowArt(id);
+      bowOffer.querySelector('#moon-bow-title').textContent=(fresh?'Открыт бант «':'Бант «')+levels[id].name+'»';
+      bowOffer.querySelector('#moon-bow-effect').textContent=bowEffect(id);
+      bowOffer.querySelector('#moon-bow-current').textContent=current===null
+        ?'Активируй бант, чтобы получить его бонус. Одновременно действует один бант.'
+        :'Сейчас активен бант «'+levels[current].name+'» ('+bowEffect(current)+'). Хочешь заменить его?';
+      bowOffer.querySelector('[value="keep"]').textContent=current===null?'Позже':'Оставить текущий';
+      bowOffer.querySelector('[value="equip"]').textContent=current===null?'Активировать':'Заменить бант';
+      bowOffer.returnValue='';
+      bowOffer.showModal();
+    }
+    bowOffer.addEventListener('close',()=>{
+      const id=offeredBow;
+      offeredBow=null;
+      if(id!==null&&bowOffer.returnValue==='equip')equipBow(id);
+    });
     const boardFor=(id,today)=>puzzle(id,today,state.legacyDaily===today);
     function todayRun(id,today){
       return decodeTurns(id===dailyId?(state.dailyDraft?.day===today?state.dailyDraft.turns:''):state.drafts[id]);
@@ -259,7 +288,7 @@ const MoonKnots = (() => {
       const equipped=state.equippedBow;
       const active=equipped!==null
         ? '<div class="moon-equipped">'+bowImage(equipped)+'<div><small>Активный бант</small><strong>'+levels[equipped].name+
-          '</strong><span>'+bowBonuses[equipped].label+' ×'+number.format(bowBonuses[equipped].factor)+'</span></div>'+
+          '</strong><span>'+bowEffect(equipped)+'</span></div>'+
           button('Снять','unequip',0,' class="moon-quiet"')+'</div>'
         : '<p class="moon-equip-status">'+(collected?'Выбери бант, чтобы активировать его бонус.':'Первый бант откроется за узор 1.')+'</p>';
       return '<section class="moon-cabinet"><div class="moon-cabinet-head"><h3 tabindex="-1">Коллекция бантов</h3><span>'+
@@ -283,7 +312,7 @@ const MoonKnots = (() => {
         [icon('0-curve')+'<b>↻</b>','Поверни ленту','Нажми на клетку, чтобы повернуть её на четверть оборота.'],
         [icon('spool')+'<b>→</b>'+icon('gift'),'Соедини концы','Проложи каждую ленту от катушки к подарку с тем же символом.'],
         [icon('pin'),'Обойди закреплённые клетки','Булавка удерживает клетку. На пересечении ленты идут одна над другой.'],
-        ['<span class="paper-rule-stars">★</span>','Собери бант','Уложись в число ходов со звёздочкой. За определённые уровни открываются банты с бонусами.'],
+        ['<span class="paper-rule-stars">★</span>','Открой бант','За прохождение определённых уровней открываются банты. Активируй выбранный бант, чтобы получить его бонус. Одновременно действует один бант.'],
         ['<span class="paper-rule-stars">☾</span>','Выдели ленту','Нажми на маленький значок на одном из концов. Повторное нажатие покажет все ленты.']
       ].map(([art,heading,description])=>'<li><div class="paper-rule-picture" aria-hidden="true">'+art+
         '</div><div><strong>'+heading+'</strong><p>'+description+'</p></div></li>').join('')+'</ol>';
@@ -306,7 +335,7 @@ const MoonKnots = (() => {
         (result?'<div class="moon-win" role="status">'+(wonBow>=0?bowImage(wonBow):'<span class="moon-daily-sigil" aria-hidden="true">✦</span>')+
           '<div><strong>'+(turns.length<=board.target?'★ Узор собран':'Узор собран')+'</strong><p>'+movesText(turns.length)+' · '+
           (result.first?(wonBow>=0?'Новый бант · '+levels[wonBow].name:chosen===dailyId?'Узор дня решён':'Узор пройден'):'Рекорд · '+movesText(best))+'</p></div>'+
-          '<div class="moon-win-actions">'+(wonBow>=0?button('К бантам','collection',wonBow,' class="moon-quiet"'):'')+
+          '<div class="moon-win-actions">'+(wonBow>=0?button(wonBow===state.equippedBow?'К бантам':'Бонус банта',wonBow===state.equippedBow?'collection':'offer',wonBow,' class="moon-quiet"'):'')+
           (chosen<dailyId-1?button('Дальше','level',chosen+1,' class="moon-primary"'):
             wonBow<0?button('Коллекция','collection',0,' class="moon-primary"'):'')+'</div></div>':
           '<div class="moon-board'+(chosen===0&&!turns.length&&!best?' is-tutorial':'')+
@@ -374,19 +403,21 @@ const MoonKnots = (() => {
       finished={id:chosen,day:today,turns,first};
       persist([],today);
       api.changed(credited?'Узор собран · на склад добавлено '+ribbonsText(credited):'Узор собран');
+      if(first&&chosen!==dailyId){
+        const newBow=bowMilestones.indexOf(chosen+1);
+        if(newBow>=0)showBowOffer(newBow,true);
+      }
     }
     function act(action,id,now){
       const today=day(now);
       if(action==='lines'){api.openLine();return;}
-      if(action==='equip'||action==='unequip'){
-        if(action==='equip'&&!bowUnlocked(state.best,id))return;
-        const next=action==='equip'?id:null;
-        if(next===state.equippedBow)return;
-        state.equippedBow=next;
-        api.toast?.(next===null?'Бант снят':'Активирован бант «'+levels[next].name+'»');
-        api.changed();
+      if(action==='equip'){
+        if(state.equippedBow===null)equipBow(id);
+        else showBowOffer(id);
         return;
       }
+      if(action==='unequip'){equipBow(null);return;}
+      if(action==='offer'){showBowOffer(id,true);return;}
       if(!unlocked())return;
       if(action==='menu'){menuOpen=!menuOpen;api.refresh();return;}
       if(action==='tab'&&tabs[id]){

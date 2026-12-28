@@ -9,13 +9,13 @@
 <title>MY, Happy New Year</title>
 <link rel="icon" href="gift.svg" type="image/svg+xml">
 <link rel="preload" href="fonts/open-sans-display.woff" as="font" type="font/woff" crossorigin>
-<link rel="stylesheet" href="style.css?v=13">
-<link rel="stylesheet" href="moon-knots.css">
+<link rel="stylesheet" href="style.css?v=14">
+<link rel="stylesheet" href="moon-knots.css?v=2">
 <link rel="stylesheet" href="midnight-rehearsal.css">
 <link rel="stylesheet" href="workshop-puzzles.css">
 <link rel="stylesheet" href="community-tree.css?v=2">
 <link rel="stylesheet" href="packing-events.css">
-<link rel="stylesheet" href="site-themes.css?v=9">
+<link rel="stylesheet" href="site-themes.css?v=10">
 <link rel="stylesheet" href="toy-shelf.css">
 <script defer src="workshop-numbers.js?v=2"></script>
 <script defer src="album.js"></script>
@@ -23,25 +23,25 @@
 <script defer src="workshop-tasks.js?v=3"></script>
 <script defer src="workshop-boosts.js?v=2"></script>
 <script defer src="moon-campaign.js"></script>
-<script defer src="moon-knots.js"></script>
+<script defer src="moon-knots.js?v=2"></script>
 <script defer src="queencard-notes.js"></script>
 <script defer src="mono-notes.js"></script>
 <script defer src="midnight-rehearsal.js?v=2"></script>
 <script defer src="workshop-puzzles.js"></script>
-<script defer src="winter-games.js?v=6"></script>
-<script defer src="activities.js?v=5"></script>
+<script defer src="winter-games.js?v=7"></script>
+<script defer src="activities.js?v=6"></script>
 <script defer src="packing-events.js"></script>
 <script defer src="gift-rain.js"></script>
 <script defer src="toy-shelf.js?v=2"></script>
 <script defer src="track-skins.js"></script>
-<script defer src="winter-shop.js?v=8"></script>
+<script defer src="winter-shop.js?v=9"></script>
 <script defer src="workshop-config.js"></script>
 <script defer src="workshop-host.js"></script>
 <script defer src="account-save.js?v=2"></script>
 <script defer src="community-gift.js"></script>
-<script defer src="community-tree.js?v=2"></script>
-<script defer src="workshop-guide.js?v=10"></script>
-<script defer src="game.js?v=12"></script>
+<script defer src="community-tree.js?v=3"></script>
+<script defer src="workshop-guide.js?v=11"></script>
+<script defer src="game.js?v=13"></script>
 </head>
 <body>
 <header class="header">
@@ -264,11 +264,10 @@
               <p class="community-hint" id="community-wallet-rules"></p>
             </div>
             <div class="community-fund" id="community-rewards-fund" hidden>
-              <p class="community-hint">Заверши первый рейс по маршруту или заказ недели, чтобы получить разовый взнос для ёлки.</p>
+              <p class="community-hint">Заверши первый рейс по маршруту, чтобы получить разовый взнос для ёлки.</p>
               <div class="community-rewards" id="community-rewards" role="group" aria-label="Заработанные взносы"></div>
               <div class="community-task-links">
                 <button type="button" class="community-link" data-tree-open="rail">К рейсам</button>
-                <button type="button" class="community-link" data-tree-open="weekly">К заказу недели</button>
               </div>
             </div>
             <div class="community-fund" id="community-craft-fund" hidden>
@@ -378,6 +377,16 @@
     <form method="dialog"><button class="winter-button" type="submit" autofocus></button></form>
   </div>
 </dialog>
+<dialog id="moon-bow-offer" aria-labelledby="moon-bow-title" aria-describedby="moon-bow-effect moon-bow-current">
+  <img id="moon-bow-picture" alt="" width="144" height="144">
+  <h2 id="moon-bow-title"></h2>
+  <p id="moon-bow-effect"></p>
+  <p id="moon-bow-current"></p>
+  <form method="dialog">
+    <button class="winter-button" type="submit" value="keep" autofocus>Позже</button>
+    <button class="winter-button" type="submit" value="equip">Активировать</button>
+  </form>
+</dialog>
 <dialog id="winter-detail" aria-labelledby="winter-detail-title">
   <header class="winter-head">
     <h2 id="winter-detail-title"></h2>
@@ -395,9 +404,9 @@
     </div>
   </header>
   <nav id="winter-shop-tabs" aria-label="Разделы лавки">
-    <button class="winter-button" type="button" data-shop-view="roulette" aria-pressed="true">Скины <small>Закрыто</small></button>
-    <button class="winter-button" type="button" data-shop-view="toys" aria-pressed="false">Игрушки <small>Закрыто</small></button>
-    <button class="winter-button" type="button" data-shop-view="album" aria-pressed="false">Альбом <small>Закрыто</small></button>
+    <button class="winter-button" type="button" data-shop-view="roulette" aria-pressed="false" disabled>Скины</button>
+    <button class="winter-button" type="button" data-shop-view="toys" aria-pressed="false" disabled>Игрушки</button>
+    <button class="winter-button" type="button" data-shop-view="album" aria-pressed="true">Альбом</button>
   </nav>
   <p id="winter-shop-notice" class="live" role="status"></p>
   <section id="shop-locked" aria-labelledby="shop-locked-title" hidden>
@@ -452,6 +461,9 @@
     <button type="button" class="winter-button" data-account-view="themes" aria-controls="account-themes" aria-pressed="false">
       Темы сайта
     </button>
+    <button type="button" class="winter-button" data-account-view="settings" aria-controls="account-settings" aria-pressed="false">
+      Настройки
+    </button>
   </nav>
   <div class="settings-body">
     <div id="account-progress">
@@ -478,6 +490,26 @@
         </form>
         <p id="account-auth-status" role="status"></p>
       </section>
+      <details class="account-details">
+        <summary class="account-heading">
+          <img class="account-icon" src="art/gift-skins/moon.webp" width="28" height="28" alt="">Подарки, пока тебя нет
+        </summary>
+        <div class="settings-offline">
+          <p>Если игра была закрыта хотя бы минуту, при возвращении ты получишь подарки и детали от своих станков.</p>
+          <p class="account-offline-example">Например, если станки делают <strong>100 подарков за минуту</strong> с открытой игрой, за минуту с закрытой игрой ты получишь <strong id="offline-example-payout">35 подарков</strong>.</p>
+          <p>За один перерыв засчитываются первые <strong id="offline-limit">12 часов</strong>. Если надет бант с бонусом «Офлайн», подарков будет больше.</p>
+        </div>
+      </details>
+      <div class="account-session">
+        <button type="button" id="account-signout" hidden>Выйти из аккаунта</button>
+        <p id="account-signout-status" role="status" hidden></p>
+      </div>
+    </div>
+    <section id="account-themes" aria-label="Темы сайта" hidden>
+      <div id="account-theme-grid"></div>
+      <p id="account-theme-notice" role="status"></p>
+    </section>
+    <section id="account-settings" aria-label="Настройки аккаунта" hidden>
       <details class="account-details" id="account-backup-tools">
         <summary class="account-heading">
           <img class="account-icon" src="art/factory/boxes.webp" width="26" height="26" alt="">Резервная копия
@@ -496,20 +528,6 @@
         <input type="file" id="settings-save-file" accept=".json,application/json" hidden>
         <p id="settings-import-status" role="status" hidden></p>
       </details>
-      <details class="account-details">
-        <summary class="account-heading">
-          <img class="account-icon" src="art/gift-skins/moon.webp" width="28" height="28" alt="">Подарки, пока тебя нет
-        </summary>
-        <div class="settings-offline">
-          <p>Если игра была закрыта хотя бы минуту, при возвращении ты получишь подарки и детали от своих станков.</p>
-          <p class="account-offline-example">Например, если станки делают <strong>100 подарков за минуту</strong> с открытой игрой, за минуту с закрытой игрой ты получишь <strong id="offline-example-payout">35 подарков</strong>.</p>
-          <p>За один перерыв засчитываются первые <strong id="offline-limit">12 часов</strong>. Если надет бант с бонусом «Офлайн», подарков будет больше.</p>
-        </div>
-      </details>
-      <div class="account-session">
-        <button type="button" id="account-signout" hidden>Выйти из аккаунта</button>
-        <p id="account-signout-status" role="status" hidden></p>
-      </div>
       <section class="account-reset" aria-label="Сброс прогресса">
         <button type="button" id="reset-start" class="settings-reset" aria-expanded="false" aria-controls="reset-confirmation">Сбросить весь прогресс</button>
         <section id="reset-confirmation" hidden>
@@ -521,10 +539,6 @@
         </section>
         <p id="reset-error" role="status" hidden></p>
       </section>
-    </div>
-    <section id="account-themes" aria-label="Темы сайта" hidden>
-      <div id="account-theme-grid"></div>
-      <p id="account-theme-notice" role="status"></p>
     </section>
   </div>
 </dialog>
