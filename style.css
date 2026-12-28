@@ -796,9 +796,53 @@ body:has(dialog[open]) .shop-unlock-notice { display:none; }
 .winter-shop-card { display:flex; flex-direction:column; gap:6px; min-width:0; padding:8px; border:1px solid #c79285; border-top:3px solid #a55070; background:#fffaf0; }
 .winter-shop-card h3 { font-size:.94rem; line-height:1.2; color:#672b46; }
 .winter-shop-card p { font-size:.79rem; color:#67434b; }
-.event-upgrade-stats { display:grid; gap:3px; margin:6px 0 0; padding:5px 6px; border:1px solid var(--line); background:var(--cream); color:var(--ink); font-size:.78rem; }
-.event-upgrade-stats div { display:flex; justify-content:space-between; gap:6px; }
-.event-upgrade-stats dd { margin:0; white-space:nowrap; font-weight:800; }
+.event-upgrade-card {
+  --event-cover-ink:#422638; --event-cover-edge:#efc5aa;
+  padding:0; overflow:hidden; background:var(--theme-surface,#fff8e9);
+  border-color:var(--line); box-shadow:1px 2px var(--theme-edge,#edd3be);
+}
+.event-upgrade-card[data-event="frost"] { --event-cover-ink:#24334c; --event-cover-edge:#c2dff1; }
+.event-upgrade-card[data-event="ribbons"] { --event-cover-ink:#3b254c; --event-cover-edge:#e9caf8; }
+.event-upgrade-card[data-event="golden"] { --event-cover-ink:#483020; --event-cover-edge:#fbe2a5; }
+.event-upgrade-card[data-event="aurora"] { --event-cover-ink:#183f43; --event-cover-edge:#c6eee1; }
+.event-upgrade-cover {
+  position:relative; isolation:isolate; display:grid;
+  grid-template-columns:minmax(0,1fr) clamp(42px,18%,58px); align-items:center;
+  gap:7px; min-height:84px; padding:9px 10px; background:var(--event-cover-ink);
+  border-bottom:2px solid var(--event-cover-edge);
+}
+.event-upgrade-scene {
+  position:absolute; z-index:-2; inset:0; width:100%; height:100%; object-fit:cover; object-position:center 55%;
+}
+.event-upgrade-cover::before {
+  content:""; position:absolute; z-index:-1; inset:0; pointer-events:none;
+  background:linear-gradient(90deg,var(--event-cover-ink),color-mix(in srgb,var(--event-cover-ink) 88%,transparent) 43%,transparent);
+}
+.event-upgrade-icon {
+  display:block; width:100%; height:auto; aspect-ratio:1; object-fit:contain; padding:3px;
+  border:1px solid var(--event-cover-edge); background:color-mix(in srgb,var(--event-cover-ink) 72%,transparent);
+}
+.event-upgrade-title p { margin-bottom:3px; color:var(--event-cover-edge); font-size:.72rem; font-weight:800; }
+.event-upgrade-title h3 { margin:0; color:#fff6e6; font-size:clamp(.97rem,5cqi,1.12rem); line-height:1.15; }
+.event-upgrade-title h3:focus-visible { outline:2px solid var(--event-cover-edge); outline-offset:3px; }
+.event-upgrade-body { display:grid; gap:7px; padding:8px; }
+.event-upgrade-body .event-upgrade-description { color:var(--muted); font-size:.79rem; }
+.event-upgrade-effect {
+  display:grid; gap:5px; padding:6px; border:1px solid var(--line);
+  background:var(--theme-paper,#fff0d6); color:var(--ink);
+}
+.event-upgrade-effect p { font-size:.75rem; font-weight:800; }
+.event-upgrade-stats { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:5px; margin:0; }
+.event-upgrade-card.is-complete .event-upgrade-stats { grid-template-columns:minmax(0,1fr); }
+.event-upgrade-stats div {
+  display:grid; gap:2px; align-content:center; padding:4px 5px;
+  border:1px solid var(--line); background:var(--theme-surface,#fff8e9);
+}
+.event-upgrade-stats .event-upgrade-next { background:var(--theme-control,#f9dfab); }
+.event-upgrade-stats dt { color:var(--muted); font-size:.69rem; }
+.event-upgrade-stats dd { margin:0; font-size:.94rem; font-weight:800; font-variant-numeric:tabular-nums; }
+.event-upgrade-card .buy { margin:0; min-height:34px; }
+.event-upgrade-body .event-upgrade-complete { padding:5px 6px; color:var(--theme-ink,#375b43); font-size:.77rem; font-weight:800; }
 .winter-shop-card .buy { margin-top:auto; box-shadow:none; }
 .winter-shop-card .buy:active:not(:disabled) { transform:translateY(1px); box-shadow:none; }
 .winter-shop-card .winter-shop-owned { margin-top:auto; padding:7px 5px; text-align:center; color:#30523e; background:#e9efd9; border:1px solid #b4c39f; font-weight:800; }
