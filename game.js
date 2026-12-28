@@ -1963,7 +1963,7 @@ function showAccountSignIn(){
   promptAccountSignIn();
 }
 const guide=WorkshopGuide.attach({
-  seenKey:storageKey+'-guide-seen',
+  seenKey:storageKey+'-guide-seen'+(game.generation?'-'+game.generation:''),
   guest:!account.online&&Boolean(globalThis.WorkshopConfig?.firebase),
   duetCopyRequirements,
   signIn:showAccountSignIn,
