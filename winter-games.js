@@ -3,6 +3,14 @@
 const WinterGames = (() => {
   const gardenLine = 4;
   const gameNames=['Выращивание ёлок','Биржа мандаринов','Лунные узлы','Репетиция полуночи','Бюро Юци','Раскрой Миён'];
+  const gameRequirements=[
+    [gardenLine,1],[WorkshopPuzzles.paperLine,2],[MoonKnots.line,1],
+    [MidnightRehearsal.line,1],[WorkshopPuzzles.plushLine,1],[WorkshopPuzzles.paperLine,1]
+  ];
+  const isUnlocked=(owned,id)=>{
+    const requirement=gameRequirements[id];
+    return Boolean(requirement&&owned[requirement[0]]>=requirement[1]);
+  };
   const introductions=[
     {art:'shuhua-greenhouse',start:'В оранжерею',
       instruction:'Открой «Семена», выбери ёлку и нажми на пустую грядку. Подожди, пока ёлка вырастет. Если хочешь вывести новый сорт, оставь пустую клетку рядом со взрослыми деревьями.',
@@ -184,10 +192,10 @@ const WinterGames = (() => {
     const rhythm=MidnightRehearsal.attach(games.rhythm,api.rhythm);
     const plush=WorkshopPuzzles.attachYuqi(games.yuqi,api.plush);
     const paper=WorkshopPuzzles.attachMiyeon(games.miyeon,api.paper);
-    let screen=0, seed=-1, selected=-1, batch=1, gardenPanel=0;
+    let screen=-1, seed=-1, selected=-1, batch=1, gardenPanel=0;
     let moveFrom=-1, removing=-1, seedInfo=-1;
     let renderedSlot=-1, renderedGrowth='', renderedSecond=-1, nextCycle=0;
-    const unlocked=()=>api.lineOwned()>0;
+    const unlocked=()=>api.gameUnlocked(0);
     const ownedRecord=()=>Math.max(garden.maxOwned,api.lineOwned());
     const layout=()=>fieldLayout(ownedRecord());
     const cells=()=>fieldCells(layout());
@@ -485,14 +493,6 @@ const WinterGames = (() => {
         '% к автоупаковке. При заморозке рост, опыление и бонусы приостанавливаются.</p>';
     }
     function gardenControls(now){
-      if(!unlocked()){
-        const name=api.lineName();
-        return '<div class="garden-game">'+gardenHero('Вход в мини-игру')+
-          '<section class="garden-locked"><h4>Как открыть оранжерею</h4><p>'+(name?
-          'Купи одну линию «'+name+'» в разделе «Линии».':
-          'Продолжай открывать производственные линии. Здесь появится требование, когда нужная линия станет доступна.')+
-          '</p>'+command(name?'К линии Шухуа':'К производству','lines',0,false,' class="garden-line-link"')+'</section></div>';
-      }
       const time=gardenTime(now), cellIds=cells();
       const [,width,height]=layout();
       const next=layouts.find(([count])=>ownedRecord()<count);
@@ -569,13 +569,21 @@ const WinterGames = (() => {
     }
     function markup(){
       const now=Date.now();
+      const available=gameNames.map((_,id)=>id).filter(api.gameUnlocked);
+      if(!available.length){
+        return '<section class="mini-games-locked"><h3>Мини-игры пока закрыты</h3>'+
+          '<p>Купи упаковочный стол Миён, чтобы открыть первую игру. Остальные будут появляться по мере покупки станков.</p>'+
+          command('К первому станку','first-line',0,false,' class="winter-button"')+'</section>';
+      }
+      if(!available.includes(screen))openGame(available[0]);
       return '<nav class="mini-tabs" aria-label="Новогодние мини-игры">'+
-        gameNames.map((title,i)=>command('<span class="mini-tab-full">'+title+'</span><span class="mini-tab-short" aria-hidden="true">'+
-          ['Ёлки','Биржа','Узлы','Ритм','Бюро','Раскрой'][i]+'</span>','screen',i,i===5&&!api.paper?.owned?.(),
-          ' aria-label="'+title+'" aria-pressed="'+(screen===i)+'"'+(i===5&&!api.paper?.owned?.()?' title="Купи Упаковочный стол Миён"':''))).join('')+
+        available.map(i=>command('<span class="mini-tab-full">'+gameNames[i]+'</span><span class="mini-tab-short" aria-hidden="true">'+
+          ['Ёлки','Биржа','Узлы','Ритм','Бюро','Раскрой'][i]+'</span>','screen',i,false,
+          ' aria-label="'+gameNames[i]+'" aria-pressed="'+(screen===i)+'"')).join('')+
         '</nav>'+[gardenControls,marketControls,moon.markup,rhythm.markup,plush.markup,paper.markup][screen](now);
     }
     function live(now,root){
+      if(screen<0)return;
       if(screen===5){paper.live(now);return;}
       if(screen===4)return;
       if(screen===3){rhythm.live(now,root);return;}
@@ -659,12 +667,17 @@ const WinterGames = (() => {
     }
     function act(action,id){
       const now=Date.now();
-      if(action==='screen'&&gameNames[id]&&(id!==5||api.paper?.owned?.())){
-        openGame(id);
+      if(action==='lines'||action==='first-line'){
+        api.openLine(action==='first-line'?WorkshopPuzzles.paperLine:gardenLine);
+        return;
+      }
+      if(action==='screen'){
+        if(!openGame(id))return;
         api.tell('');
         api.refresh();
         return;
       }
+      if(!api.gameUnlocked(screen))return;
       if(screen===4||screen===5){
         const prefix=screen===4?'plush-':'paper-';
         if(action.startsWith(prefix))(screen===4?plush:paper).act(action.slice(prefix.length),id);
@@ -685,11 +698,6 @@ const WinterGames = (() => {
         else if(action==='hamper')sendHamper(now);
         return;
       }
-      if(action==='lines'){
-        api.openLine();
-        return;
-      }
-      if(!unlocked())return;
       if(action==='garden-panel'&&Number.isInteger(id)&&id>=0&&id<3){
         gardenPanel=id;
         seedInfo=-1;
@@ -810,17 +818,15 @@ const WinterGames = (() => {
       }
     }
     function openGame(id){
+      if(!api.gameUnlocked(id))return false;
       if(screen===3&&id!==3)rhythm.pause();
       screen=id;
       seed=moveFrom=removing=seedInfo=-1;
+      return true;
     }
-    const gameAvailable=[
-      unlocked,()=>true,()=>api.moon.lineOwned()>0,()=>api.rhythm.lineOwned()>0,
-      ()=>api.plush.owned()>0,()=>api.paper.owned()>0
-    ];
     function introduction(){
       const seen=screen===5?games.miyeon.introSeen:games.seenIntros.includes(screen);
-      return !seen&&gameAvailable[screen]()?helpFor(screen):null;
+      return !seen&&api.gameUnlocked(screen)?helpFor(screen):null;
     }
     function dismissIntroduction(id){
       if(introduction()?.id!==id)return;
@@ -835,5 +841,5 @@ const WinterGames = (() => {
     return {markup,live,act,advance,openGame,openDaily,introduction,dismissIntroduction,isGarden:()=>screen===0,isMarket:()=>screen===1,isMoon:()=>screen===2,
       isRhythm:()=>screen===3,isPaper:()=>screen===5,rhythmKey:rhythm.key,pauseRhythm:rhythm.pause,rhythmVolume:rhythm.setVolume};
   }
-  return {restore,attach,gardenBonus,gardenLine,helpFor};
+  return {restore,attach,gardenBonus,gardenLine,helpFor,isUnlocked};
 })();
