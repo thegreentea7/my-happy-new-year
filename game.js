@@ -1267,16 +1267,22 @@ function upgradesContent(rate){
 }
 function eventUpgradeCard([id,item],index){
   const level=game.shop.levels[id];
+  const maxLevel=item.prices.length;
   const price=item.prices[level];
+  const complete=level===maxLevel;
   const current=WinterShop.effectText(id,item.values[level-1]??0);
-  const next=price===undefined?'':WinterShop.effectText(id,item.values[level]);
-  return '<article class="production-card boost-card event-upgrade-card" data-event-upgrade="'+index+'"><header>'+
-    '<img src="'+PackingEvents.artPath(item.art)+'" alt="" width="44" height="44"><div>'+
-    '<h3 tabindex="-1">'+item.name+'</h3><span>Уровень '+level+' / '+item.prices.length+'</span></div></header>'+
-    '<p class="card-note">'+item.description+'</p><dl class="event-upgrade-stats"><div><dt>'+item.label+
-    ' сейчас</dt><dd>'+current+'</dd></div>'+(next?'<div><dt>После покупки</dt><dd>'+next+'</dd></div>':'')+'</dl>'+
-    (price===undefined?'<p class="boost-card-owned">Максимальный уровень</p>':
-      '<footer><b>'+amountLabel(price)+'</b>'+actionButton('Улучшить','event-upgrade',index,price)+'</footer>')+'</article>';
+  const next=complete?'':WinterShop.effectText(id,item.values[level]);
+  return '<article class="production-card event-upgrade-card'+(complete?' is-complete':'')+'" data-event-upgrade="'+index+
+    '" data-production-card="event-'+id+'" data-event="'+id+'">'+
+    '<header class="event-upgrade-cover">'+
+    '<img class="event-upgrade-scene" src="art/'+item.scene+'.webp" alt="" width="320" height="100" loading="lazy">'+
+    '<div class="event-upgrade-title"><p>Уровень '+level+' из '+maxLevel+'</p><h3 tabindex="-1">'+item.name+'</h3></div>'+
+    '<img class="event-upgrade-icon" src="'+PackingEvents.artPath(item.art)+'" alt="" width="56" height="56" loading="lazy"></header>'+
+    '<div class="event-upgrade-body"><p class="event-upgrade-description">'+item.description+'</p>'+
+    '<div class="event-upgrade-effect"><p>'+item.label+'</p><dl class="event-upgrade-stats"><div><dt>'+(complete?'Действует':'Сейчас')+
+    '</dt><dd>'+current+'</dd></div>'+(complete?'':'<div class="event-upgrade-next"><dt>После покупки</dt><dd>'+next+'</dd></div>')+'</dl></div>'+
+    (complete?'<p class="event-upgrade-complete">✓ Максимальный уровень</p>':
+      actionButton('Улучшить · '+amountLabel(price),'event-upgrade',index,price))+'</div></article>';
 }
 function updateHandUpgrades(panel,rate){
   const total=byId('upgrade-click-yield');

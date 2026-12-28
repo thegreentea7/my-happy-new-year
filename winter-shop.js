@@ -2,21 +2,21 @@
 
 const WinterShop = (() => {
   const upgrades = {
-    frost:{name:'Сбей иней', art:'frost', label:'Снежинок за событие',
-      description:'Уменьшает число снежинок в следующих раундах. На предпоследнем уровне остаётся 5, на последнем событие отключается.',
+    frost:{name:'Сбей иней', art:'frost', scene:'events/frost-street', label:'Снежинок за раунд',
+      description:'Сбивай меньше снежинок, чтобы быстрее вернуть выпуск. На последнем уровне иней больше не появляется.',
       values:[10,15,20,25,30,35,40,55,70,86,100],
       prices:[6e3,18e3,54e3,160e3,480e3,1.4e6,4.2e6,20e6,140e6,1.2e9,12e9]},
-    rain:{name:'Подаркопад', art:'gift', label:'Ожидание подаркопада',
-      description:'Сокращает ожидание между раундами подаркопада.',
+    rain:{name:'Подаркопад', art:'gift', scene:'packing-market', label:'Ожидание между подаркопадами',
+      description:'Подарки будут падать чаще.',
       values:[15,25,40], prices:[12e3,55e3,240e3]},
-    ribbons:{name:'Россыпь лент', art:'ribbon', label:'Лент за катушку',
-      description:'Даёт больше лент за каждую вытянутую катушку.',
+    ribbons:{name:'Россыпь лент', art:'ribbon', scene:'events/ribbon-cabinet', label:'Лент за одну катушку',
+      description:'Получай больше лент для ателье за каждую вытянутую катушку.',
       values:[1,2,3], prices:[8e3,32e3,140e3]},
-    golden:{name:'Золотая посылка', art:'golden-parcel', label:'Секунд выпуска в посылке',
-      description:'Увеличивает мгновенную награду за пойманную посылку.',
+    golden:{name:'Золотая посылка', art:'golden-parcel', scene:'events/winter-workbench', label:'Выпуск мастерской в одной посылке',
+      description:'Пойманная посылка сразу даёт больше подарков.',
       values:[15,30,45], prices:[18e3,75e3,320e3]},
-    aurora:{name:'Северное сияние', art:'aurora-seal', label:'Ожидание северного сияния',
-      description:'Приближает сияние, когда есть открытка без северной печати.',
+    aurora:{name:'Северное сияние', art:'aurora-seal', scene:'postcards/aurora-port', label:'Ожидание северного сияния',
+      description:'Сияние приходит раньше, если есть открытка без северной печати.',
       values:[15,25,40], prices:[25e3,100e3,400e3]}
   };
   const albumTitles=Object.fromEntries(WorkshopTrackAlbums.map(({id,title,artist})=>[id,artist?artist+' · '+title:title]));
@@ -134,7 +134,7 @@ const WinterShop = (() => {
   }
   function effectText(id,value){
     switch(id){
-      case 'frost': return value===100?'Событие отключено':PackingEvents.frostCount(value)+(value?' (−'+value+'%)':'');
+      case 'frost': return value===100?'Иней отключён':String(PackingEvents.frostCount(value));
       case 'ribbons': return String(PackingEvents.ribbonsPerCatch({ribbons:value}));
       case 'golden': return PackingEvents.goldenPayout({golden:value})+' с';
       default: return value?'−'+value+'%':'Обычное';
