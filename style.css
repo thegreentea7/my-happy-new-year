@@ -241,7 +241,8 @@ h2,#toy-shelf-title{font-size:clamp(1.06rem,1.6vw,1.6rem);font-weight:800;letter
   padding:8px 9px; text-align:start; background:var(--theme-header,#ffe9dc);
   border-bottom:2px solid var(--ink);
 }
-.play .play-heading h2 { min-width:0; padding:0; border:0; background:transparent; }
+.play-heading { flex-wrap:wrap; }
+.play .play-heading h2 { flex:1 1 9rem; min-width:0; padding:0; border:0; background:transparent; }
 .guide-head-actions { display:flex; flex:none; align-items:center; gap:6px; }
 .guide-head-actions form { margin:0; }
 .guide-open {
@@ -256,6 +257,8 @@ h2,#toy-shelf-title{font-size:clamp(1.06rem,1.6vw,1.6rem);font-weight:800;letter
 }
 #actions-open { width:51px; font-size:.78rem; font-weight:800; }
 #actions-open:hover,.garden-freeze:hover { background:#f7d8c8; }
+.pack-train-timer { display:grid; gap:1px; min-width:64px; padding:3px 6px; border:1px solid var(--line); border-radius:4px; background:var(--theme-paper,#fff1dc); color:var(--ink); font-size:.64rem; line-height:1.15; white-space:nowrap; }
+.pack-train-timer strong { font-variant-numeric:tabular-nums; font-size:.77rem; }
 @media(max-width:600px){.pack-board{margin-inline:8px}}
 .workshop-head { display:flex; flex-wrap:wrap; justify-content:space-between; gap:6px; align-items:center; padding:8px 9px; background:#ffe9dc; border-bottom:2px solid var(--ink); flex:none; }
 .workshop .workshop-head h2 { padding:3px 0; border:0; background:transparent; }
@@ -599,9 +602,14 @@ h2,#toy-shelf-title{font-size:clamp(1.06rem,1.6vw,1.6rem);font-weight:800;letter
 .route-reward { pointer-events:none; }
 .route-reward.received { background:#eaf1df; border-color:#aac3a5; }
 .route-conditions { margin:0 0 4px; border:1px solid #d9abb5; background:#fff0e9; font-size:.78rem; }
-.route-conditions summary { cursor:pointer; padding:5px 6px; color:#71344f; font-weight:800; }
-.route-conditions summary span { float:right; color:#82526e; font-size:.76rem; }
-.route-conditions[open] summary { border-bottom:1px solid #dfbac3; }
+.route-conditions h4 { display:flex; flex-wrap:wrap; justify-content:space-between; gap:3px 6px; margin:0; padding:5px 6px; border-bottom:1px solid #dfbac3; color:#71344f; font-weight:800; }
+.route-conditions h4 span { color:#82526e; font-size:.76rem; }
+.rail-operations { display:grid; gap:8px; margin-block:8px; scroll-margin-top:8px; }
+.rail-operations h3 { margin:0; }
+.rail-operations ol { display:grid; gap:4px; margin:6px 0 0; padding-inline-start:1.4rem; }
+.rail-operations li > div { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:4px 8px; padding:4px 6px; border-bottom:1px solid var(--line); }
+.rail-operations li button { margin:0; }
+.rail-operations .winter-transit { margin-top:0; }
 .route-requirements { list-style:none; padding:2px 5px; margin:0; }
 .route-requirements li {
   display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; gap:4px 6px;
@@ -1538,15 +1546,6 @@ body:has(dialog[open]) .shop-unlock-notice { display:none; }
 .factory-route { padding:7px; background:#f6e1d9; border:1px solid #dcb4b4; }
 .craft-card [data-winter-action="craft-route"] { width:100%; margin:0 0 5px; }
 
-.workshop-purchase-plan {
-  padding:6px 8px; margin:0 0 6px; background:#fff0d6; border:1px solid #d6a49b;
-}
-.workshop-purchase-plan summary { cursor:pointer; font-weight:800; color:#642c47; }
-.workshop-purchase-plan select { margin-block:6px; min-width:0; width:100%; padding:4px 6px; border:1px solid #bc8494; background:#fff9ed; color:#533049; font:inherit; }
-.purchase-choice { display:flex; align-items:center; justify-content:space-between; gap:6px; min-width:0; font-size:.86rem; padding:4px 0; overflow-wrap:anywhere; }
-.purchase-choice p { margin:0; }
-.purchase-choice + .purchase-choice, #purchase-options:not(:empty) { border-top:1px solid #e4bfb0; }
-.workshop-purchase-plan button { flex:none; }
 .resident-quick { margin-block:7px; background:#fff3dd; }
 .resident-quick p { margin-block:4px; }
 .resident-quick footer { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:6px; }
