@@ -380,14 +380,14 @@ function clickReading(rate,now,nextUpgrade,clickShare=boostEffects.clickShare,pr
   const machineBonus=Math.floor(rate*assist);
   const packingBonus=Math.max(0,rate*clickShare-base);
   const goalBonus=(rate/winter.bowBoost('production'))*progress.percent/100;
-  const {weekly,garden,bow,rhythm}=winter.clickFactors(now);
-  const multiplierWithBonuses=weekly*garden*bow*rhythm;
+  const {permanent,garden,bow,rhythm}=winter.clickFactors(now);
+  const multiplierWithBonuses=permanent*garden*bow*rhythm;
   const baseWithBonuses=base*multiplierWithBonuses;
   const supportBeforeLimit=(Math.max(machineBonus,packingBonus)+goalBonus)*multiplierWithBonuses;
   const support=WorkshopBoosts.clickProduction(supportBeforeLimit,rate);
   const event=PackingEvents.handFactor(game.events.scene,now);
   const rounded=Math.round((baseWithBonuses+support)*event);
-  return {baseWithBonuses,machineBonus,packingBonus,goalBonus,weekly,garden,bow,rhythm,supportBeforeLimit,support,event,
+  return {baseWithBonuses,machineBonus,packingBonus,goalBonus,permanent,garden,bow,rhythm,supportBeforeLimit,support,event,
     capped:rounded>LIMIT,total:Math.min(LIMIT,rounded)};
 }
 function copyPrice(i,copies) {
@@ -1062,7 +1062,7 @@ function renderRateBreakdown({rate,rain,event,total,capped}){
   list.innerHTML=lines;
 }
 function renderClickBreakdown(reading,progress){
-  const {baseWithBonuses,machineBonus,packingBonus,goalBonus,weekly,garden,bow,rhythm,supportBeforeLimit,support,event,capped,total}=reading;
+  const {baseWithBonuses,machineBonus,packingBonus,goalBonus,permanent,garden,bow,rhythm,supportBeforeLimit,support,event,capped,total}=reading;
   const row=breakdownRow, factorRow=breakdownFactor;
   const htmlFor={
     'click-summary':row(['Базовая часть с усилениями',rateLabel(baseWithBonuses)])+
@@ -1073,7 +1073,7 @@ function renderClickBreakdown(reading,progress){
       game.hand.map(id=>{
         const item=specifications[id];
         return item.add?row([item.name,'+'+numberLabel(item.add)]):factorRow(item.name,item.factor);
-      }).join('')+factorRow('Заказы недели',weekly)+factorRow('Оранжерея Шухуа',garden)+
+      }).join('')+factorRow('Бонус мастерской',permanent)+factorRow('Оранжерея Шухуа',garden)+
       factorRow('Выбранный лунный бант',bow)+factorRow('Репетиция полуночи',rhythm),
     'click-support-values':[
       machineBonus?['Фирменная упаковка',rateLabel(machineBonus)]:null,
@@ -1700,7 +1700,6 @@ function wrap(e) {
   earn(gain);
   game.clicks++;
   progressOrder('clicks',1);
-  winter.credit('clicks',1);
   update();
   save();
   const float = document.createElement('span');
@@ -1851,7 +1850,7 @@ const communityTree=CommunityTree.attach({
     bows:game.winter.games.moon.best
   }),
   recipe:winter.treeRecipe,
-  openRecipe:winter.openTreeRecipe,openRail:winter.openRail,openWeekly:winter.openWeekly,
+  openRecipe:winter.openTreeRecipe,openRail:winter.openRail,
   openPaper:winter.openPaper,openMoon:winter.openMoon,
   nickname:account.treeNickname,saveNickname:account.saveTreeNickname,
   async donate(input){
@@ -1888,10 +1887,10 @@ const resetStart = byId('reset-start');
 const resetConfirmation = byId('reset-confirmation');
 const resetError = byId('reset-error');
 function selectAccountView(view){
-  byId('account-progress').hidden=view!=='progress';
-  byId('account-themes').hidden=view!=='themes';
   for(const button of accountDialog.querySelectorAll('[data-account-view]')){
-    button.setAttribute('aria-pressed',String(button.dataset.accountView===view));
+    const selected=button.dataset.accountView===view;
+    button.setAttribute('aria-pressed',String(selected));
+    byId(button.getAttribute('aria-controls')).hidden=!selected;
   }
   accountDialog.querySelector('.settings-body').scrollTop=0;
 }

@@ -132,6 +132,24 @@
 .arcade-game .moon-cabinet { margin:0; padding:0; border:none; background:none; }
 .moon-cabinet .moon-quiet { min-height:28px; padding:2px 6px; }
 
+#moon-bow-offer {
+  width:min(440px,calc(100% - 24px)); max-height:calc(100dvh - 24px);
+  padding:16px; text-align:center; color:var(--ink); background:var(--cream,#fff4df);
+  border:1px solid var(--line); box-shadow:5px 5px #55273e90;
+}
+#moon-bow-offer[open] { display:grid; justify-items:center; gap:9px; }
+#moon-bow-offer::backdrop { background:#271123b8; }
+#moon-bow-picture { width:clamp(72px,20dvh,144px); height:auto; object-fit:contain; }
+#moon-bow-title { font-size:clamp(1.05rem,3.8vw,1.35rem); }
+#moon-bow-effect {
+  width:100%; padding:8px; border:1px solid var(--line);
+  background:var(--theme-control,#f9e5bc); font-weight:800;
+}
+#moon-bow-current { font-size:.87rem; line-height:1.45; }
+#moon-bow-offer form { display:flex; flex-wrap:wrap; justify-content:center; gap:6px; }
+#moon-bow-offer .winter-button { margin:0; }
+#moon-bow-offer button[value="keep"] { color:var(--ink); background:var(--theme-control,#f6dfd0); }
+
 .moon-end-cell { position:relative; min-width:0; min-height:0; display:grid; isolation:isolate; }
 .moon-end-cell .moon-tile { height:100%; }
 .moon-track.is-muted,

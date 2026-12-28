@@ -78,7 +78,7 @@
 }
 [data-workshop-theme] :is(#balance,#click-yield,#rate,.album-card h3,.winter-shop-card h3,.machine .output,.production-content>h3) { color:var(--theme-ink); }
 [data-workshop-theme] :is(.shelf-count,.shelf-extra,.winter-shop-card p:not(.winter-shop-owned)) { color:var(--theme-muted); }
-[data-workshop-theme] :is(#winter-shop,#winter-dialog,#mini-game-intro,#winter-detail,#account-dialog,#community-tree,#community-card-dialog,#actions-dialog) {
+[data-workshop-theme] :is(#winter-shop,#winter-dialog,#mini-game-intro,#moon-bow-offer,#winter-detail,#account-dialog,#community-tree,#community-card-dialog,#actions-dialog) {
   background:var(--theme-paper); color:var(--theme-ink); border-color:var(--theme-ink); box-shadow:6px 6px var(--theme-shadow);
 }
 [data-workshop-theme] :is(.buy,.winter-button):not(:disabled) { background:var(--theme-accent); color:#fff; border-color:var(--theme-ink); }
@@ -97,7 +97,7 @@
 
 :root[data-workshop-theme="dark"] { color-scheme:dark; }
 [data-workshop-theme="dark"] :is(.room,.workshop,.store,.play,.score,.pack-board,.winter-head,.album-head,
-  #winter-shop,#winter-dialog,#mini-game-intro,#winter-detail,#account-dialog,#community-tree,#community-card-dialog,#actions-dialog) {
+  #winter-shop,#winter-dialog,#mini-game-intro,#moon-bow-offer,#winter-detail,#account-dialog,#community-tree,#community-card-dialog,#actions-dialog) {
   border-color:var(--theme-edge);
 }
 [data-workshop-theme="dark"] :is(.buy,.winter-button):not(:disabled) { border-color:#8467a5; box-shadow:none; }
@@ -106,7 +106,7 @@
 }
 [data-workshop-theme="dark"] :is(.click-intro,.click-upgrade,
   .rate-summary,.rate-line[open] summary,.settings-body button:not(.account-theme-choice),.account-settings,.account-notice button,.album-locked .album-card-visual,
-  #winter-shop-tabs button[aria-pressed="false"],#community-tree-open) {
+  #winter-shop-tabs button[aria-pressed="false"]:not(:disabled),#community-tree-open) {
   background:var(--theme-header); color:var(--theme-ink); border-color:var(--theme-edge);
 }
 [data-workshop-theme="dark"] :is(.machine-wish,.machine .locked,.boost-card-lines,.boost-card-preview,.click-upgrade p,
