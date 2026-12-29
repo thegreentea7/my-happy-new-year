@@ -221,17 +221,10 @@ const CommunityLetters = (() => {
     dialog.addEventListener('close',()=>trigger?.focus({preventScroll:true}));
 
     function inboxMarkup(){
-      if(!online)return '';
+      if(!online||!data.inbox.length)return '';
       const section=document.createElement('section');
       section.className='community-mail-inbox';
-      const heading=document.createElement('h3');
-      heading.textContent='Письма игроков';
-      section.append(heading);
-      if(!data.inbox.length){
-        const empty=document.createElement('p');
-        empty.textContent='Письма игроков могут прийти за выполненные заказы жителей.';
-        section.append(empty);
-      }
+      section.setAttribute('aria-label','Полученные письма от игроков');
       const list=document.createElement('ul');
       for(const letter of data.inbox){
         const row=document.createElement('li');

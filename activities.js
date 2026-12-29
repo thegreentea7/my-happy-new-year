@@ -15,7 +15,7 @@ const WinterActivities = (() => {
     {name:'Раскрой Миён',screen:5,goal:'5 раскроев',target:5,count:g=>g.miyeon.best.filter(Boolean).length},
     {name:'Лунные узлы',screen:2,goal:'12 узлов',target:12,count:g=>g.moon.best.filter(Boolean).length},
     {name:'Репетиция полуночи',screen:3,goal:'80% точности',target:80,count:g=>Math.max(0,...g.rhythm.best)},
-    {name:'Бюро Юци',screen:4,goal:'4 дела',target:4,count:g=>g.yuqi.best.filter(Boolean).length},
+    {name:'Бюро Юци',screen:4,goal:'4 уровня',target:4,count:g=>g.yuqi.best.filter(Boolean).length},
     {name:'Оранжерея Шухуа',screen:0,goal:'3 новых сорта',target:3,count:g=>g.garden.discovered.length}
   ];
   function handProgress(game){
@@ -183,35 +183,35 @@ const WinterActivities = (() => {
     });
   }
   const residentOrders=[
-    {title:'Тепло для соседей',author:'Неверленды с Хвойной улицы',text:'Отнесём гостинцы тем, кто встречает праздники дома.',kind:'crates',item:1,count:3,min:900,seconds:95},
-    {title:'Две луны на двоих',author:'Неверленды из книжной лавки',text:'Одна коробка для нашей ночной смены, другая для друзей.',kind:'crates',item:0,count:2,min:550,seconds:60},
-    {title:'Гирлянды для катка',author:'Неверленды с городского катка',text:'Хотим украсить бортики до вечерних танцев на льду.',kind:'parts',item:1,count:100,min:700,seconds:75},
-    {title:'Ярлычки для подарков',author:'Неверленды с ярмарки',text:'У каждой посылки должно быть своё подписанное место.',kind:'parts',item:2,count:100,min:750,seconds:82},
-    {title:'Коробки к чаепитию',author:'Неверленды из чайной',text:'Разложим по ним пряники для гостей зимней ярмарки.',kind:'parts',item:0,count:65,min:420,seconds:45},
-    {title:'Сияние в конверте',author:'Неверленды с ночной почты',text:'Пусть друзья из соседнего города тоже увидят наше сияние.',kind:'crates',item:2,count:2,min:1100,seconds:110},
-    {title:'Цветочная партия',author:'Неверленды из цветочной лавки',text:'Миён, нужны коробки для маленьких букетов на ярмарку.',kind:'parts',item:0,count:90,min:850,seconds:88,member:0,xp:5},
-    {title:'Банты с лунной пылью',author:'Неверленды у маяка',text:'Минни, сделай ленты для подарков тем, кто зажигает маяк.',kind:'parts',item:1,count:110,min:1050,seconds:104,member:1,xp:6},
-    {title:'Бирки для дискотеки',author:'Неверленды с зимней сцены',text:'Соён, по твоим ярлычкам мы разложим подарки артистам.',kind:'parts',item:2,count:120,min:1200,seconds:120,member:2,xp:7},
-    {title:'Кролики для ёлки',author:'Неверленды с площади',text:'Юци, твои красные кролики займут почётное место под ёлкой.',kind:'parts',item:3,count:75,min:1300,seconds:133,member:3,xp:8},
-    {title:'Почта для родных',author:'Неверленды с Почтового переулка',text:'Шухуа, собери открытки для тех, кто празднует вдали от дома.',kind:'parts',item:4,count:85,min:1400,seconds:146,member:4,xp:9},
-    {title:'Посылка в соседний дом',author:'Соседи по Мандариновому переулку',text:'Накрываем стол на весь подъезд. Принеси коробки для гостинцев!',kind:'parts',item:0,count:8,min:210,seconds:28},
-    {title:'Печенье для школьной ярмарки',author:'Школьный клуб',text:'У нас уже остывают имбирные звёздочки. Осталось красиво их упаковать.',kind:'parts',item:0,count:16,min:380,seconds:40},
-    {title:'Подарки к первому снегу',author:'Неверленды с Ёлочной площади',text:'Завернём в коробки маленькие игрушки и оставим под общей ёлкой.',kind:'parts',item:0,count:24,min:540,seconds:52},
-    {title:'Узелки для катка',author:'Команда зимнего катка',text:'Соберём призы для тех, кто сегодня впервые встал на коньки.',cargo:[['parts',0,12],['parts',1,15]],min:950,seconds:90,member:1,xp:6},
-    {title:'Тихий концерт у ёлки',author:'Музыканты с площади',text:'Подпишем подарки слушателям и перевяжем их лентами в цвет сцены.',cargo:[['parts',1,18],['parts',2,24]],min:1200,seconds:115,member:2,xp:7},
-    {title:'Кролики с адресами',author:'Дежурные на зимней почте',text:'Каждому кролику нужна открытка, чтобы он точно знал дорогу домой.',cargo:[['parts',3,16],['parts',4,20]],min:1450,seconds:140,member:3,xp:8},
-    {title:'Подарки на ночной поезд',author:'Проводницы экспресса',text:'Часть гостинцев поедет пассажирам, остальные достанутся тем, кто встречает поезд.',cargo:[['crates',0,4],['crates',1,3]],min:1800,seconds:165,member:0,xp:9},
-    {title:'Ярмарка перед полуночью',author:'Хозяйки подарочных лавок',text:'К последним покупкам положим открытку, а детям оставим праздничные наборы.',cargo:[['crates',2,5],['crates',3,3]],min:2100,seconds:195,member:4,xp:10}
+    {title:'Тепло для соседей',author:'Неверленды с Хвойной улицы',kind:'crates',item:1,count:3,min:900,seconds:95},
+    {title:'Две луны на двоих',author:'Неверленды из книжной лавки',kind:'crates',item:0,count:2,min:550,seconds:60},
+    {title:'Гирлянды для катка',author:'Неверленды с городского катка',kind:'parts',item:1,count:100,min:700,seconds:75},
+    {title:'Ярлычки для подарков',author:'Неверленды с ярмарки',kind:'parts',item:2,count:100,min:750,seconds:82},
+    {title:'Коробки к чаепитию',author:'Неверленды из чайной',kind:'parts',item:0,count:65,min:420,seconds:45},
+    {title:'Сияние в конверте',author:'Неверленды с ночной почты',kind:'crates',item:2,count:2,min:1100,seconds:110},
+    {title:'Цветочная партия',author:'Неверленды из цветочной лавки',kind:'parts',item:0,count:90,min:850,seconds:88,member:0,xp:5},
+    {title:'Банты с лунной пылью',author:'Неверленды у маяка',kind:'parts',item:1,count:110,min:1050,seconds:104,member:1,xp:6},
+    {title:'Бирки для дискотеки',author:'Неверленды с зимней сцены',kind:'parts',item:2,count:120,min:1200,seconds:120,member:2,xp:7},
+    {title:'Кролики для ёлки',author:'Неверленды с площади',kind:'parts',item:3,count:75,min:1300,seconds:133,member:3,xp:8},
+    {title:'Почта для родных',author:'Неверленды с Почтового переулка',kind:'parts',item:4,count:85,min:1400,seconds:146,member:4,xp:9},
+    {title:'Посылка в соседний дом',author:'Соседи по Мандариновому переулку',kind:'parts',item:0,count:8,min:210,seconds:28},
+    {title:'Печенье для школьной ярмарки',author:'Школьный клуб',kind:'parts',item:0,count:16,min:380,seconds:40},
+    {title:'Подарки к первому снегу',author:'Неверленды с Ёлочной площади',kind:'parts',item:0,count:24,min:540,seconds:52},
+    {title:'Узелки для катка',author:'Команда зимнего катка',cargo:[['parts',0,12],['parts',1,15]],min:950,seconds:90,member:1,xp:6},
+    {title:'Тихий концерт у ёлки',author:'Музыканты с площади',cargo:[['parts',1,18],['parts',2,24]],min:1200,seconds:115,member:2,xp:7},
+    {title:'Кролики с адресами',author:'Дежурные на зимней почте',cargo:[['parts',3,16],['parts',4,20]],min:1450,seconds:140,member:3,xp:8},
+    {title:'Подарки на ночной поезд',author:'Проводницы экспресса',cargo:[['crates',0,4],['crates',1,3]],min:1800,seconds:165,member:0,xp:9},
+    {title:'Ярмарка перед полуночью',author:'Хозяйки подарочных лавок',cargo:[['crates',2,5],['crates',3,3]],min:2100,seconds:195,member:4,xp:10}
   ];
   const residentCargo=order=>order.cargo??[[order.kind,order.item,order.count]];
   const residentReady=(state,order)=>residentCargo(order).every(([kind,item,count])=>state[kind][item]>=count);
   const residentDelay=90*60*1000;
   const quickOrders=[
-    {title:'Коробки к чаю',art:4,text:'Соседи хотят раздать гостям имбирное печенье.',cargo:[['parts',0,4]],min:120,seconds:18},
-    {title:'Ленты для катка',art:14,text:'Перевяжем подарки для ребят с катка.',cargo:[['parts',0,4],['parts',1,5]],min:170,seconds:24},
-    {title:'Бирки для почты',art:'quick-tags',text:'На почте ждут подписи для маленьких посылок.',cargo:[['parts',2,5]],min:210,seconds:28},
-    {title:'Посылка с кроликом',art:16,text:'Одна посылка нужна до отправления вечернего поезда.',cargo:[['crates',5,1]],min:280,seconds:34},
-    {title:'Открытки для соседей',art:'quick-cards',text:'Оставим по поздравлению в каждом подъезде.',cargo:[['parts',4,4]],min:320,seconds:38}
+    {title:'Коробки к чаю',art:4,cargo:[['parts',0,4]],min:120,seconds:18},
+    {title:'Ленты для катка',art:14,cargo:[['parts',0,4],['parts',1,5]],min:170,seconds:24},
+    {title:'Бирки для почты',art:'quick-tags',cargo:[['parts',2,5]],min:210,seconds:28},
+    {title:'Посылка с кроликом',art:16,cargo:[['crates',5,1]],min:280,seconds:34},
+    {title:'Открытки для соседей',art:'quick-cards',cargo:[['parts',4,4]],min:320,seconds:38}
   ];
   function quickOrder(game,now){
     const state=game.winter;
@@ -993,29 +993,6 @@ const WinterActivities = (() => {
     }
     const latestLetter=()=>state.letters.findLast(id=>!state.readLetters.includes(id));
     const residentWaiting=now=>state.resident?.nextAt>now;
-    function residentReadiness(order){
-      const cargo=residentCargo(order);
-      const shortages=cargo.flatMap(([kind,id,count])=>count>state[kind][id]?
-        [{kind,id,count:count-state[kind][id]}]:[]);
-      if(!shortages.length)return 'Можно сдать сейчас';
-      const needs=parts.map(()=>0);
-      for(const [kind,id,count] of cargo)if(kind==='parts')needs[id]+=count;
-      for(const {kind,id,count} of shortages){
-        if(kind==='crates')recipeCosts(id,game).forEach((value,i)=>{needs[i]+=value*count;});
-      }
-      let wait=0;
-      for(let part=0;part<parts.length;part++){
-        const missing=needs[part]-state.parts[part];
-        if(missing<=0)continue;
-        const {power,cycle}=partProduction(part);
-        if(!power)return 'Купить «'+api.lineName(parts[part].lines[0])+'»';
-        wait=Math.max(wait,Math.ceil((missing*cycle-state.work[part])/power));
-      }
-      const first=shortages[0];
-      const name=(first.kind==='parts'?parts:recipes)[first.id].name.toLowerCase();
-      return 'Нужно: '+name+' ×'+fmt(first.count)+(shortages.length>1?' и ещё '+(shortages.length-1):'')+
-        (wait?' · '+shortDuration(wait):' · в ателье');
-    }
     function orderCargoList(cargo,showStock=false){
       const supplies=cargo.map(([kind,item,count])=>{
         const component=(kind==='parts'?parts:recipes)[item];
@@ -1048,12 +1025,9 @@ const WinterActivities = (() => {
         (active?'<span class="order-status'+(ready?' is-complete':'')+'">'+(ready?'Можно сдать':'Собери груз')+'</span>':
           muted?'<span class="order-status">Не принят</span>':ready?'<span class="order-status is-complete">Можно сдать</span>':'')+'</header>'+
         (order.member!==undefined?'<span class="resident-member" style="--resident-color:'+colors[order.member]+'">Поручение · '+members[order.member]+'</span>':'')+
-        (comparing?orderRequest(order.text)+supplies+reward+footer:
-          reward+supplies+footer+'<details class="resident-letter"><summary>Письмо от жителя</summary>'+orderRequest(order.text)+
-          (ready?'':'<p class="resident-readiness">'+residentReadiness(order)+'</p>')+'</details>')+'</article>';
+        (comparing?supplies+reward:reward+supplies)+footer+'</article>';
     }
     const orderIllustration=art=>'<img class="resident-story-art" src="art/orders/cases/'+art+'.webp" width="288" height="216" alt="" loading="lazy">';
-    const orderRequest=text=>'<p class="resident-request">«'+text+'»</p>';
     const residentSideCard=(title,art,body,extra)=>'<article class="winter-card '+extra+'">'+orderIllustration(art)+'<h3>'+title+'</h3>'+body+'</article>';
     function residentEnvelope(id){
       return '<div class="resident-envelope">'+envelopeArt(replies[id])+
@@ -1101,7 +1075,7 @@ const WinterActivities = (() => {
           '<strong>'+residentOrders[accepted.id].title+'</strong><span>Получено '+api.giftLabel(accepted.gifts)+'</span></div>':
         '<div class="resident-grid">'+offers.map(id=>residentCard(id)).join('')+'</div>';
       const quick=quickOrder(game,Date.now());
-      const quickMarkup=quick?residentSideCard(quick.title,quick.art,pill('Короткий заказ на время ожидания')+orderRequest(quick.text)+orderCargoList(residentCargo(quick),true)+
+      const quickMarkup=quick?residentSideCard(quick.title,quick.art,pill('Короткий заказ на время ожидания')+orderCargoList(residentCargo(quick),true)+
         pinnedWarning(residentCargo(quick))+'<footer class="resident-pay"><span>'+itemIcon(wrappedGiftIcon)+'<b>'+api.giftLabel(residentReward(quick))+'</b></span>'+
         button('Сдать короткий заказ','resident-quick',0,!residentReady(state,quick))+'</footer>','resident-quick'):'';
       const description='Собери груз и сдай заказ за подарки. За выполнение заказов можно получить письмо от картонщиков.'+

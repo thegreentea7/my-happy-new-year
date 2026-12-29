@@ -172,7 +172,7 @@ const WorkshopPuzzles = (() => {
   }
   function attachYuqi(state,api){
     let level=state.last??nextLevel(state.best), tab=0, selected=-1, back=false, result=null, note='';
-    const tabs=['Заявка','Дела','Правила'];
+    const tabs=['Поиск','Уровни','Правила'];
     let story=null;
     let room=shelfFor(level), zoom=false, marked=-1;
     const twinCase=()=>room.cases.length===1&&level%3===1;
@@ -207,8 +207,8 @@ const WorkshopPuzzles = (() => {
             'class="plush-spot'+(marked===id?' is-marked':'')+'" '+titleAttr('Игрушка № '+(id+1)+(returned?' · возвращена':''))+' aria-pressed="'+(id===selected)+'"',returned);
         }).join('')+'</div>';
       return '<section class="puzzle-panel plush-shelf-panel"><div class="puzzle-panel-head">'+
-        '<h3>Полка находок</h3><span>Дело '+(level+1)+' · '+found+' / '+room.cases.length+
-        ' возвращено</span></div><div class="plush-shelf-stage">'+shelf+'</div>'+
+        '<h3>Полка находок</h3><span>Уровень '+(level+1)+
+        '</span></div><div class="plush-shelf-stage">'+shelf+'</div>'+
         (result?'':'<p class="puzzle-footnote">'+(large?'Нажми «К полке», чтобы снова увидеть все игрушки.':'Выбери игрушку на полке, чтобы рассмотреть её')+'</p>')+'</section>';
     }
     function win(){
@@ -216,18 +216,19 @@ const WorkshopPuzzles = (() => {
       const picker=room.cases.length>1?'<div class="plush-win-stories" role="group" aria-label="Истории найденных кроликов">'+
         room.cases.map((id,index)=>command('plush-win-story',index,toyArt(toys[id],false),
           titleAttr(toys[id].name)+' aria-pressed="'+(index===result.storyIndex)+'"')).join('')+'</div>':'';
-      return '<section class="puzzle-win plush-win" aria-label="Итог дела"><div class="plush-win-header" aria-live="polite">'+
+      return '<section class="puzzle-win plush-win" aria-label="Итог уровня"><div class="plush-win-header" aria-live="polite">'+
         '<div class="puzzle-stars" aria-label="'+result.score+' из 3 звёзд">'+stars(result.score)+'</div>'+
         '<h3>Уровень пройден</h3></div><div class="plush-win-story" tabindex="0" role="region" aria-label="История кролика">'+
         postcard(toy,'<span class="plush-win-name">'+toy.name+'</span><span class="plush-win-home">Кролик вернулся домой</span>')+
         '<p class="plush-win-reward">'+result.text+'</p></div>'+picker+'<div class="puzzle-actions">'+
-        nextButton('plush',level,state.best,'Следующее дело')+command('plush-win-album',level,'К делам')+
+        nextButton('plush',level,state.best,'Следующий уровень')+command('plush-win-album',level,'К уровням')+
         command('plush-restart',level,'Повторить')+'</div></section>';
     }
     function desk(){
-      if(result)return '<h3>Все заявки выполнены</h3><p class="puzzle-footnote">Открытка с кроликом во вкладке «Дела».</p>';
+      if(result)return '<h3>Уровень завершён</h3><p class="puzzle-footnote">Открытка с кроликом во вкладке «Уровни».</p>';
       const target=toys[room.cases[found]], toy=room.shelf[selected];
-      const mode=room.cases.length>1?'Эстафета заявок':level%3===2?'Заявка с открыткой':twinCase()?'Сравнение близнецов':'Заявка';
+      const mode=room.cases.length>1?'Заявка '+(found+1)+' из '+room.cases.length:
+        level%3===2?'Заявка с открыткой':twinCase()?'Сравнение близнецов':'Пропавший кролик';
       const clues=toyFeatures(target);
       const icon='mark-'+target.mark;
       const postcardClue=mode==='Заявка с открыткой'?'<li class="plush-clue-picture"><span class="plush-clue-art scene-'+target.scene+'"><i class="toy-mark '+icon+
@@ -237,8 +238,7 @@ const WorkshopPuzzles = (() => {
         (twinCase()&&!zoom?command('plush-mark',0,marked===selected?'Снять отметку':'Запомнить','aria-pressed="'+(marked===selected)+'"'):'')+
         command('plush-submit',0,'Вернуть хозяину','class="puzzle-primary"')+'</div>':'';
       return '<div class="plush-desk"><div class="plush-desk-body" tabindex="0" role="region" aria-label="Приметы кролика">'+
-        '<div class="puzzle-panel-head"><h3>'+mode+' '+(found+1)+' / '+room.cases.length+
-        '</h3></div><div class="plush-letter"><ul>'+
+        '<div class="puzzle-panel-head"><h3>'+mode+'</h3></div><div class="plush-letter"><ul>'+
         clues.map((clue,index)=>postcardClue&&index===2?postcardClue:'<li>'+clue+'</li>').join('')+'</ul></div>'+
         (toy?'<div class="plush-inspect"><div class="plush-portrait">'+toyArt(toy,back)+'<span>'+(back?'Спинка':'Лицевая сторона')+
           '</span></div><div><strong>Игрушка № '+(selected+1)+'</strong><ul>'+visibleToy(toy,back).map(clue=>'<li>'+clue+'</li>').join('')+
@@ -246,7 +246,7 @@ const WorkshopPuzzles = (() => {
         '</div><p class="puzzle-feedback" role="status">'+note+'</p>'+controls+'</div>';
     }
     function caseCard(toy,id){
-      const score=state.best[id], number='Дело '+(id+1);
+      const score=state.best[id], number='Уровень '+(id+1);
       if(score){
         return command('plush-story',id,'<span class="plush-album-art">'+toyArt(toy,false,true)+'</span>'+
           '<span class="plush-album-caption"><strong>'+toy.name+'</strong><small>'+number+
@@ -263,26 +263,26 @@ const WorkshopPuzzles = (() => {
     }
     function caseAlbum(){
       if(story!==null)return '<section class="plush-album-story">'+
-        command('plush-story-back',story,'К делам','class="plush-album-back"')+
+        command('plush-story-back',story,'К уровням','class="plush-album-back"')+
         postcard(toys[story],toys[story].name,' id="plush-story-title" tabindex="-1"')+
-        command('plush-level',story,state.drafts[story]?'Продолжить дело':'Повторить дело','class="plush-album-replay"')+'</section>';
-      return '<section class="plush-album"><ul class="seed-grid plush-album-grid" aria-label="Дела и открытки">'+toys.map((toy,id)=>
+        command('plush-level',story,state.drafts[story]?'Продолжить уровень':'Повторить уровень','class="plush-album-replay"')+'</section>';
+      return '<section class="plush-album"><ul class="seed-grid plush-album-grid" aria-label="Уровни и открытки">'+toys.map((toy,id)=>
         '<li>'+caseCard(toy,id)+'</li>').join('')+'</ul></section>';
     }
     function rules(){
       return '<ol class="paper-rules">'+[
         ['<span class="plush-rule-symbol">☷</span>','Прочитай заявку','В ней перечислены приметы пропавшего кролика.'],
-        [toyArt(toys[0],false)+'<b>↻</b>'+toyArt(toys[0],true),'Осмотри кролика','Сверь оттенок и узоры. В деле о близнецах запомни кандидата, выбери другого и нажми «Сравнить». Часть примет видна со спины.'],
+        [toyArt(toys[0],false)+'<b>↻</b>'+toyArt(toys[0],true),'Осмотри кролика','Сверь цвет и узоры. Если кролики похожи, запомни одного, выбери другого и нажми «Сравнить». Часть примет видна со спины.'],
         ['<span class="paper-rule-stars">★★★</span>','Верни игрушку','Без ошибок получишь три звезды, за одну ошибку две.'],
-        ['<span class="plush-rule-symbol">+2%</span>','Пополняй коллекцию','Каждые четыре дела дают +2% к выпуску игрушек, до +16%.']
+        ['<span class="plush-rule-symbol">+2%</span>','Получай больше игрушек для ателье','После 4 пройденных уровней линии Юци производят на 2% больше игрушек для наборов. После 8 уровней бонус растёт до +4%. Максимум +16%.']
       ].map(([art,heading,description])=>'<li><div class="paper-rule-picture" aria-hidden="true">'+art+
         '</div><div><strong>'+heading+'</strong><p>'+description+'</p></div></li>').join('')+'</ol>';
     }
     function markup(){
       const header=playHeader('yuqi-lost-and-found-v2','Плюшевое бюро Юци','Сверь приметы потерянных кроликов и верни их хозяевам.');
       if(!api.owned())return '<section class="workshop-puzzle plush-game">'+header+locked('plush','Купи первый «Плюшевый цех Юци», чтобы открыть бюро.')+'</section>';
-      return '<section class="workshop-puzzle plush-game arcade-game">'+header+'<div class="garden-bonuses arcade-bonuses"><span>Дела <b>'+completed(state.best)+' / '+toyCount+
-        '</b></span><span>Выпуск игрушек <b>+'+boost(state.best)+'%</b></span></div>'+
+      return '<section class="workshop-puzzle plush-game arcade-game">'+header+'<div class="garden-bonuses arcade-bonuses"><span>Пройдено <b>'+completed(state.best)+' / '+toyCount+
+        '</b></span><span>К выпуску игрушек для ателье <b>+'+boost(state.best)+'%</b></span></div>'+
         '<div class="arcade-layout plush-layout'+(tab?' is-browsing':'')+'">'+play()+'<aside class="arcade-sidebar" aria-label="Меню бюро">'+
         playTabs('plush',tab,tabs)+
         '<div class="arcade-side-panel'+(!tab&&!result?' is-plush-desk':'')+'"'+(tab===1&&story===null?' id="plush-album-scroll"':'')+
