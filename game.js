@@ -265,17 +265,12 @@ if(account.unavailable){
 const game = load(account.snapshot, account.generation);
 const newGame=!game.clicks&&!game.lifetime&&!game.owned.some(Boolean);
 const guideSeenKey=storageKey+'-guide-seen'+(game.generation?'-'+game.generation:'');
-const trainingKey=guideSeenKey+'-training';
 const firstSteps=byId('first-steps');
+const firstStepNumber=byId('first-step-number');
 const firstStepTitle=byId('first-step-title');
+const firstStepText=byId('first-step-text');
 const firstStepProgress=byId('first-step-progress');
 const firstStepAction=byId('first-step-action');
-let trainingActive=newGame;
-try {
-  const previousTraining=localStorage.getItem(trainingKey);
-  if(previousTraining)trainingActive=previousTraining==='active';
-  else if(newGame)localStorage.setItem(trainingKey,'active');
-} catch {}
 if(game.shop.toys.celebratedThrough===null)WorkshopToys.advanceMilestones(game.shop.toys,game.lifetime);
 let boostEffects=WorkshopBoosts.effects(game.boosts,machines.length);
 const orderMembers=[0,1,3,4,2];
@@ -653,6 +648,12 @@ function highlightTarget(root,selector){
   targetHighlight={root,selector,timer:window.setTimeout(clearHighlight,5000)};
   restoreHighlight(root);
 }
+function focusPacking(){
+  const target=packingFocusTarget();
+  highlightTarget(stage.parentElement,'#gift-stage');
+  target.scrollIntoView({block:'nearest'});
+  target.focus({preventScroll:true});
+}
 function openWorkshopLine(id,single=false,{highlight=false}={}){
   if(single&&bulk!==1){
     bulk=1;
@@ -876,8 +877,10 @@ function renderWorkshopGoal(now){
   goalAction=plan?.action??null;
   if(!plan)return;
   for(const [id,value] of [
-    ['workshop-goal-heading',plan.step?'Следующая цель · первый рейс ('+plan.step+'/6)':'Следующая цель'],
-    ['workshop-goal-title',plan.title],['workshop-goal-text',plan.text],['workshop-goal-open',plan.label]
+    ['workshop-goal-heading',plan.trainingStep?'Обучение · шаг '+plan.trainingStep+' из 5':
+      plan.step?'Следующая цель · первый рейс ('+plan.step+'/6)':'Следующая цель'],
+    ['workshop-goal-title',plan.title],['workshop-goal-text',plan.progress?plan.text+' '+plan.progress:plan.text],
+    ['workshop-goal-open',plan.label]
   ]){
     const node=byId(id);
     if(node.textContent!==value)node.textContent=value;
@@ -919,18 +922,14 @@ function renderBalance() {
   balanceDisplay.title = exactAmount(shownBalance);
 }
 function renderFirstSteps(){
-  firstSteps.hidden=!trainingActive;
-  if(!trainingActive)return;
-  const price=BigInt(machines[WorkshopPuzzles.paperLine].cost);
-  const ownsTable=Boolean(game.owned[WorkshopPuzzles.paperLine]);
-  const ready=game.balance>=price;
-  const title=ownsTable?'Открой «Цели» и посмотри, что делать дальше':
-    ready?'Купи упаковочный стол Миён':'Накопи '+price+' подарков';
-  const progress=ownsTable||ready?'':game.balance+' / '+price+' подарков';
-  if(firstStepTitle.textContent!==title)firstStepTitle.textContent=title;
-  if(firstStepProgress.textContent!==progress)firstStepProgress.textContent=progress;
-  firstStepAction.hidden=!ownsTable&&!ready;
-  firstStepAction.textContent=ownsTable?'Открыть цели':'К станку';
+  const step=winter.tutorialStep();
+  firstSteps.hidden=!step;
+  if(!step)return;
+  for(const [element,value] of [
+    [firstStepNumber,'Обучение · шаг '+step.trainingStep+' из 5'],
+    [firstStepTitle,step.title],[firstStepText,step.text],
+    [firstStepProgress,step.progress],[firstStepAction,step.label]
+  ])if(element.textContent!==value)element.textContent=value;
 }
 function renderExpress(now=Date.now()){
   const timer=byId('pack-train-timer');
@@ -1714,11 +1713,16 @@ function buyMachine(i) {
   settle();
   const {count,cost}=purchase(i);
   if (!canBuyLine(i) || game.balance < cost || !count) return;
+  const teachingPurchase=!game.owned[i]&&winter.tutorialStep()?.purchaseLine===i;
   game.balance -= cost;
   game.owned[i]+=count;
   status.textContent = 'Куплено: '+machines[i].name+'. Выпуск · '+displayRate(income())+' в секунду.';
   update();
   save();
+  if(teachingPurchase&&!firstSteps.hidden){
+    firstSteps.scrollIntoView({block:'nearest'});
+    firstStepAction.focus({preventScroll:true});
+  }
 }
 function wrap(e) {
   settle();
@@ -1759,8 +1763,9 @@ const winter=WinterActivities.attach(game,{
   introduce:topic=>guide.firstVisit(topic),
   line:id=>canBuyLine(id)?machines[id].name:null,
   lineAction,
+  lineCost:id=>purchase(id,1).cost,
   lineName:id=>machines[id].name,
-  focusPacking:()=>packingFocusTarget().focus({preventScroll:true}),
+  focusPacking,
   stationAction,
   openAlbum:()=>openWorkshopAlbum(undefined,{highlight:true}),
   nextSeriesName:()=>series[albumSeriesTarget()]?.name,
@@ -1982,11 +1987,7 @@ const guide=WorkshopGuide.attach({
   guest:!account.online&&Boolean(globalThis.WorkshopConfig?.firebase),
   duetCopyRequirements,
   signIn:showAccountSignIn,
-  focusPacking:()=>{
-    const target=packingFocusTarget();
-    target.scrollIntoView({block:'nearest'});
-    target.focus({preventScroll:true});
-  }
+  focusPacking
 });
 byId('account-retry-login').addEventListener('click',showAccountSignIn);
 for(const button of document.querySelectorAll('[data-community-sign-in]')){
@@ -2002,20 +2003,12 @@ byId('workshop-goal-open').addEventListener('click',()=>{
   goalAction();
 });
 byId('actions-open').addEventListener('click',()=>{
-  if(trainingActive&&game.owned[WorkshopPuzzles.paperLine]){
-    trainingActive=false;
-    try { localStorage.setItem(trainingKey,'done'); } catch {}
-    renderFirstSteps();
-  }
   actionsDialog.showModal();
   renderWorkshopActions();
   actionsList.scrollTop=0;
   byId('actions-close').focus();
 });
-firstStepAction.addEventListener('click',()=>{
-  if(game.owned[WorkshopPuzzles.paperLine])byId('actions-open').click();
-  else openWorkshopLine(WorkshopPuzzles.paperLine,true,{highlight:true});
-});
+firstStepAction.addEventListener('click',()=>winter.tutorialStep()?.action());
 byId('rhythm-boost').addEventListener('click',()=>{
   settle();
   if(!MidnightRehearsal.activateBonus(game.winter.games.rhythm,Date.now()))return;
@@ -2228,7 +2221,7 @@ byId('account-open').disabled=false;
 byId('winter-shop-open').disabled=false;
 byId('game-loading').hidden=true;
 gift.addEventListener('click',wrap);
-if(newGame)guide.welcome();
+if(newGame&&winter.tutorialStep())guide.welcome();
 let lastBalanceFrame = -Infinity;
 let economyChanged = false;
 function tickBalance(frameTime) {

@@ -206,6 +206,7 @@ const WinterActivities = (() => {
   const residentCargo=order=>order.cargo??[[order.kind,order.item,order.count]];
   const residentReady=(state,order)=>residentCargo(order).every(([kind,item,count])=>state[kind][item]>=count);
   const residentDelay=90*60*1000;
+  const starterReward=250;
   const quickOrders=[
     {title:'Коробки к чаю',art:4,cargo:[['parts',0,4]],min:120,seconds:18},
     {title:'Ленты для катка',art:14,cargo:[['parts',0,4],['parts',1,5]],min:170,seconds:24},
@@ -518,7 +519,9 @@ const WinterActivities = (() => {
         refresh:()=>{schedule();refresh();}
       },
       plush:workshopPuzzle(WorkshopPuzzles.plushLine,3),
-      paper:{...workshopPuzzle(WorkshopPuzzles.paperLine,0),root:content},
+      paper:{...workshopPuzzle(WorkshopPuzzles.paperLine,0),root:content,
+        tutorialButton:()=>starterOrderPending()&&firstCutComplete()?
+          button('К деталям в ателье','parcel-atelier',0):''},
       gardenReward:()=>rewardParts(4,20),
 
       focusBed:()=>content.querySelector('#garden-detail-title')?.focus({preventScroll:true}),
@@ -876,12 +879,16 @@ const WinterActivities = (() => {
       const destinationLink=route&&hasExpress()?'<a href="#rail-stop-'+destination+'" data-winter-action="open-rail-route" data-key="'+destination+'">'+destinationLabel+'</a>':destinationLabel;
       const hint=recipe.description?'<p class="craft-description">'+recipe.description+
         (destinationLabel?'<span>'+destinationLink+'</span>':'')+'</p>':'';
+      const lesson=id===0&&starterOrderPending()?tutorialStep():null;
+      const tutorial=lesson?.trainingStep>=4?'<div class="parcel-tutorial-note"><strong>'+lesson.title+'</strong><p>'+
+        lesson.text+'</p>'+(lesson.progress?'<p class="parcel-stock-progress">'+lesson.progress+'</p>':'')+
+        (lesson.trainingStep===5||lesson.label!=='В ателье'?button(lesson.label,'parcel-step',0):'')+'</div>':'';
       return '<article class="winter-card craft-card'+(routeSet?' craft-card-for-route':'')+'" id="craft-set-'+id+'" style="--recipe-tint:'+recipe.color+'">'+
         '<div class="craft-card-head">'+factoryIcon(recipe,192)+'<div><h3 tabindex="-1">'+recipe.name+'</h3>'+
         '<p class="craft-stock">На складе <strong>'+fmt(state.crates[id])+' шт.</strong></p></div></div>'+routeStatus+hint+
         '<h4>'+(missingForRoute?'Детали на оставшиеся наборы':count===1?'На один набор':'Для заказа · '+fmt(count)+' наб.')+
-        '</h4>'+(id===3?'<p class="winter-small">Полуночный набор можно отправить под общую ёлку как взнос мастерской.</p>':'')+'<ul class="illustrated-list craft-recipe">'+components+'</ul>'+routeButton+'<div class="craft-buttons">'+
-        button('Собрать набор','craft',id,!capacity)+button('×10','craft-10',id,capacity<10)+
+        '</h4>'+(id===3?'<p class="winter-small">Полуночный набор можно отправить под общую ёлку как взнос мастерской.</p>':'')+'<ul class="illustrated-list craft-recipe">'+components+'</ul>'+tutorial+routeButton+'<div class="craft-buttons">'+
+        button(lesson?'Собрать лунную коробку':'Собрать набор','craft',id,!capacity)+button('×10','craft-10',id,capacity<10)+
         button('Всё <small>'+fmt(capacity)+'</small>','craft-all',id,!capacity)+'</div></article>';
     }
     function materialHint(part,missing){
@@ -1050,25 +1057,29 @@ const WinterActivities = (() => {
         '<div><h4>Пришло новогоднее письмо</h4><p>Поздравление уже в коллекции.</p>'+
         button('Открыть конверт','read-letter',id)+button('К письмам','open-letters',0)+'</div></div>';
     }
-    const starterOrderAvailable=()=>!state.introOrder&&state.resident?.nextAt!==null&&state.games.miyeon.best.some(Boolean);
+    const starterOrderPending=()=>!state.introOrder&&state.resident?.nextAt!==null;
+    const firstCutComplete=()=>state.games.miyeon.best.some(Boolean);
     function starterOrder(){
       const cargo=[['crates',0,1]];
-      const ready=state.crates[0]>0;
+      const cut=firstCutComplete();
+      const ready=cut&&state.crates[0]>0;
+      const lesson=tutorialStep();
       return '<section class="resident-board resident-training" aria-labelledby="resident-title">'+
         '<article class="winter-card intro-order"><img class="resident-story-art" src="art/orders/training-parcel.webp" '+
         'width="1200" height="800" alt="Лунная коробка с золотой лентой на столе зимней мастерской">'+
         '<div class="intro-order-copy"><header><h3 id="resident-title" tabindex="-1">Учебная посылка</h3>'+
         (ready?'<span class="order-status is-complete">Можно сдать</span>':'')+'</header>'+
-        '<p>'+(ready?'Лунная коробка готова. Отправь её жителям, чтобы открыть остальные заказы.':
-          'Собери одну лунную коробку в Подарочном ателье. После отправки откроются остальные заказы жителей.')+'</p>'+
+        '<p>'+(ready?'Лунная коробка готова. Сдай её, чтобы открыть остальные заказы жителей.':
+          cut?'Собери одну лунную коробку в Подарочном ателье.':lesson.text)+'</p>'+
         orderCargoList(cargo)+
         '<div class="intro-order-footer"><p class="resident-pay">'+itemIcon(wrappedGiftIcon)+
-        '<span><small>Награда за посылку</small><b>'+api.giftLabel(250)+'</b></span></p>'+
-        (ready?button('Сдать лунную коробку','intro-submit',0):button('Собрать лунную коробку','open-factory-recipe',0))+
+        '<span><small>Награда за посылку</small><b>'+api.giftLabel(starterReward)+'</b></span></p>'+
+        (ready?button('Сдать лунную коробку','intro-submit',0):
+          cut?button('В ателье за коробкой','parcel-atelier',0):button(lesson.label,'parcel-step',0))+
         '</div>'+(ready?pinnedWarning(cargo):'')+'</div></article></section>';
     }
     function showOrders(){
-      if(starterOrderAvailable()){
+      if(starterOrderPending()){
         displayedResidentWait=residentWaiting(Date.now());
         return starterOrder();
       }
@@ -1297,6 +1308,14 @@ const WinterActivities = (() => {
         return;
       }
       api.settle();
+      if(action==='parcel-step'){
+        tutorialStep()?.action();
+        return;
+      }
+      if(action==='parcel-atelier'){
+        if(starterOrderPending()&&firstCutComplete())openView('factory',0,null,{introduce:false});
+        return;
+      }
       if(view==='arcade'&&action.startsWith('games-')){
         if(action==='games-screen')content.scrollTop=0;
         mini.act(action.slice(6),id);
@@ -1376,10 +1395,12 @@ const WinterActivities = (() => {
         const count=action==='craft-route'?Math.min(capacity,routeSetShortage(factoryRouteFor(factoryRoute,state),id,state)):
           action==='craft-all'?capacity:action==='craft-10'?10:1;
         if(!count||count>capacity)return;
+        const firstParcel=id===0&&starterOrderPending()&&firstCutComplete()&&!state.crates[0];
         subtract(state.parts,recipeCosts(id,game),count);
         state.crates[id]+=count;
         changed('Собрано · «'+recipe.name+'» × '+fmt(count));
         api.highlightTarget(content,'#craft-set-'+id);
+        if(firstParcel)content.querySelector('#craft-set-0 [data-winter-action="parcel-step"]')?.focus({preventScroll:true});
       } else if(action==='depart'||action==='depart-twice'){
         const count=action==='depart-twice'?2:1;
         if(!hasExpress()||!validRoute(id)||!canBook(id,count))return;
@@ -1425,11 +1446,11 @@ const WinterActivities = (() => {
         if(!hasExpress()||!state.postcards.includes(id)||state.routeRewards[id]!==null)return;
         changed(grantRouteReward(id,true));
       } else if(action==='intro-submit'){
-        if(!starterOrderAvailable()||!state.crates[0])return;
+        if(!starterOrderPending()||!firstCutComplete()||!state.crates[0])return;
         state.crates[0]--;
         state.introOrder=true;
-        api.earn(250);
-        changed('Первая посылка отправлена · 250 подарков для мастерской.');
+        api.earn(starterReward);
+        changed('Первая посылка отправлена · '+api.giftLabel(starterReward)+' для мастерской.');
         content.querySelector('#resident-title')?.focus({preventScroll:true});
       } else if(action==='resident-change'){
         if(state.resident?.nextAt!==null)return;
@@ -1437,7 +1458,7 @@ const WinterActivities = (() => {
         schedule();
         refresh();
       } else if(action==='resident-start'){
-        if(starterOrderAvailable()||residentWaiting(Date.now())||
+        if(starterOrderPending()||residentWaiting(Date.now())||
           (state.resident?.nextAt===null&&(!choosingResident||state.resident.id===id)))return;
         const offers=residentOffers(game);
         if(!offers.includes(id))return;
@@ -1485,7 +1506,7 @@ const WinterActivities = (() => {
     function showViewLabels(){
       dialog.querySelectorAll('[data-winter-view]').forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.winterView===view)));
     }
-    function selectView(target,routeId=null){
+    function selectView(target,routeId=null,introduce=true){
       if(!tabs.some(([id])=>id===target)||target==='map'&&!hasExpress())target='contract';
       if(view==='arcade'&&target!=='arcade')mini.pauseRhythm();
       api.clearHighlight(content);
@@ -1497,7 +1518,7 @@ const WinterActivities = (() => {
       content.scrollTop=0;
       schedule();
       refresh();
-      api.introduce(view);
+      if(introduce)api.introduce(view);
       if(view==='letters')void api.communityLetters.refresh();
     }
     const tabBar=document.getElementById('winter-tabs');
@@ -1567,13 +1588,13 @@ const WinterActivities = (() => {
       if(view!=='arcade'||!mini.isRhythm()||event.repeat||event.ctrlKey||event.metaKey||event.altKey)return;
       if(mini.rhythmKey(event.code))event.preventDefault();
     });
-    function openView(target,id=-1,routeId=null){
+    function openView(target,id=-1,routeId=null,{introduce=true}={}){
       if(!dialog.open){
         dialog.showModal();
         cancelAnimationFrame(animation);
         animation=requestAnimationFrame(animate);
       }
-      selectView(target,routeId);
+      selectView(target,routeId,introduce);
       const anchor=target==='factory'?'#craft-set-'+id:target==='map'?
         id==='trip'?'#rail-operations':'#rail-stop-'+id:
         target==='contract'&&id==='resident'?'.resident-board':'';
@@ -1581,28 +1602,53 @@ const WinterActivities = (() => {
       if(item){
         if(target==='map'||target==='factory')api.highlightTarget(content,anchor);
         item.scrollIntoView({block:'start'});
-        const currentTrip=id==='trip'?item.querySelector('[data-winter-action="arrive"], #trip-time'):null;
-        (currentTrip||item.querySelector('button:not(:disabled)')||item.querySelector('[tabindex="-1"]')||item).focus({preventScroll:true});
+        const action=id==='trip'?item.querySelector('[data-winter-action="arrive"], #trip-time'):
+          !introduce&&target==='factory'?item.querySelector('[data-winter-action="parcel-step"], [data-winter-action="craft"]:not(:disabled)'):null;
+        (action||item.querySelector('button:not(:disabled)')||item.querySelector('[tabindex="-1"]')||item).focus({preventScroll:true});
       }else tabBar.querySelector('[aria-pressed="true"]')?.focus();
     }
-    function introAction(){
-      if(!game.owned[0]||state.introOrder)return null;
-      if(!state.games.miyeon.best.some(Boolean)){
-        return {key:'intro',ready:true,title:'Первый раскрой Миён',text:'Собери упаковку на листе и получи коробки для ателье.',
-          label:'К раскрою',action:()=>openMiniGame(5)};
+    function tutorialStep(){
+      if(!starterOrderPending())return null;
+      const step=(trainingStep,title,text,label,action,progress='')=>({trainingStep,title,text,label,action,progress});
+      const fromWorkshop=action=>()=>{
+        if(dialog.open)dialog.close();
+        action();
+      };
+      const packing=fromWorkshop(api.focusPacking);
+      const table=WorkshopPuzzles.paperLine;
+      if(!game.owned[table]){
+        const price=api.lineCost(table);
+        const priceLabel=api.giftLabel(price);
+        const purchase=api.lineAction(table);
+        return purchase.ready?{...step(2,'Купи упаковочный стол Миён',
+          'Стол сам выпускает подарки и делает коробки для наборов.','К станку',fromWorkshop(purchase.action),'Цена · '+priceLabel),purchaseLine:table}:
+          step(1,'Накопи '+priceLabel,'Нажимай на большую коробку. За каждое нажатие счётчик подарков растёт.',
+            'К упаковке',packing,integerFormat.format(game.balance)+' / '+priceLabel);
       }
-      if(state.crates[0]){
-        return {key:'intro',ready:true,title:'Первая посылка',text:'Сдай лунную коробку соседям и получи 250 подарков.',
-          label:'К заказу',action:()=>openView('contract')};
+      if(!firstCutComplete())return step(3,'Пройди первый раскрой Миён',
+        'Уложи детали на лист. За решение получишь коробки для первой посылки.','К раскрою',()=>{
+          if(openMiniGame(5))mini.act('paper-level',0);
+        });
+      if(state.crates[0])return step(5,'Сдай учебную посылку',
+        'Лунная коробка готова. Получишь '+api.giftLabel(starterReward)+' и откроешь заказы жителей.',
+        'К учебной посылке',()=>openView('contract','resident',null,{introduce:false}));
+
+      const cost=recipeCosts(0,game);
+      const missing=cost.flatMap((need,id)=>state.parts[id]<need?[id]:[]);
+      const stock=cost.flatMap((need,id)=>need?[parts[id].name+' '+Math.min(need,state.parts[id])+' / '+need]:[]).join(' · ');
+      const unowned=missing.find(id=>!parts[id].lines.some(line=>game.owned[line]));
+      if(unowned!==undefined){
+        const line=parts[unowned].lines[0];
+        const purchase=api.lineAction(line);
+        const title='Купи «'+api.lineName(line)+'»';
+        const text=parts[unowned].name+' нужны для лунной коробки. '+purchase.text;
+        const action=step(4,title,text,purchase.ready?'К станку':'К упаковке',purchase.ready?fromWorkshop(purchase.action):packing,stock);
+        return purchase.ready?{...action,purchaseLine:line}:action;
       }
-      const needs=recipeCosts(0,game).flatMap((count,i)=>count>state.parts[i]?
-        [{name:parts[i].name.toLowerCase(),count:count-state.parts[i],lines:parts[i].lines}]:[]);
-      const missingLine=needs.find(({lines})=>!lines.some(id=>game.owned[id]));
-      if(missingLine)return api.lineAction(missingLine.lines[0]);
-      return {key:'intro',ready:!needs.length,title:'Лунная коробка',
-        text:needs.length?'Для первой посылки нужно ещё: '+needs.map(need=>need.name+' ×'+need.count).join(', ')+'.':
-          'Собери первую посылку из деталей мастерской.',
-        label:'В ателье',action:()=>openView('factory',0)};
+      return step(4,'Собери лунную коробку',missing.length?
+        'Станки сами пополняют склад. Когда деталей хватит, нажми «Собрать лунную коробку» в ателье.':
+        'Детали уже на складе. Собери из них один набор в Подарочном ателье.',
+        'В ателье',()=>openView('factory',0,null,{introduce:false}),stock);
     }
     function firstTripGuide(now){
       if(state.postcards.includes(0))return null;
@@ -1617,20 +1663,17 @@ const WinterActivities = (() => {
           label:purchase.ready?purchase.label:'К упаковке',
           action:purchase.ready?purchase.action:api.focusPacking};
       }
-      const intro=introAction();
-      if(intro){
-        const paper=state.games.miyeon.best.some(Boolean);
-        if(state.resident?.nextAt===null&&paper){
-          const order=residentOrders[state.resident.id];
-          return {step:4,title:'Сдай принятый заказ',text:order.title+' · загляни в список деталей и наборов.',
-            label:'К заказу',action:()=>openView('contract','resident')};
-        }
-        return {...intro,step:!paper?2:state.crates[0]?4:3};
+      if(!state.introOrder&&state.resident?.nextAt===null){
+        const order=residentOrders[state.resident.id];
+        return {step:4,title:'Сдай принятый заказ',text:order.title+' · загляни в список деталей и наборов.',
+          label:'К заказу',action:()=>openView('contract','resident')};
       }
       if(!hasExpress())return {...api.lineAction(5),step:5,title:'Открой Новогодний экспресс'};
       return {...routeOffer(0),step:6,title:'Отправь первый рейс'};
     }
     function nextWorkshopGoal(now){
+      const lesson=tutorialStep();
+      if(lesson)return lesson;
       const pinned=pinnedRoutePlan(now);
       if(pinned){
         const step=pinned.next?.links[0];
@@ -1696,7 +1739,7 @@ const WinterActivities = (() => {
         label:'В ателье',action:()=>openView('factory',recipeId,id)};
     }
     function residentAction(now){
-      if(starterOrderAvailable())return null;
+      if(starterOrderPending())return null;
       if(state.resident?.nextAt===null){
         const order=residentOrders[state.resident.id];
         const ready=residentReady(state,order);
@@ -1768,7 +1811,7 @@ const WinterActivities = (() => {
         id!==state.pinnedRoute&&routes[id].from!==undefined&&!state.postcards.includes(id)&&state.postcards.includes(routes[id].from)).map(routeOffer):[];
       const mail=latestLetter()===undefined?null:{key:'mail',ready:true,title:'Пришло новогоднее письмо',
         text:'Запечатанный конверт ждёт в коллекции.',label:'К письмам',action:()=>openView('letters')};
-      return [mail,routeAction(now),...branches,introAction(),residentAction(now),readyPart<0?null:{
+      return [mail,routeAction(now),...branches,residentAction(now),readyPart<0?null:{
         key:'material-reward',ready:true,title:'Награда за мини-игру',text:parts[readyPart].name+
           ' · можно забрать '+fmt(Math.min(9999-state.parts[readyPart],state.partRewards[readyPart]))+' шт.',
         label:'В ателье',action:()=>openView('factory')
@@ -1795,7 +1838,7 @@ const WinterActivities = (() => {
       schedule();
       refresh();
     }
-    return {update,produce,orderCompleted,lineParts,rewardParts,workshopActions,pinnedRoutePlan,nextWorkshopGoal,unpinRoute,
+    return {update,produce,orderCompleted,lineParts,rewardParts,workshopActions,pinnedRoutePlan,nextWorkshopGoal,tutorialStep,unpinRoute,
       advanceTrips,expressStatus,handProgress:()=>handProgress(game),
       bonuses:()=>{
         const garden=gardenBonus();

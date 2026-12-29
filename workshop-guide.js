@@ -3,11 +3,13 @@
 const WorkshopGuide = (() => {
   const topics = {
     start:['Первые шаги в мастерской',
-      'Сначала накопи на упаковочный стол Миён. С ним подарки начнут прибавляться сами.',
+      'Собери и отправь первую посылку жителям. Подсказка над большой коробкой покажет, что делать дальше.',
       [
         ['Накопи 15 подарков','Нажимай на большую коробку, пока на счётчике не будет 15 подарков.'],
-        ['Купи стол Миён','Открой «Производство → Линии». Найди «Упаковочный стол Миён» и нажми «Купить».'],
-        ['Открой «Цели»','Нажми «Цели» над большой коробкой. В карточке «Следующая цель» есть кнопка, которая ведёт к следующему шагу.']
+        ['Купи стол Миён','Он начнёт выпускать подарки и детали для наборов, пока ты играешь.'],
+        ['Пройди первый раскрой','Уложи детали на лист и получи коробки на склад.'],
+        ['Собери лунную коробку','В ателье наборы собирают из деталей. Игра подскажет, каких деталей и станков ещё не хватает.'],
+        ['Сдай учебную посылку','Получи 250 подарков и открой остальные заказы жителей.']
       ]],
     actions:['Что делать дальше',
       'Открой карточку «Следующая цель» над списком действий. Прочитай, что нужно сделать, и нажми кнопку рядом.',
@@ -132,6 +134,7 @@ const WorkshopGuide = (() => {
     const image=document.getElementById('workshop-guide-art');
     const reminder=document.getElementById('workshop-guide-account');
     const start=document.getElementById('workshop-guide-start');
+    const footer=document.getElementById('workshop-guide-footer');
     const visitKey=seenKey+'-tabs';
     const visited=new Set();
     const firstVisitTopics=['factory','contract','letters'];
@@ -173,10 +176,11 @@ const WorkshopGuide = (() => {
       image.hidden=!art;
       if (art) image.src=art;
       reminder.hidden=!guest||topic!=='start';
-      start.hidden=topic!=='start'&&!introduction;
+      footer.hidden=topic!=='start'&&!introduction;
       start.textContent=topic==='start'?'К упаковке':'Понятно';
       dialog.showModal();
-      (start.hidden ? close : start).focus();
+      steps.parentElement.scrollTop=0;
+      (footer.hidden ? close : start).focus({preventScroll:true});
       return true;
     }
 

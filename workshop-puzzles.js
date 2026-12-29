@@ -605,7 +605,7 @@ const WorkshopPuzzles = (() => {
         }
         const boxes=first?api.reward(daily?paperDailyReward:18+level*4):null;
         result={score,text:first?(boxes.granted?'На склад добавлено коробок: '+boxes.granted+'. ':'Награда ждёт свободного места на складе. ')+
-          (daily?'Раскрой дня завершён.':'Заказ упакован.'+(completed(state.best)===5?' '+(api.rewardContext?.()??''):'')):daily?'Лучший результат сегодня: '+state.dayBest+' из 3 звёзд.':'Лучший результат: '+state.best[level]+' из 3 звёзд.'};
+          (daily?'Раскрой дня завершён.':'Раскрой завершён.'+(completed(state.best)===5?' '+(api.rewardContext?.()??''):'')):daily?'Лучший результат сегодня: '+state.dayBest+' из 3 звёзд.':'Лучший результат: '+state.best[level]+' из 3 звёзд.'};
       }else choosePiece(availablePiece());
       return true;
     }
@@ -637,7 +637,7 @@ const WorkshopPuzzles = (() => {
     }
     function field(){
       const sheet=result?completion(daily?'Раскрой дня готов':'Раскрой готов',result.text,result.score,
-        (daily?'':nextButton(prefix,level,state.best,'Следующий уровень'))+
+        (daily?'':(api.tutorialButton?.()??'')+nextButton(prefix,level,state.best,'Следующий уровень'))+
         (daily?command('paper-daily-restart',0,'Повторить'):command('paper-restart',level,'Повторить'))):
         boardMarkup();
       return '<section class="puzzle-panel paper-field" aria-label="Игровое поле"><div class="puzzle-panel-head"><h3 id="paper-board-title" tabindex="-1">'+

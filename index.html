@@ -9,7 +9,7 @@
 <title>MY, Happy New Year</title>
 <link rel="icon" href="gift.svg" type="image/svg+xml">
 <link rel="preload" href="fonts/open-sans-display.woff" as="font" type="font/woff" crossorigin>
-<link rel="stylesheet" href="style.css?v=23">
+<link rel="stylesheet" href="style.css?v=24">
 <link rel="stylesheet" href="moon-knots.css?v=2">
 <link rel="stylesheet" href="midnight-rehearsal.css">
 <link rel="stylesheet" href="workshop-puzzles.css">
@@ -28,10 +28,10 @@
 <script defer src="queencard-notes.js"></script>
 <script defer src="mono-notes.js"></script>
 <script defer src="midnight-rehearsal.js?v=2"></script>
-<script defer src="workshop-puzzles.js?v=2"></script>
-<script defer src="winter-games.js?v=9"></script>
+<script defer src="workshop-puzzles.js?v=3"></script>
+<script defer src="winter-games.js?v=10"></script>
 <script defer src="community-letters.js?v=4"></script>
-<script defer src="activities.js?v=12"></script>
+<script defer src="activities.js?v=13"></script>
 <script defer src="packing-events.js"></script>
 <script defer src="gift-rain.js"></script>
 <script defer src="toy-shelf.js?v=2"></script>
@@ -42,9 +42,9 @@
 <script defer src="account-save.js?v=3"></script>
 <script defer src="community-gift.js?v=3"></script>
 <script defer src="community-tree.js?v=7"></script>
-<script defer src="workshop-guide.js?v=19"></script>
+<script defer src="workshop-guide.js?v=20"></script>
 <script defer src="workshop-chat.js"></script>
-<script defer src="game.js?v=22"></script>
+<script defer src="game.js?v=23"></script>
 </head>
 <body>
 <header class="header">
@@ -106,8 +106,13 @@
         </div>
       </header>
       <aside class="first-steps" id="first-steps" aria-label="Первые шаги в мастерской" hidden>
-        <div><strong id="first-step-title" aria-live="polite"></strong><p id="first-step-progress"></p></div>
-        <button id="first-step-action" class="winter-button" type="button" hidden></button>
+        <div class="first-step-copy">
+          <small id="first-step-number"></small>
+          <strong id="first-step-title" aria-live="polite"></strong>
+          <p id="first-step-text"></p>
+          <p id="first-step-progress"></p>
+        </div>
+        <button id="first-step-action" class="winter-button" type="button"></button>
       </aside>
       <div class="score">
         <div class="score-value"><strong id="balance"><span id="balance-number">0</span><span id="balance-suffix"></span></strong><span id="unit">подарков</span></div>
@@ -662,8 +667,10 @@
       <p><strong>Сохрани прогресс в аккаунте</strong><br>Войди через Google или почту, чтобы продолжить игру на другом устройстве.</p>
       <button id="workshop-guide-login" type="button" class="guide-secondary">Войти в аккаунт</button>
     </div>
-    <button id="workshop-guide-start" type="button" class="winter-button" hidden>К упаковке</button>
   </div>
+  <footer id="workshop-guide-footer" hidden>
+    <button id="workshop-guide-start" type="button" class="winter-button">К упаковке</button>
+  </footer>
 </dialog>
 <div class="live" id="status" role="status"></div>
 </body>
