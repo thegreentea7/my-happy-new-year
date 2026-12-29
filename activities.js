@@ -121,7 +121,10 @@ const WinterActivities = (() => {
   const bookedRoute=(state,id)=>state.trip?.id===id||state.tripQueue.includes(id)||state.arrivedTrips.includes(id);
   const crateSpace=(state,recipe)=>Math.max(0,Number.MAX_SAFE_INTEGER-state.crates[recipe]-
     state.tripQueue.reduce((sum,id)=>sum+(routes[id].cargo[recipe]??0),0));
-  const recipeCosts=(id,game)=>WorkshopBoosts.recipeCosts(recipes[id].parts,id,game);
+  function recipeCosts(id,game){
+    const paperDiscount=game.winter.games.miyeon.best.filter(Boolean).length>=5?1:0;
+    return recipes[id].parts.map((need,part)=>part===0?Math.max(0,need-paperDiscount):need);
+  }
   function craftCapacity(id,game,cost=recipeCosts(id,game)){
     const state=game.winter;
     return cost.reduce((limit,needed,part)=>needed?Math.min(limit,Math.floor(state.parts[part]/needed)):limit,
@@ -844,11 +847,9 @@ const WinterActivities = (() => {
         if(!recipe.parts[i])return '';
         const total=needed*count, missing=state.parts[i]<total;
         const saved=(recipe.parts[i]-needed)*count;
-        const discount=needed===0?WorkshopBoosts.recipeLink(id,i,game.boosts):null;
-        const note=needed===0?'<small class="craft-waiver-note">'+
-          (discount?'Улучшение «'+discount.name+'»':'Бонус за «Раскрой Миён»')+' · −'+fmt(recipe.parts[i])+' шт. за набор</small>':
+        const note=needed===0?'<small class="craft-waiver-note">Бонус за «Раскрой Миён» · −'+fmt(recipe.parts[i])+' шт. за набор</small>':
           missing&&missingForRoute?'<small class="craft-part-shortage">Не хватает '+fmt(total-state.parts[i])+' шт.</small>':'';
-        const amount=needed?'<b class="item-row-value"'+(saved?' title="Улучшения экономят '+fmt(saved)+' шт."':'')+'>'+fmt(total)+' шт.</b>':
+        const amount=needed?'<b class="item-row-value"'+(saved?' title="Бонус за «Раскрой Миён» экономит '+fmt(saved)+' шт."':'')+'>'+fmt(total)+' шт.</b>':
           '<span class="item-row-value is-waived">Без расхода</span>';
         return '<li class="'+(missing?'missing':'enough')+'">'+factoryIcon(parts[i],24)+'<div>'+parts[i].name+note+'</div>'+amount+
           (missing?partLink(i):'')+'</li>';
