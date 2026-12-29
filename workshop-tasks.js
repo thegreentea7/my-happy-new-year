@@ -49,8 +49,6 @@ const WorkshopTasks = (() => {
       [1,4,8,16,32]),
     ...arcade('garden','Оранжерея Шухуа','Новых сортов выведено',0,games=>games.garden.discovered.length,
       [1,3,5,10,18]),
-    ...arcade('market','Биржа мандаринов','Подарков чистой прибыли',1,games=>games.market.profit,
-      [250,2500,12000]),
     ...track('postcards','rail','Открытки с маршрутов','Открыток получено',['rail'],game=>game.winter.postcards.length,
       [1,2,3,5,9]),
     ...track('runs','rail','Рейсы экспресса','Доставок завершено',['rail'],

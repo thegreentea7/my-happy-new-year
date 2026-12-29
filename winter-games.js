@@ -2,36 +2,27 @@
 
 const WinterGames = (() => {
   const gardenLine = 4;
-  const gameNames=['Выращивание ёлок','Биржа мандаринов','Лунные узлы','Репетиция полуночи','Бюро Юци','Раскрой Миён'];
-  const gameRequirements=[
-    [gardenLine,1],[WorkshopPuzzles.paperLine,2],[MoonKnots.line,1],
-    [MidnightRehearsal.line,1],[WorkshopPuzzles.plushLine,1],[WorkshopPuzzles.paperLine,1]
-  ];
-  const isUnlocked=(owned,id)=>{
-    const requirement=gameRequirements[id];
-    return Boolean(requirement&&owned[requirement[0]]>=requirement[1]);
-  };
-  const introductions=[
-    {art:'shuhua-greenhouse',start:'В оранжерею',
+  // Keep the existing IDs used by saved introductions, tasks, and route requirements.
+  const miniGames={
+    0:{title:'Выращивание ёлок',short:'Ёлки',line:gardenLine,art:'shuhua-greenhouse',start:'В оранжерею',
       instruction:'Открой «Семена», выбери ёлку и нажми на пустую грядку. Подожди, пока ёлка вырастет. Если хочешь вывести новый сорт, оставь пустую клетку рядом со взрослыми деревьями.',
       reward:'Пока взрослые ёлки стоят на грядках, они могут прибавлять подарки за клик или за секунду. Если появится новый сорт, собери с него семя, чтобы открыть рецепт.'},
-    {art:'market',start:'На биржу',
-      instruction:'Выбери товар и количество, затем нажми «Купить». Цена меняется каждую минуту. Перед продажей посмотри на итог сделки. Если он выше нуля, ты заработаешь подарки.',
-      reward:'Биржа забирает 8% от цены продажи. Ещё можно купить мандарины, хлопушки и мишуру и сдать их в заказе на праздничный набор.'},
-    {art:'moon-minnie',start:'К узорам',
+    2:{title:'Лунные узлы',short:'Узлы',line:MoonKnots.line,art:'moon-minnie',start:'К узорам',
       instruction:'Нажми на клетку, чтобы повернуть кусочек ленты. Собери из кусочков непрерывную дорожку от каждой катушки до подарка с таким же значком. Ленты с булавкой остаются на месте.',
       reward:'За первое решение уровня получишь ленты для ателье. Некоторые уровни открывают банты. Когда найдёшь бант, игра покажет его бонус и предложит активировать. Одновременно действует один бант.'},
-    {art:'rehearsal-soyeon',start:'К партитурам',
+    3:{title:'Репетиция полуночи',short:'Ритм',line:MidnightRehearsal.line,art:'rehearsal-soyeon',start:'К партитурам',
       instruction:'Дождись, пока середина подарка дойдёт до золотой черты, и нажми кнопку под его дорожкой. На клавиатуре используй пробел для одной дорожки и D, F, J слева направо для трёх.',
       reward:'Чтобы пройти уровень, набери 60% точности. За первое прохождение получишь ярлыки для ателье и бонус к нажатию на большой подарок.'},
-    {art:'yuqi-lost-and-found-v2',start:'Начать поиск',
+    4:{title:'Бюро Юци',short:'Бюро',line:WorkshopPuzzles.plushLine,art:'yuqi-lost-and-found-v2',start:'Начать поиск',
       instruction:'Прочитай приметы потерявшегося кролика и посмотри на игрушки спереди и сзади. Если кролики похожи, сравни их шарфы, нашивки и пуговицы.',
       reward:'За первое прохождение уровня получишь игрушки для наборов в ателье. Каждые четыре пройденных уровня дают +2% к производству этих игрушек.'},
-    {art:'miyeon-paper-atelier-v2',start:'Начать раскрой',
+    5:{title:'Раскрой Миён',short:'Раскрой',line:WorkshopPuzzles.paperLine,art:'miyeon-paper-atelier-v2',start:'Начать раскрой',
       instruction:'Бери по одной детали и перетаскивай её на свободные клетки листа. Чтобы повернуть деталь, выбери её и нажми стрелку над листом. Уложи все детали на лист.',
       reward:'За уровни получишь коробки для ателье и бумагу для подарка под общую ёлку. После пяти пройденных раскроев для каждого набора потребуется на одну коробку меньше.'}
-  ];
-  const helpFor=id=>introductions[id] ? {id,title:gameNames[id],...introductions[id]} : null;
+  };
+  const miniGameIds=Object.keys(miniGames).map(Number);
+  const isUnlocked=(owned,id)=>Boolean(miniGames[id]&&owned[miniGames[id].line]>0);
+  const helpFor=id=>miniGames[id]?{id,...miniGames[id]}:null;
   const trees = [
     {name:'Ель', grow:30, seeds:3},
     {name:'Сосна', grow:40, seeds:3},
@@ -78,26 +69,14 @@ const WinterGames = (() => {
   const maxPlots = stride*stride;
   const fieldLayout = owned => layouts.findLast(([count])=>owned>=count)||layouts[0];
   const fieldCells = ([,width,height]) => Array.from({length:width*height},(_,i)=>Math.floor(i/width)*stride+i%width);
-  const goods = [
-    {name:'Мандарины', base:18},
-    {name:'Хлопушки', base:33},
-    {name:'Мишура', base:52}
-  ];
-  const periods = [1,5,10];
   const seedCap = 99;
   const weedCycles = 3;
   const weedIcon = '<img class="mini-icon garden-sprite" src="art/minigames/garden-weed.webp" width="128" height="128" alt="">';
-  const stockCap = 25;
-  const hamper=[4,3,2];
-  const marketDay=WorkshopCalendar.day;
-  const minute = 60000;
   const clickLimit = 30;
   const productionLimit = 20;
   const integer = (value,cap,fallback=0) => Number.isSafeInteger(value)&&value>=0?Math.min(value,cap):fallback;
-  const decimal = new Intl.NumberFormat('ru-RU',{maximumFractionDigits:1});
-  const {compact:money,label:moneyLabel}=WorkshopNumbers;
+  const {label:moneyLabel}=WorkshopNumbers;
   const secondsLeft = (until,now) => Math.max(0,Math.ceil((until-now)/1000));
-  const marketSlot = now => Math.floor(now/minute);
   const icon = id => '<img class="mini-icon" src="art/minigames/item-'+id+'.webp" width="128" height="128" alt="">';
   const treeIcon = id => id<4?icon(id):'<img class="mini-icon garden-sprite" src="art/minigames/era-'+id+'.webp" width="128" height="128" alt="">';
   const command = (label,action,id,disabled=false,attributes='') =>
@@ -106,8 +85,6 @@ const WinterGames = (() => {
 
   function restore(source){
     const garden=source?.garden;
-    const previous=source?.market;
-    const stock=goods.map((_,i)=>integer(previous?.stock?.[i],stockCap));
     const seeds=trees.map((tree,i)=>integer(garden?.seeds?.[i],seedCap,tree.seeds||0));
     const modern=garden?.edition===2;
     const maxOwned=integer(garden?.maxOwned,60);
@@ -140,7 +117,7 @@ const WinterGames = (() => {
       return {id:attempt.id,cycles:Math.min(tree.cycles-1,attempt.cycles)};
     });
     return {
-      seenIntros:gameNames.slice(0,-1).flatMap((_,id)=>Array.isArray(source?.seenIntros)&&source.seenIntros.includes(id)?[id]:[]),
+      seenIntros:miniGameIds.filter(id=>id!==5&&Array.isArray(source?.seenIntros)&&source.seenIntros.includes(id)),
       moon:MoonKnots.restore(source?.moon),
       rhythm:MidnightRehearsal.restore(source?.rhythm),
       yuqi:WorkshopPuzzles.restoreYuqi(source?.yuqi),
@@ -148,13 +125,7 @@ const WinterGames = (() => {
       garden:{edition:2,seeds,plots,weeds,discovered,harvested,progress,maxOwned,purchasedSoils,hintLevels,
         weedCharge:integer(garden?.weedCharge,weedCycles-1),
         soil:purchasedSoils.includes(previousSoil)?previousSoil:0, frozenAt:integer(garden?.frozenAt,Number.MAX_SAFE_INTEGER),
-        paused:integer(garden?.paused,Number.MAX_SAFE_INTEGER)},
-      market:{
-        stock,
-        costs:goods.map((item,i)=>stock[i]?integer(previous?.costs?.[i],stock[i]*item.base*2):0),
-        profit:Number.isSafeInteger(previous?.profit)?previous.profit:0,
-        hamperDay:integer(previous?.hamperDay,Number.MAX_SAFE_INTEGER)
-      }
+        paused:integer(garden?.paused,Number.MAX_SAFE_INTEGER)}
     };
   }
 
@@ -180,21 +151,15 @@ const WinterGames = (() => {
     return first!==second&&Math.abs(first%stride-second%stride)<=1&&
       Math.abs(Math.floor(first/stride)-Math.floor(second/stride))<=1;
   }
-  function priceAt(id,slot){
-    const value=slot%997;
-    const factor=1+.34*Math.sin(value*.73+id*1.91)+.18*Math.cos(value*1.33+id*.64);
-    return Math.max(1,Math.round(goods[id].base*factor));
-  }
-
   function attach(games,api){
-    const {garden,market}=games;
+    const {garden}=games;
     const moon=MoonKnots.attach(games.moon,api.moon);
     const rhythm=MidnightRehearsal.attach(games.rhythm,api.rhythm);
     const plush=WorkshopPuzzles.attachYuqi(games.yuqi,api.plush);
     const paper=WorkshopPuzzles.attachMiyeon(games.miyeon,api.paper);
-    let screen=-1, seed=-1, selected=-1, batch=1, gardenPanel=0;
+    let screen=-1, seed=-1, selected=-1, gardenPanel=0;
     let moveFrom=-1, removing=-1, seedInfo=-1;
-    let renderedSlot=-1, renderedGrowth='', renderedSecond=-1, nextCycle=0;
+    let renderedGrowth='', renderedSecond=-1, nextCycle=0;
     const unlocked=()=>api.gameUnlocked(0);
     const ownedRecord=()=>Math.max(garden.maxOwned,api.lineOwned());
     const layout=()=>fieldLayout(ownedRecord());
@@ -309,10 +274,6 @@ const WinterGames = (() => {
         updated=true;
       }
       return advanceWeeds(cellIds,time)||updated;
-    }
-    function banner(name,title,text){
-      return '<div class="mini-banner"><img src="art/minigames/'+name+'.webp" width="1000" height="350" alt="">'+
-        '<div><h3>'+title+'</h3><p>'+text+'</p></div></div>';
     }
     function gardenTimer(index,state,compact=false){
       const label=compact?'':(state==='sprout'?'Всходы':'Рост')+' · ';
@@ -524,52 +485,9 @@ const WinterGames = (() => {
           '<span>Поле 5×5 · максимум</span>')+
         command('К линии Шухуа','lines',0,false,' class="garden-line-link"')+'</div></aside></div></div>';
     }
-    function tradeBasis(id,count){
-      return Math.round(market.costs[id]*count/market.stock[id]);
-    }
-    const signed=n=>(n>0?'+':'')+money(n);
-    const hamperReward=()=>450+Math.floor(Math.min(50000,api.rate()*12));
-    let marketItem=0;
-    function marketControls(now){
-      const slot=marketSlot(now);
-      renderedSlot=slot;
-      const cards=goods.map((item,i)=>{
-        const current=priceAt(i,slot);
-        const sell=Math.floor(current*.92);
-        const stock=market.stock[i];
-        const mean=stock?decimal.format(market.costs[i]/stock):'нет';
-        const prices=Array.from({length:6},(_,index)=>priceAt(i,slot-5+index));
-        const trend=current-prices.at(-2);
-        const chart=prices.map((value,index)=>'<i style="--quote-height:'+Math.round(100*value/Math.max(...prices))+
-          '%" title="'+(index===5?'Сейчас':(5-index)+' мин. назад')+' · '+value+'"></i>').join('');
-        const result=stock>=batch?sell*batch-tradeBasis(i,batch):null;
-        const noRoom=stock+batch>stockCap;
-        const noMoney=api.balance()<current*batch;
-        return '<article class="market-item'+(i===marketItem?' is-featured':'')+'"><header>'+icon(7+i)+'<div><h4>'+item.name+'</h4><p>Цена покупки · <strong>'+money(current)+'</strong>'+
-          '<span class="market-trend '+(trend<0?'is-down':'')+'">'+(trend>0?'+':'')+trend+' за минуту</span></p></div></header>'+
-          '<div class="market-chart" role="img" aria-label="Последние 6 цен: '+prices.join(', ')+'">'+chart+'</div>'+
-          '<dl><div><dt>На складе</dt><dd>'+stock+' / '+stockCap+'</dd></div><div><dt>Средняя закупка</dt><dd>'+mean+'</dd></div></dl>'+
-          '<div class="market-trades">'+command('Купить ×'+batch+' · '+money(current*batch),'buy',i,noRoom||noMoney)+
-          command('Продать ×'+batch+' · '+money(sell*batch)+(result===null?'':' <small>Итог '+signed(result)+'</small>'),'sell',i,stock<batch)+'</div>'+
-          (noRoom?'<small>На складе нет места для этой партии</small>':noMoney?'<small>Не хватает подарков на покупку</small>':'')+'</article>';
-      }).join('');
-      const net=(market.profit>0?'+':'')+moneyLabel(market.profit);
-      const products='<nav class="market-products" aria-label="Товары биржи">'+goods.map((good,id)=>
-        command(good.name,'market-item',id,false,' aria-pressed="'+(id===marketItem)+'"')).join('')+'</nav>';
-      const sent=market.hamperDay===marketDay(now);
-      const ready=hamper.every((count,id)=>market.stock[id]>=count);
-      return banner('market','Биржа мандаринов','Покупай товары за подарки и продавай, когда цена поднимется. Котировки меняются каждую минуту.')+
-        '<div class="market-strip"><span>Баланс <b>'+moneyLabel(api.balance())+'</b></span><span>Итог сделок <b>'+net+'</b></span>'+
-        '<span>До смены цен <b id="market-clock">…</b></span></div>'+
-        '<div class="market-batches" aria-label="Размер партии"><b>Партия</b>'+periods.map(value=>
-          command('×'+value,'batch',value,false,' aria-pressed="'+(batch===value)+'"')).join('')+'</div>'+
-        products+'<div class="market-list">'+cards+'</div><p class="mini-hint">Итог продажи уже учитывает удержание 8% и стоимость закупки партии.</p>'+
-        '<section class="market-hamper"><div><h4>Заказ на праздничный набор</h4><p>Мандарины ×4 · хлопушки ×3 · мишура ×2</p></div>'+
-        (sent?'<strong>Сегодня отправлен ✓</strong>':command('Сдать · +'+money(hamperReward())+' подарков','hamper',0,!ready))+'</section>';
-    }
     function markup(){
       const now=Date.now();
-      const available=gameNames.map((_,id)=>id).filter(api.gameUnlocked);
+      const available=miniGameIds.filter(api.gameUnlocked);
       if(!available.length){
         return '<section class="mini-games-locked"><h3>Мини-игры пока закрыты</h3>'+
           '<p>Купи упаковочный стол Миён, чтобы открыть первую игру. Остальные будут появляться по мере покупки станков.</p>'+
@@ -577,10 +495,10 @@ const WinterGames = (() => {
       }
       if(!available.includes(screen))openGame(available[0]);
       return '<nav class="mini-tabs" aria-label="Новогодние мини-игры">'+
-        available.map(i=>command('<span class="mini-tab-full">'+gameNames[i]+'</span><span class="mini-tab-short" aria-hidden="true">'+
-          ['Ёлки','Биржа','Узлы','Ритм','Бюро','Раскрой'][i]+'</span>','screen',i,false,
-          ' aria-label="'+gameNames[i]+'" aria-pressed="'+(screen===i)+'"')).join('')+
-        '</nav>'+[gardenControls,marketControls,moon.markup,rhythm.markup,plush.markup,paper.markup][screen](now);
+        available.map(i=>command('<span class="mini-tab-full">'+miniGames[i].title+'</span><span class="mini-tab-short" aria-hidden="true">'+
+          miniGames[i].short+'</span>','screen',i,false,
+          ' aria-label="'+miniGames[i].title+'" aria-pressed="'+(screen===i)+'"')).join('')+
+        '</nav>'+({0:gardenControls,2:moon.markup,3:rhythm.markup,4:plush.markup,5:paper.markup})[screen](now);
     }
     function live(now,root){
       if(screen<0)return;
@@ -611,58 +529,6 @@ const WinterGames = (() => {
             label.querySelector('.plant-meter i').style.width=Math.round(100*progress)+'%';
           }
         });
-      }else{
-        const slot=marketSlot(now);
-        if(renderedSlot!==slot){api.refresh();return;}
-        const label=root.querySelector('#market-clock');
-        const remaining=secondsLeft((slot+1)*minute,now);
-        const text=Math.floor(remaining/60)+':'+String(remaining%60).padStart(2,'0');
-        if(label&&label.textContent!==text)label.textContent=text;
-      }
-    }
-    function sendHamper(now){
-      const today=marketDay(now);
-      if(market.hamperDay===today||!hamper.every((count,id)=>market.stock[id]>=count))return;
-      const basis=hamper.reduce((total,count,id)=>total+tradeBasis(id,count),0);
-      const reward=hamperReward();
-      if(!api.sell(reward,basis)){api.tell('На счёте нет места для награды');return;}
-      hamper.forEach((count,id)=>{
-        market.costs[id]-=tradeBasis(id,count);
-        market.stock[id]-=count;
-      });
-      market.hamperDay=today;
-      market.profit=Math.max(-Number.MAX_SAFE_INTEGER,Math.min(Number.MAX_SAFE_INTEGER,market.profit+reward-basis));
-      api.changed('Праздничный набор отправлен · результат '+signed(reward-basis)+' подарков.');
-    }
-    function trade(id,buy,now){
-      if(!goods[id])return;
-      const slot=marketSlot(now);
-      if(slot!==renderedSlot){
-        api.tell('Цены обновились. Проверь новую сумму перед сделкой');
-        api.refresh();
-        return;
-      }
-      const price=priceAt(id,slot);
-      if(buy){
-        const total=price*batch;
-        if(market.stock[id]+batch>stockCap||!api.spend(total))return;
-        market.stock[id]+=batch;
-        market.costs[id]+=total;
-        api.changed('Куплено '+batch+' шт. за '+money(total)+' подарков');
-      }else{
-        const stock=market.stock[id];
-        if(stock<batch)return;
-        const revenue=Math.floor(price*.92)*batch;
-        const basis=tradeBasis(id,batch);
-        if(!api.sell(revenue,basis)){
-          api.tell('На счёте нет места для подарков от продажи');
-          return;
-        }
-        market.costs[id]-=basis;
-        market.stock[id]-=batch;
-        const profit=revenue-basis;
-        market.profit=Math.min(Number.MAX_SAFE_INTEGER,Math.max(-Number.MAX_SAFE_INTEGER,market.profit+profit));
-        api.changed('Продано '+batch+' шт. за '+money(revenue)+' подарков · результат '+(profit>0?'+':'')+money(profit));
       }
     }
     function act(action,id){
@@ -689,13 +555,6 @@ const WinterGames = (() => {
       }
       if(screen===2){
         if(action.startsWith('moon-'))moon.act(action.slice(5),id,now);
-        return;
-      }
-      if(screen===1){
-        if(action==='batch'&&periods.includes(id)){batch=id;api.refresh();}
-        else if(action==='market-item'&&goods[id]){marketItem=id;api.refresh();}
-        else if(action==='buy'||action==='sell')trade(id,action==='buy',now);
-        else if(action==='hamper')sendHamper(now);
         return;
       }
       if(action==='garden-panel'&&Number.isInteger(id)&&id>=0&&id<3){
@@ -838,7 +697,7 @@ const WinterGames = (() => {
       if(id===2)moon.act('level',MoonKnots.dailyId,Date.now());
       else if(id===5)paper.act('daily',0);
     }
-    return {markup,live,act,advance,openGame,openDaily,introduction,dismissIntroduction,isGarden:()=>screen===0,isMarket:()=>screen===1,isMoon:()=>screen===2,
+    return {markup,live,act,advance,openGame,openDaily,introduction,dismissIntroduction,isGarden:()=>screen===0,isMoon:()=>screen===2,
       isRhythm:()=>screen===3,isPaper:()=>screen===5,rhythmKey:rhythm.key,pauseRhythm:rhythm.pause,rhythmVolume:rhythm.setVolume};
   }
   return {restore,attach,gardenBonus,gardenLine,helpFor,isUnlocked};

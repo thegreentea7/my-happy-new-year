@@ -63,7 +63,7 @@ const WinterActivities = (() => {
       cargo:[0,36,32,28,0,24],seconds:720,stations:[8,9,10],cards:0,from:2,pin:[55,83],reward:[15,9],
       miniGoals:[
         ['Соён','Песня с точностью 80%',1,g=>g.rhythm.best.slice(3).some(score=>score>=80)?1:0,3],
-        ['Юци','8 дел',8,g=>g.yuqi.best.filter(Boolean).length,4],
+        ['Юци','8 уровней Бюро Юци',8,g=>g.yuqi.best.filter(Boolean).length,4],
         ['Шухуа','5 новых сортов',5,g=>g.garden.discovered.length,0]
       ],
       postcard:'station-market',scene:'Пять участниц i-dle собирают для ярмарки подарки с ярлыками, красным кроликом, ёлочками и открытками.'}
@@ -79,7 +79,7 @@ const WinterActivities = (() => {
     ['Миён','8 раскроев',8,g=>g.miyeon.best.filter(Boolean).length,5],
     ['Минни','10 лунных узоров',10,g=>g.moon.best.filter(Boolean).length,2],
     ['Соён','1 песня на 60%',1,g=>g.rhythm.best.slice(3).filter(score=>score>=60).length,3],
-    ['Юци','5 дел',5,g=>g.yuqi.best.filter(Boolean).length,4],
+        ['Юци','5 уровней Бюро Юци',5,g=>g.yuqi.best.filter(Boolean).length,4],
     ['Шухуа','3 новых сорта',3,g=>g.garden.discovered.length,0]
   ];
   const productionOptions={
@@ -350,7 +350,7 @@ const WinterActivities = (() => {
       permanentProductionBonus:valid.permanentProductionBonus===10||valid.festival===true?10:0
     };
   }
-  const quantity=(values,need)=>need.every((item,i)=>values[i]>=item);
+  const quantity=(values,need,count=1)=>need.every((item,i)=>values[i]>=item*count);
   const subtract=(values,need,count=1)=>need.forEach((item,i)=>{values[i]-=item*count;});
   const statusText=(done,total)=>done+' / '+total;
   const integerFormat=new Intl.NumberFormat('ru-RU',{maximumFractionDigits:0});
@@ -392,7 +392,7 @@ const WinterActivities = (() => {
     const aheadOfQueue=()=>state.trip?[...deliveredRoutes(),state.trip.id]:deliveredRoutes();
     const plannedRoutes=()=>[...aheadOfQueue(),...state.tripQueue];
     const railSpaces=()=>railCapacity-state.arrivedTrips.length-state.tripQueue.length-Number(Boolean(state.trip));
-    const canBook=id=>railSpaces()>0&&routeIsUnlocked(id,game,plannedRoutes())&&quantity(state.crates,routes[id].cargo);
+    const canBook=(id,count=1)=>railSpaces()>=count&&routeIsUnlocked(id,game,plannedRoutes())&&quantity(state.crates,routes[id].cargo,count);
     function canCancelTrip(index){
       const planned=aheadOfQueue();
       return state.tripQueue.every((id,i)=>{
@@ -423,9 +423,13 @@ const WinterActivities = (() => {
     }
     function expressStatus(now){
       if(!hasExpress())return null;
-      if(state.trip)return {text:clock(secondsLeft(state.trip.arrival-now)),label:'До прибытия: '+routes[state.trip.id].name};
       const ready=state.arrivedTrips.length;
-      return ready?{text:'Награды · '+ready,label:'Рейсов прибыло: '+ready}:{text:'На станции',label:'Экспресс на станции'};
+      if(state.trip){
+        const time=clock(secondsLeft(state.trip.arrival-now));
+        return {text:time,label:routes[state.trip.id].name+' · до прибытия '+time,ready,inTransit:true};
+      }
+      return ready?{text:'Награды · '+ready,label:'Рейсов с наградой: '+ready,ready}:
+        {text:'На станции',label:'Экспресс на станции',ready};
     }
     let detailMode='', detailKey='', detailTrigger=null;
     let view=hasExpress()?'map':'contract', paintKey='', factoryRoute=null;
@@ -472,7 +476,7 @@ const WinterActivities = (() => {
       };
     }
     const mini=WinterGames.attach(state.games,{
-      balance:()=>game.balance,rate:api.rate,
+      balance:()=>game.balance,
       gameUnlocked:id=>WinterGames.isUnlocked(game.owned,id),
       lineOwned:()=>game.owned[WinterGames.gardenLine],
       openLine:id=>{
@@ -520,7 +524,7 @@ const WinterActivities = (() => {
       focusBed:()=>content.querySelector('#garden-detail-title')?.focus({preventScroll:true}),
       focusGardenPanel:()=>(content.querySelector('#garden-panel-title')||content.querySelector('#garden-panel-scroll'))?.focus(),
       focusSeedInfo:id=>content.querySelector('[data-winter-action="games-seed-info"][data-key="'+id+'"]')?.focus({preventScroll:true}),
-      spend:api.spend, sell:api.sell,
+      spend:api.spend,
       changed,
       tell:announce,
       refresh:()=>{schedule();refresh();}
@@ -708,6 +712,9 @@ const WinterActivities = (() => {
     function routeCard(route,id){
       const taken=state.postcards.includes(id), canDepart=canBook(id);
       const planned=state.tripQueue.filter(route=>route===id).length;
+      const underway=state.trip?.id===id;
+      const arrivals=state.arrivedTrips.filter(route=>route===id).length;
+      const canDepartTwice=canDepart&&canBook(id,2);
       const receipt=state.routeRewards[id];
       const [minutes,xp]=route.reward;
       const cover=taken?routeImage(route):'<div class="route-sealed"><span class="route-lock" aria-hidden="true"></span><strong>Открытка закрыта</strong><small>Откроется после рейса</small></div>';
@@ -730,12 +737,21 @@ const WinterActivities = (() => {
         '<span>'+(receipt===null?'За первый рейс · открытка и взнос для общей ёлки'+experienceText(routeExperience(xp)):
           'Доставок · '+fmt(state.routeRuns[id])+' · за первый рейс получено '+api.giftLabel(receipt))+'</span>'+
         (partBonuses.length?'<span class="route-workshop-bonus">'+(taken?'Действует постоянно · ':'После первого рейса · ')+partBonuses.join(' · ')+'</span>':'')+'</div></div>';
-      const buttons=(planned?'<p class="route-current">В очереди · '+planned+'</p>':'')+
-        button(state.trip?'В очередь':taken?'Отправить повторно':'Отправить экспресс','depart',id,!canDepart);
+      const stages=[underway?'В пути':'',planned?'В очереди · '+planned:'',arrivals?'Награды · '+arrivals:''].filter(Boolean);
+      const repeat=underway||planned||arrivals;
+      const departLabel=state.trip?(repeat?'Ещё один в очередь':'В очередь'):
+        taken||arrivals?'Отправить повторно':'Отправить экспресс';
+      const buttons=(stages.length?'<p class="route-current">'+stages.join(' · ')+'</p>':'')+
+        button(departLabel,'depart',id,!canDepart)+
+        (canDepartTwice?button(state.trip?'Добавить 2 рейса в очередь':'Отправить дважды','depart-twice',id):'');
       const pinned=state.pinnedRoute===id;
       const stamp=game.events?.stamps.includes(id)?
         '<span class="route-picture-stamp" tabindex="0" role="img" aria-label="Штамп «Северное сияние»" title="Штамп «Северное сияние»">'+
         '<img src="art/events/aurora-seal.webp" width="22" height="22" alt=""></span>':'';
+      const cargoWarning=canDepart&&state.pinnedRoute!==id?
+        pinnedWarning(route.cargo.flatMap((count,recipe)=>count?[['crates',recipe,count]]:[])):'';
+      const doubleWarning=canDepartTwice&&state.pinnedRoute!==id&&!cargoWarning?
+        pinnedWarning(route.cargo.flatMap((count,recipe)=>count?[['crates',recipe,count*2]]:[]),'При отправке двух рейсов. '):'';
       const footer=buttons+(taken&&receipt===null?button('Забрать первую награду','route-reward',id):'');
       return '<article class="winter-card route-card'+(taken?' route-unlocked':'')+(pinned?' route-pinned':'')+'" id="rail-stop-'+id+'"><div class="route-cover">'+cover+
         '<div class="route-picture-tools">'+routePictureControls(id,taken,pinned)+reward+stamp+'</div></div><div class="route-card-body">'+
@@ -743,7 +759,7 @@ const WinterActivities = (() => {
         '<span class="route-time-tip" id="rail-time-'+id+'" role="tooltip">Время в пути · '+clock(route.seconds)+'</span></div></div>'+
         '<p class="route-place">'+route.place+'</p>'+routeSeriesProgress(route)+
         '<h4>Груз для рейса</h4>'+cargo+routeRequirements(id,taken)+
-        (canDepart&&state.pinnedRoute!==id?pinnedWarning(route.cargo.flatMap((count,recipe)=>count?[['crates',recipe,count]]:[])):'')+
+        cargoWarning+doubleWarning+
         '<div class="route-footer">'+footer+'</div></div></article>';
     }
     function railMap(){
@@ -771,7 +787,7 @@ const WinterActivities = (() => {
       });
       return '<section class="rail-map" aria-labelledby="rail-map-title"><header><h3 id="rail-map-title">Карта экспресса</h3><span>Открытки <b>'+unlocked+' / '+routes.length+'</b></span></header>'+
         '<div class="rail-introduction"><blockquote>По заснеженным рельсам i-dle везут Неверлендам подарки, а с каждой остановки домой летит открытка</blockquote>'+
-        '<p>Собери наборы и отправь экспресс. Пока один рейс в пути, другие можно добавить в очередь. Их груз сразу откладывается, а следующий рейс уезжает по прибытии предыдущего, даже если игра закрыта.</p></div>'+
+        '<p>Для каждого рейса нужен отдельный груз. Если наборов хватает, один маршрут можно отправить несколько раз. Следующий рейс уедет сам, а награда за предыдущий будет ждать в списке прибывших.</p></div>'+
         '<div class="rail-map-art"><img src="art/express-map.webp" alt="Карта заснеженных городов, бухт и горных остановок экспресса" width="1440" height="720">'+
         '<svg viewBox="0 0 100 100" preserveAspectRatio="none" class="rail-track" aria-hidden="true">'+track+'</svg>'+stops.map(stop=>stop.pin).join('')+'</div>'+
         '<ol class="rail-stops" aria-label="Остановки экспресса">'+stops.map(stop=>stop.legend).join('')+'</ol></section>';
@@ -787,7 +803,7 @@ const WinterActivities = (() => {
         progress(0,routes[trip.id].seconds,'Рейс в пути'),'','winter-transit'):'';
       const arrived=state.arrivedTrips.length?'<section class="winter-card rail-arrivals"><h3>Прибывшие рейсы</h3><ol>'+
         state.arrivedTrips.map((id,index)=>'<li><div><span>'+routes[id].name+'</span>'+
-          (!index?button(state.postcards.includes(id)?'Забрать подарки':'Забрать открытку и награду','arrive',id):'')+
+          (!index?button(state.postcards.includes(id)?'Забрать подарки':'Забрать открытку и награду','arrive',id):'<small>Награда ждёт</small>')+
           '</div></li>').join('')+'</ol></section>':'';
       const queue=state.tripQueue.length?'<section class="winter-card rail-queue"><h3>Очередь рейсов</h3><ol>'+
         state.tripQueue.map((id,index)=>'<li><div><span>'+routes[id].name+'</span>'+
@@ -977,9 +993,9 @@ const WinterActivities = (() => {
       return lost.length?'Для «'+routes[state.pinnedRoute].name+'» понадобится ещё: '+
         lost.map(({name,lost})=>name.toLowerCase()+' ×'+fmt(lost)).join(' · '):'';
     }
-    function pinnedWarning(cargo){
+    function pinnedWarning(cargo,prefix=''){
       const text=pinnedWarningText(cargo);
-      return text?'<p class="pinned-cargo-warning">'+text+'</p>':'';
+      return text?'<p class="pinned-cargo-warning">'+prefix+text+'</p>':'';
     }
     function orderHero(id,kind,title,description,details){
       return '<header class="orders-hero orders-hero-'+kind+'">'+
@@ -1172,7 +1188,6 @@ const WinterActivities = (() => {
       const html=views[view]();
       dialog.classList.toggle('is-arcade',view==='arcade');
       dialog.classList.toggle('is-garden',view==='arcade'&&mini.isGarden());
-      dialog.classList.toggle('is-market',view==='arcade'&&mini.isMarket());
       dialog.classList.toggle('is-moon',view==='arcade'&&mini.isMoon());
       dialog.classList.toggle('is-rehearsal',view==='arcade'&&mini.isRhythm());
       if(html!==paintKey){
@@ -1365,13 +1380,17 @@ const WinterActivities = (() => {
         state.crates[id]+=count;
         changed('Собрано · «'+recipe.name+'» × '+fmt(count));
         api.highlightTarget(content,'#craft-set-'+id);
-      } else if(action==='depart'){
-        if(!hasExpress()||!validRoute(id)||!canBook(id))return;
+      } else if(action==='depart'||action==='depart-twice'){
+        const count=action==='depart-twice'?2:1;
+        if(!hasExpress()||!validRoute(id)||!canBook(id,count))return;
         const queued=Boolean(state.trip);
-        subtract(state.crates,routes[id].cargo);
+        subtract(state.crates,routes[id].cargo,count);
         state.tripQueue.push(id);
+        if(count===2)state.tripQueue.push(id);
         if(!queued)startNextTrip(Date.now());
-        changed(queued?'Рейс «'+routes[id].name+'» добавлен в очередь. Груз отложен.':
+        changed(count===2?(queued?'Два рейса «'+routes[id].name+'» добавлены в очередь.':
+          'Первый рейс отправился. Второй поедет сразу после него.'):
+          queued?'Рейс «'+routes[id].name+'» добавлен в очередь. Груз отложен.':
           'Экспресс отправился. Он доедет, даже если закрыть игру.');
         if(!queued){
           content.querySelector('#trip-time')?.focus({preventScroll:true});
@@ -1394,7 +1413,10 @@ const WinterActivities = (() => {
         changed((repeat?'Повторная доставка завершена. ':'Открытка «'+routes[id].name+'» получена. ')+grantRouteReward(id,!repeat,true));
         const next=content.querySelector('[data-winter-action="arrive"]');
         if(next)next.focus({preventScroll:true});
-        else{
+        else if(state.trip){
+          content.querySelector('#trip-time')?.focus({preventScroll:true});
+          content.querySelector('.winter-transit')?.scrollIntoView({block:'start'});
+        }else{
           const stop=document.getElementById('rail-stop-'+id);
           stop?.querySelector('h3').focus({preventScroll:true});
           stop?.scrollIntoView({block:'start'});
@@ -1559,7 +1581,8 @@ const WinterActivities = (() => {
       if(item){
         if(target==='map'||target==='factory')api.highlightTarget(content,anchor);
         item.scrollIntoView({block:'start'});
-        (item.querySelector('button:not(:disabled)')||item.querySelector('[tabindex="-1"]')||item).focus({preventScroll:true});
+        const currentTrip=id==='trip'?item.querySelector('[data-winter-action="arrive"], #trip-time'):null;
+        (currentTrip||item.querySelector('button:not(:disabled)')||item.querySelector('[tabindex="-1"]')||item).focus({preventScroll:true});
       }else tabBar.querySelector('[aria-pressed="true"]')?.focus();
     }
     function introAction(){
@@ -1807,6 +1830,11 @@ const WinterActivities = (() => {
       treeRecipe:()=>recipeCosts(3,game).flatMap((count,id)=>count?[parts[id].name.toLowerCase()+' ×'+count]:[]).join(' · '),
       openTreeRecipe:()=>openView('factory',3),
       openRail:()=>openView('map'),openFactory:()=>openView('factory'),
+      openExpress:()=>{
+        if(!hasExpress())return;
+        if(advanceTrips(Date.now()))api.changed();
+        openView('map','trip');
+      },
       routeName:id=>routes[id].name,
       openPostcard:id=>{if(state.postcards.includes(id))openDetail('postcard',id);}
     };
