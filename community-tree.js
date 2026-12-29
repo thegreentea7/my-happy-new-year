@@ -5,6 +5,7 @@ const CommunityTree = (() => {
   const clock=new Intl.DateTimeFormat('ru-RU',{day:'numeric',month:'long',hour:'2-digit',minute:'2-digit',timeZone:'Europe/Moscow'});
   const percentage=new Intl.NumberFormat('ru-RU',{style:'percent',maximumFractionDigits:4});
   const set=(node,text)=>{if(node.textContent!==text)node.textContent=text;};
+  const defaultRibbon={id:'none',name:'Бант коробки'};
   const report={
     sign_in_required:'Войди в аккаунт, чтобы сделать взнос.',
     insufficient_tree_gifts:'Столько подарков для ёлки сейчас нет. Выбери меньшую сумму или дождись пополнения.',
@@ -53,40 +54,42 @@ const CommunityTree = (() => {
     function giftStyle(paper,ribbon){
       const design=state?.styles?.wrapping;
       const bows=state?.styles?.ribbon;
-      return [design?.find(option=>option.id===paper)??design?.[0],
-        ribbon==='none'?{id:'none',name:'Без банта'}:bows?.find(option=>option.id===ribbon)??bows?.[0]];
+      return [design?.find(option=>option.id===paper)??design?.[0],bows?.find(option=>option.id===ribbon)];
     }
     function palettes(){
       if(!state)return;
       const progress=api.designProgress();
       for(const [kind,designs] of Object.entries(state.styles)){
-        const choices=designs.filter(design=>kind==='wrapping'?progress.paper>=design.unlockAt:progress.bows[design.unlockAt-1]>0);
+        const unlocked=designs.filter(design=>kind==='wrapping'?progress.paper>=design.unlockAt:progress.bows[design.unlockAt-1]>0);
+        const choices=kind==='ribbon'?[defaultRibbon,...unlocked]:unlocked;
         const panel=el(kind+'-swatches');
         if(!choices.some(choice=>choice.id===form.elements[kind].value))form.elements[kind].value=choices[0]?.id??'none';
         const signature=choices.map(choice=>choice.id).join(',');
         if(panel.dataset.choices===signature)continue;
         panel.dataset.choices=signature;
         panel.replaceChildren();
-        if(kind==='ribbon')el('ribbon-empty').hidden=Boolean(choices.length);
+        if(kind==='ribbon')el('ribbon-empty').hidden=Boolean(unlocked.length);
         for(const choice of choices){
           const swatch=document.createElement('button');
           swatch.type='button';
           swatch.className='community-swatch';
           swatch.dataset.choice=kind;
           swatch.dataset.value=choice.id;
-          swatch.style.setProperty('--swatch',choice.color);
-          swatch.setAttribute('aria-label',choice.name);
+          if(choice.color)swatch.style.setProperty('--swatch',choice.color);
           swatch.setAttribute('aria-pressed','false');
-          const picture=document.createElement(kind==='wrapping'?'i':'img');
-          if(kind==='wrapping'){
-            picture.className='community-paper-print';
-            picture.style.backgroundImage='url("'+choice.src+'")';
+          const picture=document.createElement(choice===defaultRibbon?'span':'img');
+          if(choice===defaultRibbon){
+            picture.className='community-swatch-symbol';
+            picture.textContent='✦';
             picture.setAttribute('aria-hidden','true');
           }else{
-            picture.src=choice.src;
+            picture.src=kind==='wrapping'?CommunityGift.artFor(choice.id):choice.src;
             picture.alt='';
+            picture.loading='lazy';
           }
-          swatch.append(picture);
+          const name=document.createElement('span');
+          name.textContent=choice.name;
+          swatch.append(picture,name);
           panel.append(swatch);
         }
       }
@@ -134,11 +137,11 @@ const CommunityTree = (() => {
         item.className='community-box';
         item.dataset.gift=String(box.id);
         item.setAttribute('aria-label','Открыть бирку · '+box.name+' · '+exact(box.amount));
-        const art=document.createElement('img');
-        art.alt='';
-        art.draggable=false;
+        const art=document.createElement('span');
+        art.className='community-gift-art';
+        art.setAttribute('aria-hidden','true');
         const [paper,ribbon]=giftStyle(box.wrapping,box.ribbon);
-        CommunityGift.thumbnail(paper,ribbon).then(src=>{art.src=src;});
+        CommunityGift.paint(art,paper,ribbon);
         item.append(art);
         nodes.set(box.id,item);
         fragment.append(item);
@@ -199,7 +202,17 @@ const CommunityTree = (() => {
     function giftPreview(){
       const paper=form.elements.wrapping.value, ribbon=form.elements.ribbon.value;
       const [wrap,bow]=giftStyle(paper,ribbon);
+      const preview=el('preview');
+      const backdrop=api.giftBackdrop();
+      if(backdrop){
+        preview.dataset.albumBackdrop='';
+        preview.style.setProperty('--community-backdrop','url("'+backdrop+'")');
+      }else{
+        delete preview.dataset.albumBackdrop;
+        preview.style.removeProperty('--community-backdrop');
+      }
       CommunityGift.paint(el('preview-box'),wrap,bow);
+      set(el('preview-name'),[wrap?.name,bow?.name].filter(Boolean).join(' · '));
       for(const swatch of form.querySelectorAll('[data-choice]')){
         swatch.setAttribute('aria-pressed',String(form.elements[swatch.dataset.choice].value===swatch.dataset.value));
       }
