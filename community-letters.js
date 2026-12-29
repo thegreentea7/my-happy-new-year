@@ -19,10 +19,10 @@ const CommunityLetters = (() => {
     letter_review_forbidden:'Модерация доступна владельцу игры.'
   };
 
-  function envelope(key){
+  function envelope(key,className='community-letter-envelope'){
     const design=designs.get(key)||designs.get(defaultDesign);
     const image=document.createElement('img');
-    image.className='community-letter-envelope';
+    image.className=className;
     image.src='art/letters/envelopes/'+design.art+'.webp';
     image.width=540;
     image.height=360;
@@ -218,32 +218,17 @@ const CommunityLetters = (() => {
         errors[result.error]||'Решение пока не сохранилось. Попробуй ещё раз.',!result.ok);
     });
 
-    dialog.addEventListener('close',()=>trigger?.focus({preventScroll:true}));
+    dialog.addEventListener('close',()=>{
+      const target=trigger?.isConnected?trigger:mode==='read'&&trigger?.dataset.key?
+        document.querySelector('[data-winter-action="read-community-letter"][data-key="'+CSS.escape(trigger.dataset.key)+'"]'):null;
+      target?.focus({preventScroll:true});
+    });
 
-    function inboxMarkup(){
-      if(!online||!data.inbox.length)return '';
-      const section=document.createElement('section');
-      section.className='community-mail-inbox';
-      section.setAttribute('aria-label','Полученные письма от игроков');
-      const list=document.createElement('ul');
-      for(const letter of data.inbox){
-        const row=document.createElement('li');
-        const author=document.createElement('strong');
-        author.textContent=letter.read?'От '+letter.nickname:'Новое письмо от игрока';
-        const button=document.createElement('button');
-        button.type='button';
-        button.className='winter-button';
-        button.dataset.winterAction='read-community-letter';
-        button.dataset.key=String(letter.id);
-        button.textContent=letter.read?'Прочитать':'Открыть конверт';
-        row.append(envelope(letter.design),author,button);
-        list.append(row);
-      }
-      section.append(list);
-      return section.outerHTML;
-    }
+    const inbox=()=>data.inbox.map(({id,nickname,read,design})=>({
+      id,nickname,read,cover:envelope(design,'letter-preview').outerHTML
+    }));
 
-    return {refresh,openEditor,read,inboxMarkup,moderator:()=>data.moderator,unread:()=>data.inbox.some(letter=>!letter.read)};
+    return {refresh,openEditor,read,inbox,moderator:()=>data.moderator,unread:()=>data.inbox.some(letter=>!letter.read)};
   }
   return {attach};
 })();

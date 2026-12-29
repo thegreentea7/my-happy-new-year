@@ -1087,24 +1087,33 @@ const WinterActivities = (() => {
         (api.communityLetters.unread()?'<div class="resident-envelope"><div><h4>Пришло письмо от игрока</h4>'+
           button('К письмам','open-letters',0)+'</div></div>':'')+'</section>';
     }
+    function collectionLetter({id,action,title,author,arrived,read,cover}){
+      const label=read?'Прочитано':arrived?'Новое письмо':'Пока нет в коллекции';
+      const status='<span class="letter-status" role="img" aria-label="'+label+'" title="'+label+'"><span aria-hidden="true">'+
+        (read?'✓':arrived?'✦':'◌')+'</span></span>';
+      const signature=read&&author?'<p class="winter-letter">'+escapeText(author)+'</p>':'';
+      const content=arrived?button(read?'Прочитать письмо':'Открыть конверт',action,id):
+        '<p class="winter-letter">Можно получить за заказ жителей.</p>';
+      return card(read?escapeText(title):'Запечатанное письмо',cover+signature+content,
+        status,'letter-card'+(read?' is-received':arrived?' is-unread':''));
+    }
     function showLetters(){
-      return '<div class="winter-section-head"><h3>Письма от картонщиков · '+state.letters.length+' / '+replyIds.length+'</h3>'+
-        '<div class="community-mail-actions">'+button('Написать письмо','write-community-letter',0)+
-        (api.communityLetters.moderator()?button('Письма на проверке','review-community-letters',0):'')+
-        button('К заказам жителей','open-orders',0)+'</div></div>'+api.communityLetters.inboxMarkup()+
-        '<div class="winter-grid letters-grid">'+replyIds.map(id=>{
+      const inbox=api.communityLetters.inbox();
+      const playerLetters=inbox.map(({id,nickname,read,cover})=>collectionLetter({
+        id,action:'read-community-letter',title:'Письмо от '+nickname,arrived:true,read,cover
+      }));
+      const regularLetters=replyIds.map(id=>{
         const reply=replies[id];
         const arrived=state.letters.includes(id), read=state.readLetters.includes(id);
-        const label=read?'Прочитано':arrived?'Новое письмо':'Пока нет в коллекции';
-        const status='<span class="letter-status" role="img" aria-label="'+label+'" title="'+label+'"><span aria-hidden="true">'+
-          (read?'✓':arrived?'✦':'◌')+'</span></span>';
         const cover=read?'<img class="letter-preview" src="art/letters/'+reply.art+'.webp" width="900" height="600" alt="" loading="lazy">':
           envelopeArt(reply);
-        return card(read?escapeText(reply.title):'Запечатанное письмо',cover+
-          (read?'<p class="winter-letter">'+escapeText(reply.from)+'</p>'+button('Прочитать письмо','read-letter',id):
-            arrived?button('Открыть конверт','read-letter',id):'<p class="winter-letter">Можно получить за заказ жителей.</p>'),
-          status,'letter-card'+(read?' is-received':arrived?' is-unread':''));
-      }).join('')+'</div>';
+        return collectionLetter({id,action:'read-letter',title:reply.title,author:reply.from,arrived,read,cover});
+      });
+      return '<div class="winter-section-head"><h3>Письма от картонщиков · получено '+(state.letters.length+inbox.length)+'</h3>'+
+        '<div class="community-mail-actions">'+button('Написать письмо','write-community-letter',0)+
+        (api.communityLetters.moderator()?button('Письма на проверке','review-community-letters',0):'')+
+        button('К заказам жителей','open-orders',0)+'</div></div>'+
+        '<div class="winter-grid letters-grid">'+[...playerLetters,...regularLetters].join('')+'</div>';
     }
     function live(now){
       if(!dialog.open)return;
