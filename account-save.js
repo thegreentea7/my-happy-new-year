@@ -204,8 +204,6 @@ const GiftSave = (() => {
     }
     return {
       online: true, profile:viewer.profile, snapshot, generation: snapshot?.generation || '',
-      treeNickname:()=>stored(accountKey+'-tree-nickname'),
-      saveTreeNickname:nickname=>write(accountKey+'-tree-nickname',nickname),
       backup: () => parse(stored(backupKey)), save, reset, flush, donate,
       pending: Boolean(recovered || importGuest),
       wasReset: event => {
