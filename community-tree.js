@@ -22,8 +22,10 @@ const CommunityTree = (() => {
     const dialog=document.getElementById('community-tree');
     const form=el('donation');
     const card=el('card-dialog');
+    const scroll=dialog.querySelector('.community-shell');
     const input=el('amount');
     const kitInput=el('kit-count');
+    if(matchMedia('(max-width:720px)').matches)el('customize').open=false;
     let fund='wallet', selectedReward='', rewardKey='';
     let nicknameDraft=api.nickname?.()??null;
     const fundTabs=[...form.querySelectorAll('[data-fund]')];
@@ -43,8 +45,9 @@ const CommunityTree = (() => {
       el('receipt').dataset.error=String(error);
       set(el('receipt'),text);
     }
-    function network(text){
+    function network(text,error=false){
       el('network').hidden=!text;
+      el('network').toggleAttribute('data-error',error);
       set(el('network'),text);
     }
     function giftStyle(paper,ribbon){
@@ -90,11 +93,12 @@ const CommunityTree = (() => {
     }
     function view(page){
       dialog.dataset.page=page;
-      el('rating-panel').hidden=page!=='rating';
-      el('gift-panel').hidden=page==='rating';
       for(const button of dialog.querySelectorAll('[data-community-page]')){
-        button.setAttribute('aria-pressed',String(button.dataset.communityPage===page));
+        const selected=button.dataset.communityPage===page;
+        button.setAttribute('aria-pressed',String(selected));
+        el(button.dataset.communityPage+'-panel').hidden=!selected;
       }
+      scroll.scrollTop=0;
     }
     function material(kind){
       for(const button of form.querySelectorAll('[data-material]')){
@@ -152,37 +156,45 @@ const CommunityTree = (() => {
       return '';
     }
     function rating(){
-      const list=el('leaders');
-      list.replaceChildren();
+      const podium=[], leaders=[];
       for(const entry of state.leaders){
         const item=document.createElement('li');
+        item.dataset.place=String(entry.place);
         item.classList.toggle('community-mine',entry.mine);
         const place=document.createElement('span');
         place.className='community-place';
-        place.textContent=entry.place;
+        place.textContent=entry.place<=3?entry.place+' место':entry.place;
         const name=document.createElement('span');
-        name.textContent=entry.name+(entry.mine?' · ты':'');
+        name.className='community-rank-name';
+        name.textContent=entry.name;
+        if(entry.mine){
+          const self=document.createElement('small');
+          self.textContent='Ты';
+          name.append(self);
+        }
         const result=document.createElement('span');
         result.className='community-rank-amount';
         const total=document.createElement('b');
-        showNumber(total,format(entry.amount),exact(entry.amount)+' подарков');
+        showNumber(total,format(entry.amount)+' подарков',exact(entry.amount)+' подарков');
         result.append(total);
-        if(Number(entry.workshop)>0){
+        if(BigInt(entry.workshop)>0n){
           const fromWorkshop=document.createElement('small');
-          showNumber(fromWorkshop,'Мастерская · '+format(entry.workshop),exact(entry.workshop)+' от мастерской');
+          showNumber(fromWorkshop,'От мастерской · '+format(entry.workshop),exact(entry.workshop)+' подарков от мастерской');
           result.append(fromWorkshop);
         }
         item.append(place,name,result);
-        list.append(item);
+        (entry.place<=3?podium:leaders).push(item);
       }
-      if(!state.leaders.length){
-        const empty=document.createElement('li');
-        empty.className='community-empty';
-        empty.textContent='Первое место пока свободно.';
-        list.append(empty);
+      el('podium').replaceChildren(...podium);
+      el('leaders').replaceChildren(...leaders);
+      el('ranking').hidden=false;
+      el('ranking-empty').hidden=Boolean(state.leaders.length);
+      el('ranking-invite').hidden=Boolean(state.mine)||state.closed;
+      el('personal').hidden=!state.mine;
+      if(state.mine){
+        set(el('personal-place'),'№ '+state.mine.place);
+        showNumber(el('personal-total'),format(state.mine.amount)+' подарков',exact(state.mine.amount)+' подарков');
       }
-      showNumber(el('personal'),state.mine?'Твоё место: '+state.mine.place+' · вклад '+format(state.mine.amount):'Твоё место появится после первого взноса.',
-        state.mine?exact(state.mine.amount)+' подарков':'');
     }
     function giftPreview(){
       const paper=form.elements.wrapping.value, ribbon=form.elements.ribbon.value;
@@ -243,33 +255,43 @@ const CommunityTree = (() => {
     function wallet(){
       if(fund==='rewards')renderRewards();
       const plan=pledge();
+      const balance=state?.wallet?.available??0;
+      const kits=availableKits();
+      if(state&&!state.closed){
+        const perMinute=state.wallet.giftsPerMinute;
+        showNumber(el('square-wallet'),'Доступно '+format(balance)+' · +'+format(perMinute)+' в минуту',
+          'Доступно '+exact(balance)+' подарков. Пополнение на '+exact(perMinute)+' подарков в минуту.');
+        set(el('square-rewards'),state.workshop.length?'Наград доступно '+format(state.workshop.length):'Наград пока нет');
+        set(el('square-kits'),'На складе '+format(api.kits())+' шт.');
+      }
       if(fund==='wallet'){
-        const balance=state?.wallet?.available??0;
-        const fundsText=number=>'Для ёлки доступно '+number(balance)+(plan?' · после взноса '+number(balance-plan.amount):'');
-        showNumber(el('wallet'),fundsText(format),fundsText(exact));
         if(state?.wallet){
           const {openingGifts,giftsPerMinute}=state.wallet;
-          showNumber(el('wallet-rules'),'Отдельный запас для ёлки · +'+format(giftsPerMinute)+' в минуту',
-            'При первом визите '+exact(openingGifts)+' подарков · +'+exact(giftsPerMinute)+' в минуту');
+          showNumber(el('wallet'),format(balance)+' подарков',exact(balance)+' подарков');
+          showNumber(el('wallet-rules'),'При первом визите начисляется '+format(openingGifts)+' подарков. Дальше запас пополняется на '+format(giftsPerMinute)+' в минуту.',
+            'При первом визите '+exact(openingGifts)+' подарков. Пополнение на '+exact(giftsPerMinute)+' подарков в минуту.');
         }
       }
       if(fund==='craft'){
-        const max=availableKits();
-        kitInput.max=String(Math.max(1,max));
-        kitInput.disabled=!max;
-        el('kit-max').disabled=!max;
-        set(el('kit-stock'),max?'Можно отправить до '+format(max)+' шт.':'Собери наборы из деталей в ателье.');
+        kitInput.max=String(Math.max(1,kits));
+        kitInput.disabled=!kits;
+        el('kit-max').disabled=!kits;
+        set(el('kit-stock'),kits?'Можно отправить до '+format(kits)+' шт.':'Собери наборы из деталей в ателье.');
         set(el('recipe'),'На набор · '+api.recipe());
-        if(state)set(el('kit-value'),'1 набор · '+format(state.kitValue)+' подарков под ёлку');
+        if(state)showNumber(el('kit-value'),'1 набор = '+format(state.kitValue)+' подарков под ёлку',exact(state.kitValue)+' подарков за набор');
         const warning=plan?api.cargoWarning(plan.kitCount):'';
         set(el('cargo-warning'),warning);
         el('cargo-warning').hidden=!warning;
       }
       const summary=el('pledge-total');
-      summary.hidden=!plan||fund==='wallet';
-      if(plan&&fund!=='wallet'){
-        showNumber(summary,'Взнос · +'+format(plan.amount)+' подарков',exact(plan.amount)+' подарков');
-      }
+      summary.hidden=!plan;
+      if(plan)showNumber(summary,'Под ёлку отправится '+format(plan.amount)+' подарков',exact(plan.amount)+' подарков');
+      const hint=fund==='wallet'?
+        (plan?'В запасе ёлки останется '+format(balance-plan.amount)+' подарков.':
+          input.value.trim()?'Укажи целую сумму от 1 до доступного запаса.':balance?'Введи сумму или выбери долю запаса.':'Запас пополнится автоматически.'):
+        fund==='rewards'?(plan?sourceName(plan.source):'Получи первую открытку с нового маршрута.'):
+          (plan?'Со склада уйдёт '+format(plan.kitCount)+' шт.':kits?'Укажи количество наборов со склада.':'На складе пока нет полуночных наборов.');
+      set(el('pledge-hint'),hint);
       el('fields').disabled=busy||blocked||!state||state.closed||!api.online;
       el('submit').disabled=!plan;
     }
@@ -307,6 +329,7 @@ const CommunityTree = (() => {
       palettes();
       el('closed').hidden=!state.closed;
       form.hidden=!api.online||state.closed;
+      for(const source of ['wallet','rewards','kits'])el('square-'+source).hidden=state.closed;
       el('postcard').hidden=!state.cardAvailable;
       album.hidden=!state.cardAvailable;
       rating();
@@ -323,8 +346,8 @@ const CommunityTree = (() => {
             const response=await WorkshopHost.request('tree?after='+lastGift,{cache:'no-store',signal:AbortSignal.timeout(5000)});
             if(!response.ok)throw new Error('Could not load square');
             const updated=await response.json();
-            const diff=JSON.stringify([updated.total,updated.closed,updated.mine,updated.leaders])!==JSON.stringify(
-              state&&[state.total,state.closed,state.mine,state.leaders]);
+            const diff=JSON.stringify([updated.total,updated.count,updated.participants,updated.closed,updated.cardAvailable,updated.mine,updated.leaders])!==JSON.stringify(
+              state&&[state.total,state.count,state.participants,state.closed,state.cardAvailable,state.mine,state.leaders]);
             const cursor=lastGift;
             state=updated;
             if(nicknameDraft===null&&typeof updated.nickname==='string')form.elements.nickname.value=updated.nickname;
@@ -336,7 +359,7 @@ const CommunityTree = (() => {
           }while(more&&dialog.open);
           return true;
         }catch{
-          if(showFailure)network('Площадь пока недоступна. Попробуем обновить её снова.');
+          if(showFailure)network('Площадь пока недоступна. Попробуем обновить её снова.',true);
           return false;
         }finally{
           reading=null;
@@ -347,16 +370,19 @@ const CommunityTree = (() => {
     function open(){
       unbindStatus();
       elapsed=0;
-      view(matchMedia('(max-width:720px)').matches?'square':'gift');
+      view('square');
       el('guest').hidden=api.online;
       el('rating-guest').hidden=api.online;
-      form.hidden=!api.online||Boolean(state?.closed);
+      form.hidden=!api.online||!state||state.closed;
       dialog.showModal();
       if(nicknameDraft!==null)form.elements.nickname.value=nicknameDraft;
       palettes();
       giftPreview();
       wallet();
-      if(api.online)void refresh();
+      if(api.online){
+        if(!state)network('Загружаем общую ёлку…');
+        void refresh();
+      }
       else {
         set(el('next'),'Войди в аккаунт, чтобы увидеть общую площадь');
         el('deadline').textContent='';
@@ -376,6 +402,13 @@ const CommunityTree = (() => {
     dialog.querySelector('.community-nav').addEventListener('click',event=>{
       const tab=event.target.closest('[data-community-page]');
       if(tab)view(tab.dataset.communityPage);
+    });
+    el('square-panel').addEventListener('click',event=>{
+      const source=event.target.closest('[data-community-source]');
+      if(!source)return;
+      view('gift');
+      showFund(source.dataset.communitySource);
+      el('gift-panel').focus({preventScroll:true});
     });
     new ResizeObserver(layoutGifts).observe(pile);
     el('tag-close').addEventListener('click',()=>{
