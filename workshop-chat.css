@@ -1,0 +1,71 @@
+:root { --workshop-chat-dock-bottom:max(14px,env(safe-area-inset-bottom)); }
+.workshop-chat {
+  position:fixed; z-index:9; right:max(14px,env(safe-area-inset-right)); bottom:var(--workshop-chat-dock-bottom);
+  display:grid; justify-items:end; gap:9px; color:var(--ink);
+}
+.workshop-chat-toggle {
+  display:inline-flex; align-items:center; gap:9px; min-height:44px; padding:6px 15px; border:2px solid var(--line);
+  color:#fff8e9; background:var(--theme-accent,#933456); box-shadow:3px 4px var(--theme-shadow,#532d4694);
+  font:inherit; font-weight:800;
+}
+.workshop-chat-toggle:is(:hover,[aria-expanded=true]) { background:color-mix(in srgb,var(--theme-accent,#933456) 82%,#000); }
+.workshop-chat-icon {
+  position:relative; width:17px; height:12px; margin-bottom:2px; border:2px solid currentColor; border-radius:3px;
+}
+.workshop-chat-icon::after {
+  content:""; position:absolute; width:5px; height:5px; left:1px; bottom:-4px; background:inherit;
+  border-left:2px solid currentColor; border-bottom:2px solid currentColor; transform:skewY(-35deg);
+}
+.workshop-chat-panel {
+  display:grid; grid-template-rows:auto minmax(0,1fr) auto; width:min(360px,calc(100vw - 29px));
+  height:min(450px,calc(100dvh - 89px)); border:2px solid var(--line);
+  background:var(--theme-paper,#fff3df); box-shadow:5px 5px var(--theme-shadow,#532d4694);
+}
+.workshop-chat-panel:has(.workshop-chat-guest:not([hidden])) { height:auto; }
+.workshop-chat-head {
+  display:flex; align-items:center; justify-content:space-between; gap:8px; padding:7px 10px;
+  border-bottom:1px solid var(--line); background:var(--theme-header,#ffe9dc);
+}
+.workshop-chat-head h2 { font-size:1.04rem; }
+.workshop-chat-head h2:focus { outline:none; }
+.workshop-chat-guest { display:grid; justify-items:start; gap:8px; padding:12px; font-size:.92rem; }
+.workshop-chat-guest .winter-button,.workshop-chat-send .winter-button { margin:0; }
+.workshop-chat-feed { min-height:0; overflow:auto; overscroll-behavior:contain; padding:9px; }
+.workshop-chat-feed > p { padding:8px; color:var(--muted); font-size:.87rem; line-height:1.4; }
+#workshop-chat-messages { display:grid; gap:7px; margin:0; padding:0; list-style:none; }
+.workshop-chat-message {
+  display:grid; gap:5px; width:fit-content; max-width:94%; padding:6px 9px; border:1px solid var(--line);
+  border-radius:2px 8px 8px; background:var(--theme-surface,#fffaf0); overflow-wrap:anywhere;
+}
+.workshop-chat-message.is-own {
+  justify-self:end; border-radius:8px 2px 8px 8px; background:var(--theme-control,#fff0d1);
+}
+.workshop-chat-message header { display:flex; flex-wrap:wrap; align-items:baseline; gap:0 10px; }
+.workshop-chat-message strong { font-size:.83rem; }
+.workshop-chat-message time { font-size:.72rem; color:var(--muted); }
+.workshop-chat-message p { font-size:.91rem; line-height:1.38; white-space:pre-wrap; }
+.workshop-chat-tools { display:flex; flex-wrap:wrap; gap:4px; }
+.workshop-chat-tools .guide-secondary { min-height:30px; padding:2px 7px; font-size:.75rem; }
+.workshop-chat-compose {
+  display:grid; gap:6px; padding:8px; border-top:1px solid var(--line); background:var(--theme-header,#ffe9dc);
+}
+.workshop-chat-name,.workshop-chat-send { display:grid; align-items:center; gap:6px; }
+.workshop-chat-name { grid-template-columns:auto minmax(0,1fr); font-size:.82rem; font-weight:700; }
+.workshop-chat-send { grid-template-columns:minmax(0,1fr) auto; }
+.workshop-chat-compose :is(input,textarea) {
+  min-width:0; width:100%; padding:5px 7px; border:1px solid var(--line);
+  background:var(--theme-surface,#fffaf0); color:var(--ink); font:inherit; font-weight:400;
+}
+.workshop-chat-compose textarea { resize:none; height:46px; }
+.workshop-chat-send button { min-height:44px; padding-inline:8px; }
+#workshop-chat-status {
+  padding:4px 6px; border-left:2px solid var(--line); background:var(--theme-paper,#fff3df);
+  font-size:.8rem; line-height:1.35;
+}
+body:has(#game-room:not([inert])) #shop-unlock-notice { bottom:calc(var(--workshop-chat-dock-bottom) + 56px); }
+@media(min-width:820px) {
+  body:has(#workshop-chat-toggle[aria-expanded=true]) #shop-unlock-notice { right:auto; left:14px; bottom:14px; }
+}
+@media(max-width:819px) {
+  body:has(#workshop-chat-toggle[aria-expanded=true]) :is(#shop-unlock-notice,#offline-notification) { display:none; }
+}

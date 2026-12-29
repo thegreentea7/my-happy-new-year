@@ -1974,6 +1974,7 @@ function showAccountSignIn(){
   selectAccountView('progress');
   promptAccountSignIn();
 }
+WorkshopChat.attach({online:account.online,signIn:showAccountSignIn});
 const guide=WorkshopGuide.attach({
   seenKey:guideSeenKey,
   guest:!account.online&&Boolean(globalThis.WorkshopConfig?.firebase),
