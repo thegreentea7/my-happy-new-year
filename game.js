@@ -468,18 +468,19 @@ function mountLine(i) {
     '<dl class="machine-stats" hidden></dl><div class="control"><button type="button" class="buy"></button><small class="line-gain"></small></div>';
   row.querySelector('strong').textContent = machine.name;
   row.querySelector('.machine-wish').textContent = '«'+wishes[i]+'»';
-  const miniGame=i===WinterGames.gardenLine?['Выращивание ёлок',winter.openGarden]:
+  const shortcut=i===5?['Рейсы',winter.openRail]:
+    i===WinterGames.gardenLine?['Выращивание ёлок',winter.openGarden]:
     i===MoonKnots.line?['Лунные узлы',winter.openMoon]:
     i===MidnightRehearsal.line?['Репетиция полуночи',winter.openRhythm]:
     i===WorkshopPuzzles.plushLine?['Плюшевое бюро Юци',winter.openPlush]:
     i===WorkshopPuzzles.paperLine?['Раскрой Миён',winter.openPaper]:null;
-  if(miniGame){
-    const miniLink=document.createElement('button');
-    miniLink.type='button';
-    miniLink.className='line-mini-link';
-    miniLink.textContent=miniGame[0];
-    miniLink.addEventListener('click',miniGame[1]);
-    row.querySelector('.machine-copy').append(miniLink);
+  if(shortcut){
+    const link=document.createElement('button');
+    link.type='button';
+    link.className='line-mini-link';
+    link.textContent=shortcut[0];
+    link.addEventListener('click',shortcut[1]);
+    row.querySelector('.machine-copy').append(link);
   }
   row.style.setProperty('--member-color',machine.color);
   const buy = row.querySelector('.buy');
@@ -981,8 +982,11 @@ function update() {
       return;
     }
     const {buy,stats,gain}=rows[i]??(rows[i]=mountLine(i));
-    const miniLink=rows[i].row.querySelector('.line-mini-link');
-    if(miniLink)miniLink.hidden=!game.owned[i];
+    const shortcut=rows[i].row.querySelector('.line-mini-link');
+    if(shortcut){
+      shortcut.hidden=i!==5&&!game.owned[i];
+      shortcut.disabled=!game.owned[i];
+    }
     const {count,cost}=purchase(i);
     const maxed=game.owned[i]>=copyPrices[i].length;
     if(!stats.hidden)updateStats(stats,i);

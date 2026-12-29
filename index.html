@@ -9,11 +9,11 @@
 <title>MY, Happy New Year</title>
 <link rel="icon" href="gift.svg" type="image/svg+xml">
 <link rel="preload" href="fonts/open-sans-display.woff" as="font" type="font/woff" crossorigin>
-<link rel="stylesheet" href="style.css?v=24">
+<link rel="stylesheet" href="style.css?v=25">
 <link rel="stylesheet" href="moon-knots.css?v=2">
 <link rel="stylesheet" href="midnight-rehearsal.css">
 <link rel="stylesheet" href="workshop-puzzles.css">
-<link rel="stylesheet" href="community-tree.css?v=6">
+<link rel="stylesheet" href="community-tree.css?v=7">
 <link rel="stylesheet" href="packing-events.css">
 <link rel="stylesheet" href="site-themes.css?v=10">
 <link rel="stylesheet" href="toy-shelf.css">
@@ -31,7 +31,7 @@
 <script defer src="workshop-puzzles.js?v=3"></script>
 <script defer src="winter-games.js?v=10"></script>
 <script defer src="community-letters.js?v=4"></script>
-<script defer src="activities.js?v=13"></script>
+<script defer src="activities.js?v=14"></script>
 <script defer src="packing-events.js"></script>
 <script defer src="gift-rain.js"></script>
 <script defer src="toy-shelf.js?v=2"></script>
@@ -41,10 +41,10 @@
 <script defer src="workshop-host.js"></script>
 <script defer src="account-save.js?v=3"></script>
 <script defer src="community-gift.js?v=3"></script>
-<script defer src="community-tree.js?v=7"></script>
+<script defer src="community-tree.js?v=8"></script>
 <script defer src="workshop-guide.js?v=20"></script>
 <script defer src="workshop-chat.js"></script>
-<script defer src="game.js?v=23"></script>
+<script defer src="game.js?v=24"></script>
 </head>
 <body>
 <header class="header">
@@ -236,7 +236,6 @@
   </header>
   <nav class="community-nav" aria-label="Новогодняя площадь">
     <button type="button" data-community-page="square" aria-controls="community-square-panel" aria-pressed="true">Площадь</button>
-    <button type="button" id="community-gift-tab" data-community-page="gift" aria-controls="community-gift-panel" aria-pressed="false">Отправить подарок</button>
     <button type="button" data-community-page="rating" aria-controls="community-rating-panel" aria-pressed="false">Рейтинг</button>
   </nav>
   <div class="community-shell">
@@ -265,6 +264,7 @@
             <progress id="community-progress" max="100" value="0"></progress>
             <div class="community-meter-track" id="community-meter-track" aria-hidden="true"></div>
           </div>
+          <button type="button" id="community-gift-open" class="community-primary" aria-controls="community-gift-panel">Отправить подарок</button>
           <button type="button" id="community-postcard" class="community-primary" hidden>Открыть памятную открытку</button>
         </div>
       </div>
@@ -285,8 +285,8 @@
           </button>
         </div>
       </aside>
-    </section>
-    <section id="community-gift-panel" class="community-panel" aria-labelledby="community-gift-tab" tabindex="-1" hidden>
+    <section id="community-gift-panel" class="community-panel" aria-labelledby="community-gift-title" tabindex="-1">
+      <h3 id="community-gift-title">Отправить подарок</h3>
       <p class="community-panel-message" id="community-guest" hidden>Войди в аккаунт, чтобы положить подарок под общую ёлку. <button type="button" class="community-link" id="community-sign-in" data-community-sign-in>Войти</button></p>
       <p class="community-panel-message" id="community-closed" hidden>Приём подарков завершился. Подарки можно посмотреть на площади, а итоговые места во вкладке «Рейтинг».</p>
       <form id="community-donation" autocomplete="off" hidden>
@@ -363,6 +363,7 @@
           <p id="community-receipt" role="status" hidden></p>
         </fieldset>
       </form>
+    </section>
     </section>
     <section id="community-rating-panel" class="community-panel community-rating" aria-labelledby="community-rating-title" hidden>
       <header class="community-rating-hero">
@@ -446,7 +447,6 @@
     </div>
   </header>
   <nav id="winter-tabs" aria-label="Дела"></nav>
-  <p id="winter-rail-lock" class="winter-rail-lock" hidden>Для рейсов сначала открой транспортную линию в «Производстве».</p>
   <p id="winter-message" role="status" hidden></p>
   <div id="winter-content"></div>
   <p id="winter-toast" role="status" hidden></p>
