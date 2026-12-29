@@ -458,7 +458,9 @@ const WorkshopPuzzles = (() => {
       dailyDraft:dailyDraft?{...dailyDraft,day:dailyDraftDay}:null};
   }
   function countDay(value){
-    return Number.isSafeInteger(value)&&value>=0&&value<=WorkshopCalendar.day()?value:0;
+    // Older saves could start the next daily puzzle two hours earlier.
+    const latest=WorkshopCalendar.day(Date.now()+2*3600000);
+    return Number.isSafeInteger(value)&&value>=0&&value<=latest?value:0;
   }
 
   function pieceTiles(piece,turn){
@@ -514,8 +516,9 @@ const WorkshopPuzzles = (() => {
     }
     function saveDraft(){
       const draft={level,positions,undo:[...undo],mistakes,hints,selected,turn};
-      if(daily)state.dailyDraft={...draft,day};
-      else{
+      if(daily){
+        if(!(state.dailyDraft?.day>day))state.dailyDraft={...draft,day};
+      }else{
         state.last=level;
         state.drafts[level]=draft;
       }
@@ -593,11 +596,13 @@ const WorkshopPuzzles = (() => {
       setPositions(positions.map((old,index)=>index===selected?position:old));
       if(positions.every(Boolean)){
         const score=hints?1:mistakes>1?2:3;
-        const first=daily?state.day!==day:!state.best[level];
+        const first=daily?state.day<day:!state.best[level];
         if(daily){
-          state.dayBest=first?score:Math.max(score,state.dayBest);
-          state.day=day;
-          state.dailyDraft=null;
+          if(state.day<=day){
+            state.dayBest=first?score:Math.max(score,state.dayBest);
+            state.day=day;
+          }
+          if(!(state.dailyDraft?.day>day))state.dailyDraft=null;
         }else{
           state.best[level]=Math.max(score,state.best[level]);
           delete state.drafts[level];
@@ -605,7 +610,7 @@ const WorkshopPuzzles = (() => {
         }
         const boxes=first?api.reward(daily?paperDailyReward:18+level*4):null;
         result={score,text:first?(boxes.granted?'На склад добавлено коробок: '+boxes.granted+'. ':'Награда ждёт свободного места на складе. ')+
-          (daily?'Раскрой дня завершён.':'Раскрой завершён.'+(completed(state.best)===5?' '+(api.rewardContext?.()??''):'')):daily?'Лучший результат сегодня: '+state.dayBest+' из 3 звёзд.':'Лучший результат: '+state.best[level]+' из 3 звёзд.'};
+          (daily?'Раскрой дня завершён.':'Раскрой завершён.'+(completed(state.best)===5?' '+(api.rewardContext?.()??''):'')):daily?'Лучший результат сегодня: '+(state.day===day?state.dayBest:score)+' из 3 звёзд.':'Лучший результат: '+state.best[level]+' из 3 звёзд.'};
       }else choosePiece(availablePiece());
       return true;
     }
@@ -696,8 +701,8 @@ const WorkshopPuzzles = (() => {
     function dailyPanel(today){
       const played=state.day===today;
       return '<section class="paper-daily-panel"><div><h3>Раскрой дня</h3> <span>'+WorkshopCalendar.dateLabel(today)+'</span>'+
-        '<p title="'+WorkshopCalendar.resetLabel+'">'+(played?'<span class="paper-daily-stars" aria-label="'+state.dayBest+' из 3 звёзд">'+
-          stars(state.dayBest)+'</span> · Готово':'+'+paperDailyReward+' коробок за первое решение')+'</p></div>'+
+        '<p>'+(played?'<span class="paper-daily-stars" aria-label="'+state.dayBest+' из 3 звёзд">'+
+          stars(state.dayBest)+'</span> · Готово':'+'+paperDailyReward+' коробок за первое решение')+'</p><p>'+WorkshopCalendar.resetLabel+'</p></div>'+
         command('paper-daily',0,state.dailyDraft?.day===today?'Продолжить':played?'Сыграть ещё раз':'Начать','class="puzzle-primary"')+'</section>';
     }
     function rules(){
