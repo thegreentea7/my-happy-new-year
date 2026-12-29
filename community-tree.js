@@ -11,7 +11,7 @@ const CommunityTree = (() => {
     workshop_reward_unavailable:'Этот взнос уже использован или ещё не заработан. Обновляем список.',
     missing_kit:'На складе не хватает полуночных наборов.',
     design_locked:'Эта коробка ещё не открыта. Выбери скин из своей коллекции.',
-    invalid_contribution:'Проверь сумму и послание. В послании может быть до 100 символов.',
+    invalid_contribution:'Проверь сумму, подпись и послание. В послании может быть до 100 символов.',
     newer_save:'Прогресс изменился в другой вкладке. Открой сохранение из аккаунта, чтобы продолжить.',
     celebration_closed:'Приём подарков завершился.',
     unsynced:'Подарок не отправлен. Мастерской пока не удалось синхронизировать баланс.',
@@ -25,11 +25,12 @@ const CommunityTree = (() => {
     const scroll=dialog.querySelector('.community-shell');
     const input=el('amount');
     const kitInput=el('kit-count');
-    if(matchMedia('(max-width:720px)').matches)el('customize').open=false;
+    const signatureInput=form.elements.nickname;
+    let signatureEdited=false;
     let fund='wallet', selectedReward='', rewardKey='';
     let selectedSkin;
     const fundTabs=[...form.querySelectorAll('[data-fund]')];
-    const links={rail:api.openRail,recipe:api.openRecipe};
+    const links={rail:api.openRail,recipe:api.openRecipe,skins:api.openSkins};
     const album=el('album-card');
     const pile=el('boxes');
     const nodes=new Map();
@@ -52,6 +53,7 @@ const CommunityTree = (() => {
     }
     function renderSkins(){
       const owned=api.ownedSkins();
+      el('skins-open').hidden=!api.skinsAvailable();
       if(!owned.includes(selectedSkin))selectedSkin=api.equippedSkin();
       const panel=el('skins');
       const signature=owned.join(',');
@@ -332,6 +334,7 @@ const CommunityTree = (() => {
               state&&[state.total,state.count,state.participants,state.closed,state.cardAvailable,state.mine,state.leaders]);
             const cursor=lastGift;
             state=updated;
+            if(!signatureEdited)signatureInput.value=updated.nickname??'';
             addGifts(updated.boxes);
             network('');
             if(diff)draw();
@@ -396,7 +399,11 @@ const CommunityTree = (() => {
       nodes.get(selectedId)?.focus({preventScroll:true});
       selectedId=null;
     });
-    form.addEventListener('input',()=>{
+    form.addEventListener('input',event=>{
+      if(event.target===signatureInput){
+        signatureEdited=true;
+        signatureInput.setCustomValidity('');
+      }
       unbindStatus();
       wallet();
     });
@@ -442,18 +449,28 @@ const CommunityTree = (() => {
       const box=gift&&gifts.get(Number(gift.dataset.gift));
       if(!box)return;
       selectedId=box.id;
-      const tag=el('gift-tag');
-      tag.hidden=false;
+      el('gift-tag').hidden=false;
+      CommunityGift.paint(el('tag-gift'),CommunityGift.skinForGift(box));
+      set(el('tag-sender'),box.name);
       const sourceLabel=box.source==='kit'?'Полуночный набор ×'+format(Math.round(Number(box.amount)/state.kitValue)):
         sourceName(box.source);
-      showNumber(el('tag-text'),box.name+' · '+format(box.amount)+' подарков'+(box.verified?'':' · Ранний взнос вне рейтинга')+
-        (sourceLabel?' · '+sourceLabel:'')+(box.note?' · «'+box.note+'»':''),exact(box.amount)+' подарков');
+      showNumber(el('tag-amount'),format(box.amount)+' подарков'+(box.verified?'':' · Ранний взнос вне рейтинга')+
+        (sourceLabel?' · '+sourceLabel:''),exact(box.amount)+' подарков');
+      set(el('tag-message'),box.note);
+      el('tag-message').hidden=!box.note;
+      el('tag-close').focus({preventScroll:true});
     });
     form.addEventListener('submit',async event=>{
       event.preventDefault();
       if(busy||blocked||!state||state.closed||!api.online)return;
       const plan=pledge();
       if(!plan)return;
+      const signature=signatureInput.value.trim().normalize('NFC');
+      if(signature&&!/^[\p{L}\p{M}\p{N} @._♥-]{1,24}$/u.test(signature)){
+        signatureInput.setCustomValidity('Используй буквы, цифры, пробел, @, точку, дефис, подчёркивание или ♥.');
+        signatureInput.reportValidity();
+        return;
+      }
       const message=form.elements.note.value;
       busy=true;
       el('close').disabled=true;
@@ -461,7 +478,7 @@ const CommunityTree = (() => {
       note('Кладём подарок под ёлку…');
       try{
         const result=await api.donate({...plan,requestId:crypto.randomUUID(),amount:String(plan.amount),
-          skin:selectedSkin,note:message});
+          skin:selectedSkin,nickname:signature,note:message});
         if(result.error){
           blocked=['newer_save','receipt_unknown','sign_in_required'].includes(result.error);
           note(report[result.error]||'Не удалось отправить подарок. Попробуй ещё раз.',true);
