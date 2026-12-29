@@ -45,7 +45,7 @@ const WorkshopTasks = (() => {
       [1,12,30,60,100]),
     ...arcade('rhythm','Репетиция полуночи','Выступлений с точностью от 80%',3,games=>games.rhythm.best.filter(score=>score>=80).length,
       [1,3,6,9]),
-    ...arcade('plush','Бюро Юци','Дел раскрыто',4,games=>count(games.yuqi.best),
+    ...arcade('plush','Бюро Юци','Уровней пройдено',4,games=>count(games.yuqi.best),
       [1,4,8,16,32]),
     ...arcade('garden','Оранжерея Шухуа','Новых сортов выведено',0,games=>games.garden.discovered.length,
       [1,3,5,10,18]),
