@@ -9,7 +9,7 @@
 <title>MY, Happy New Year</title>
 <link rel="icon" href="gift.svg" type="image/svg+xml">
 <link rel="preload" href="fonts/open-sans-display.woff" as="font" type="font/woff" crossorigin>
-<link rel="stylesheet" href="style.css?v=22">
+<link rel="stylesheet" href="style.css?v=23">
 <link rel="stylesheet" href="moon-knots.css?v=2">
 <link rel="stylesheet" href="midnight-rehearsal.css">
 <link rel="stylesheet" href="workshop-puzzles.css">
@@ -21,7 +21,7 @@
 <script defer src="workshop-numbers.js?v=2"></script>
 <script defer src="album.js"></script>
 <script defer src="workshop-calendar.js"></script>
-<script defer src="workshop-tasks.js?v=4"></script>
+<script defer src="workshop-tasks.js?v=5"></script>
 <script defer src="workshop-boosts.js?v=3"></script>
 <script defer src="moon-campaign.js"></script>
 <script defer src="moon-knots.js?v=2"></script>
@@ -29,9 +29,9 @@
 <script defer src="mono-notes.js"></script>
 <script defer src="midnight-rehearsal.js?v=2"></script>
 <script defer src="workshop-puzzles.js?v=2"></script>
-<script defer src="winter-games.js?v=8"></script>
+<script defer src="winter-games.js?v=9"></script>
 <script defer src="community-letters.js?v=4"></script>
-<script defer src="activities.js?v=11"></script>
+<script defer src="activities.js?v=12"></script>
 <script defer src="packing-events.js"></script>
 <script defer src="gift-rain.js"></script>
 <script defer src="toy-shelf.js?v=2"></script>
@@ -42,9 +42,9 @@
 <script defer src="account-save.js?v=3"></script>
 <script defer src="community-gift.js?v=3"></script>
 <script defer src="community-tree.js?v=7"></script>
-<script defer src="workshop-guide.js?v=18"></script>
+<script defer src="workshop-guide.js?v=19"></script>
 <script defer src="workshop-chat.js"></script>
-<script defer src="game.js?v=21"></script>
+<script defer src="game.js?v=22"></script>
 </head>
 <body>
 <header class="header">
@@ -98,7 +98,9 @@
       <header class="play-heading">
         <h2 id="play-title">Упаковка подарков</h2>
         <div class="guide-head-actions">
-          <div class="pack-train-timer" id="pack-train-timer" hidden><span>Экспресс</span><strong id="pack-train-time" role="timer"></strong></div>
+          <button class="pack-train-timer" id="pack-train-timer" type="button" aria-haspopup="dialog" aria-controls="winter-dialog" hidden>
+            <span>Экспресс</span><strong id="pack-train-time"></strong><span id="pack-train-ready" aria-hidden="true" hidden></span>
+          </button>
           <button id="actions-open" type="button" aria-label="Цели и доступные действия" aria-haspopup="dialog">Цели</button>
           <button type="button" class="guide-open" data-workshop-guide="start" aria-label="Первые шаги в мастерской" aria-haspopup="dialog" aria-controls="workshop-guide" title="С чего начать">?</button>
         </div>

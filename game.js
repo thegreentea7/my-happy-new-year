@@ -936,7 +936,15 @@ function renderExpress(now=Date.now()){
   const timer=byId('pack-train-timer');
   const express=winter.expressStatus(now);
   timer.hidden=!express;
-  if(express)showNumber(byId('pack-train-time'),express.text,express.label);
+  if(!express)return;
+  const badge=byId('pack-train-ready');
+  badge.hidden=!express.inTransit||!express.ready;
+  showNumber(byId('pack-train-time'),express.text,express.label);
+  if(!badge.hidden)showNumber(badge,String(express.ready),'Рейсов с наградой: '+express.ready);
+  timer.classList.toggle('has-reward',Boolean(express.ready));
+  const label='Открыть рейсы экспресса. '+express.label+
+    (express.inTransit&&express.ready?'. Рейсов с наградой: '+express.ready:'');
+  if(timer.getAttribute('aria-label')!==label)timer.setAttribute('aria-label',label);
 }
 function update() {
   if(game.taskRewardReserve)earn(0);
@@ -1457,7 +1465,7 @@ function renderTaskBoard(rate){
   }).sort((a,b)=>Number(b.ready)-Number(a.ready)||(a.ready&&b.ready?Number(b.reward-a.reward):0));
   const empty=taskTab==='ready'?'Готовые задания появятся здесь. Прогресс можно посмотреть в соседних разделах.':
     taskTab==='arcade'?'Задания появятся, когда откроешь мини-игры или купишь новые станки.':'Все задания этого раздела выполнены.';
-  const html=productionHero('Доска заданий','Награда за 60 секунд выпуска фиксируется, когда задание выполнено.',
+  const html=productionHero('Доска заданий','За выполненную цель получишь столько подарков, сколько станки выпускают за минуту. Забери их в «К получению».',
     'Наград получено '+paid.length+' из '+offers.length,'workshop-task-hero')+
     '<nav class="workshop-task-tabs" aria-label="Разделы доски заданий">'+Object.entries(taskTabs).map(([key,label])=>
       '<button type="button" data-task-tab="'+key+'" aria-pressed="'+(key===taskTab)+'">'+label+
@@ -1765,18 +1773,12 @@ const winter=WinterActivities.attach(game,{
     game.balance-=BigInt(cost);
     return true;
   },
-  sell:(revenue,basis)=>{
-    const profit=BigInt(Math.max(0,revenue-basis));
-    game.balance+=BigInt(revenue);
-    game.earned+=profit;
-    game.lifetime+=profit;
-    return true;
-  },
   gifts:amount,
   giftLabel:amountLabel,
   changed:()=>{update();save();},
   settle
 });
+byId('pack-train-timer').addEventListener('click',winter.openExpress);
 const giftRain=GiftRain.attach(game.events,{
   focusGift:()=>packingFocusTarget().focus({preventScroll:true}),
   effects:()=>WinterShop.effects(game.shop),
