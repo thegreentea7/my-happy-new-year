@@ -1631,19 +1631,47 @@ body:has(dialog[open]) .shop-unlock-notice { display:none; }
 #community-mail::backdrop { background:#271123be; }
 #community-mail[open] { display:flex; flex-direction:column; }
 .community-mail-body { padding:11px; overflow:auto; overscroll-behavior:contain; }
-#community-mail-form fieldset,#community-mail-queue article,#community-mail-reader {
+#community-mail-form > fieldset,#community-mail-queue article,#community-mail-reader {
   display:grid; gap:8px; min-width:0; margin:0; padding:10px;
   border:1px solid var(--line); background:var(--theme-surface,#fffaf0);
 }
 #community-mail-form legend { padding:0 4px; font-size:.84rem; font-weight:800; }
 #community-mail-form label { display:grid; gap:3px; font-size:.82rem; font-weight:700; }
-#community-mail-form label :is(input,textarea) {
+#community-mail-form label :is(input:not([type=radio]),textarea) {
   min-width:0; width:100%; padding:6px; border:1px solid var(--line);
   background:var(--theme-paper,#fff5e3); color:var(--ink); font:inherit; font-weight:400;
 }
 #community-mail-form textarea { resize:vertical; }
 #community-mail-form button { justify-self:start; margin:0; }
-#community-mail-form fieldset > p,#community-mail-queue > p { font-size:.82rem; color:var(--muted); line-height:1.4; }
+#community-mail-form fieldset > p,#community-mail-queue > p,#community-letter-telegram-help {
+  font-size:.82rem; color:var(--muted); line-height:1.4;
+}
+.community-letter-designs { min-width:0; margin:0; padding:6px; border:1px solid var(--line); }
+#community-letter-design-options { display:grid; grid-template-columns:repeat(auto-fit,minmax(78px,1fr)); gap:5px; }
+#community-letter-design-options label { position:relative; cursor:pointer; }
+#community-letter-design-options input {
+  position:absolute; width:1px; height:1px; clip-path:inset(50%); overflow:hidden;
+}
+#community-letter-design-options label > span {
+  display:grid; align-content:start; height:100%; overflow:hidden; padding:2px; text-align:center;
+  border:1px solid var(--line); background:var(--theme-paper,#fff3df);
+}
+#community-letter-design-options label > span > span { padding:3px 1px; font-size:.72rem; line-height:1.15; }
+#community-letter-design-options input:checked + span {
+  border-color:currentColor; box-shadow:inset 0 0 0 1px currentColor; background:var(--theme-control,#f9e3be);
+}
+#community-letter-design-options input:focus-visible + span { outline:2px solid currentColor; outline-offset:2px; }
+#community-mail-form > fieldset:disabled #community-letter-design-options label { cursor:default; opacity:.72; }
+.community-letter-envelope {
+  display:block; width:100%; height:auto; aspect-ratio:3/2; object-fit:cover;
+}
+#community-mail-queue .community-letter-envelope,#community-mail-reader .community-letter-envelope {
+  max-height:270px; border:1px solid var(--line); object-fit:contain; background:var(--theme-paper,#fff3df);
+}
+.community-letter-channel {
+  justify-self:start; max-width:100%; padding:4px 7px; border:1px solid var(--line);
+  background:var(--theme-control,#f9e3be); color:var(--ink); font-size:.82rem; font-weight:700; overflow-wrap:anywhere;
+}
 #community-mail-history,.community-mail-inbox ul { display:grid; gap:5px; padding:0; list-style:none; }
 #community-mail-history li,.community-mail-inbox li {
   display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:5px 8px;
@@ -1652,6 +1680,10 @@ body:has(dialog[open]) .shop-unlock-notice { display:none; }
 }
 #community-mail-history li span { flex:1 1 12ch; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 #community-mail-history li strong { color:var(--muted); }
+#community-mail-history .community-letter-envelope,.community-mail-inbox .community-letter-envelope {
+  width:52px; border:1px solid var(--line);
+}
+.community-mail-inbox li strong { flex:1 1 11ch; }
 #community-mail-queue { display:grid; gap:7px; }
 #community-mail-queue article > div { display:flex; gap:6px; flex-wrap:wrap; }
 #community-mail-queue article p,#community-mail-reader p { white-space:pre-wrap; overflow-wrap:anywhere; line-height:1.5; }

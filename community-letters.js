@@ -1,18 +1,59 @@
 'use strict';
 
 const CommunityLetters = (() => {
+  const designs=new Map([
+    ['winter',{name:'Зимнее тепло',art:'meo'}],
+    ['moon',{name:'Лунная лента',art:'alyona'}],
+    ['market',{name:'Зимняя ярмарка',art:'platon'}],
+    ['album',{name:'Вечер коллекций',art:'fikkus'}],
+    ['rose',{name:'Розовый сургуч',art:'sharli-mira'}]
+  ]);
+  const defaultDesign='winter';
   const statuses={pending:'На проверке',approved:'Одобрено',rejected:'Отклонено'};
   const errors={
     invalid_letter:'Укажи ник и напиши письмо до 800 символов. В нике можно использовать буквы, цифры, пробел, @, точку, дефис, подчёркивание и ♥.',
+    invalid_letter_design:'Выбери один из конвертов.',
+    invalid_telegram_channel:'Укажи ссылку на открытый Telegram-канал в формате t.me/имя или @имя.',
     letter_pending:'Сначала дождись решения по предыдущему письму.',
     letter_reviewed:'По этому письму уже принято решение.',
     letter_review_forbidden:'Модерация доступна владельцу игры.'
   };
 
+  function envelope(key){
+    const design=designs.get(key)||designs.get(defaultDesign);
+    const image=document.createElement('img');
+    image.className='community-letter-envelope';
+    image.src='art/letters/envelopes/'+design.art+'.webp';
+    image.width=540;
+    image.height=360;
+    image.alt='';
+    image.loading='lazy';
+    return image;
+  }
+
+  function letterContent(letter){
+    const heading=document.createElement('h3');
+    heading.textContent='От '+letter.nickname;
+    const text=document.createElement('p');
+    text.textContent=letter.body;
+    const content=[envelope(letter.design),heading,text];
+    if(/^[a-z][a-z0-9_]{2,30}[a-z0-9]$/.test(letter.telegram||'')){
+      const link=document.createElement('a');
+      link.className='community-letter-channel';
+      link.href='https://t.me/'+letter.telegram;
+      link.target='_blank';
+      link.rel='noopener noreferrer';
+      link.textContent='Telegram · @'+letter.telegram;
+      content.push(link);
+    }
+    return content;
+  }
+
   function attach({online,changed,signIn}){
     const dialog=document.getElementById('community-mail');
     const title=document.getElementById('community-mail-title');
     const form=document.getElementById('community-mail-form');
+    const designOptions=document.getElementById('community-letter-design-options');
     const history=document.getElementById('community-mail-history');
     const queue=document.getElementById('community-mail-queue');
     const reader=document.getElementById('community-mail-reader');
@@ -25,6 +66,21 @@ const CommunityLetters = (() => {
       status.classList.toggle('is-error',error);
     };
 
+    for(const [key,design] of designs){
+      const label=document.createElement('label');
+      const radio=document.createElement('input');
+      radio.type='radio';
+      radio.name='design';
+      radio.value=key;
+      radio.defaultChecked=key===defaultDesign;
+      const preview=document.createElement('span');
+      const caption=document.createElement('span');
+      caption.textContent=design.name;
+      preview.append(envelope(key),caption);
+      label.append(radio,preview);
+      designOptions.append(label);
+    }
+
     function render(){
       const pending=data.submitted.some(letter=>letter.status==='pending');
       form.querySelector('fieldset').disabled=busy||pending;
@@ -35,16 +91,12 @@ const CommunityLetters = (() => {
         text.textContent=letter.body;
         const state=document.createElement('strong');
         state.textContent=statuses[letter.status];
-        item.append(text,state);
+        item.append(envelope(letter.design),text,state);
         return item;
       }));
       history.hidden=!data.submitted.length;
       queue.replaceChildren(...data.queue.map(letter=>{
         const item=document.createElement('article');
-        const heading=document.createElement('h3');
-        heading.textContent=letter.nickname;
-        const text=document.createElement('p');
-        text.textContent=letter.body;
         const actions=document.createElement('div');
         for(const [decision,label] of [['approved','Одобрить'],['rejected','Отклонить']]){
           const button=document.createElement('button');
@@ -56,7 +108,7 @@ const CommunityLetters = (() => {
           button.textContent=label;
           actions.append(button);
         }
-        item.append(heading,text,actions);
+        item.append(...letterContent(letter),actions);
         return item;
       }));
       if(!data.queue.length){
@@ -128,8 +180,7 @@ const CommunityLetters = (() => {
     async function read(id){
       const letter=data.inbox.find(item=>item.id===id);
       if(!letter||!show('read'))return;
-      reader.querySelector('h3').textContent='От '+letter.nickname;
-      reader.querySelector('p').textContent=letter.body;
+      reader.replaceChildren(...letterContent(letter));
       if(!letter.read&&(await request({action:'read',id})).ok){
         const current=data.inbox.find(item=>item.id===id);
         if(current)current.read=1;
@@ -143,7 +194,8 @@ const CommunityLetters = (() => {
       const fields=new FormData(form);
       busy=true;
       render();
-      const result=await request({action:'submit',nickname:fields.get('nickname'),body:fields.get('body')});
+      const result=await request({action:'submit',nickname:fields.get('nickname'),body:fields.get('body'),
+        design:fields.get('design'),telegram:fields.get('telegram')});
       if(result.ok)form.reset();
       await refresh(true);
       busy=false;
@@ -191,7 +243,7 @@ const CommunityLetters = (() => {
         button.dataset.winterAction='read-community-letter';
         button.dataset.key=String(letter.id);
         button.textContent=letter.read?'Прочитать':'Открыть конверт';
-        row.append(author,button);
+        row.append(envelope(letter.design),author,button);
         list.append(row);
       }
       section.append(list);
