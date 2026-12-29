@@ -1738,7 +1738,16 @@ function wrap(e) {
   gift.classList.add('bounce');
 }
 
+const communityLetters=CommunityLetters.attach({
+  online:account.online,
+  changed:()=>winter.refreshCommunityMail(),
+  signIn:()=>openAccount()
+});
 const winter=WinterActivities.attach(game,{
+  communityLetters,
+  afterResidentOrder:async()=>{
+    if(account.online&&await account.flush())await communityLetters.refresh(true);
+  },
   introduce:topic=>guide.firstVisit(topic),
   line:id=>canBuyLine(id)?machines[id].name:null,
   lineAction,

@@ -1088,7 +1088,7 @@ const WinterActivities = (() => {
       displayedResidentWait=waiting;
       const letter=latestLetter();
       const unread=letter!=null&&!state.readLetters.includes(letter);
-      const mailTip=state.letters.length===replyIds.length?'Все поздравления собраны.':
+      const mailTip=state.letters.length===replyIds.length?'Все письма основной коллекции собраны.':
         state.letters.length===0?'Первый заказ жителей · письмо гарантировано':
         state.residentLetterMisses>=2?'Следующее письмо гарантировано.':'Новое письмо · шанс 50%';
       const clockMarkup=waiting?'<span class="resident-clock">Следующий заказ через <b id="resident-countdown"></b></span>':
@@ -1109,11 +1109,16 @@ const WinterActivities = (() => {
       return '<section class="resident-board" aria-labelledby="resident-title">'+
         orderHero('resident-title','resident','Заказы жителей',description,
           clockMarkup+'<span>'+mailTip+'</span>')+
-        pane+quickMarkup+(unread?residentEnvelope(letter):'')+'</section>';
+        pane+quickMarkup+(unread?residentEnvelope(letter):'')+
+        (api.communityLetters.unread()?'<div class="resident-envelope"><div><h4>Пришло письмо от игрока</h4>'+
+          button('К письмам','open-letters',0)+'</div></div>':'')+'</section>';
     }
     function showLetters(){
       return '<div class="winter-section-head"><h3>Письма от картонщиков · '+state.letters.length+' / '+replyIds.length+'</h3>'+
-        button('К заказам жителей','open-orders',0)+'</div><div class="winter-grid letters-grid">'+replyIds.map(id=>{
+        '<div class="community-mail-actions">'+button('Написать письмо','write-community-letter',0)+
+        (api.communityLetters.moderator()?button('Письма на проверке','review-community-letters',0):'')+
+        button('К заказам жителей','open-orders',0)+'</div></div>'+api.communityLetters.inboxMarkup()+
+        '<div class="winter-grid letters-grid">'+replyIds.map(id=>{
         const reply=replies[id];
         const arrived=state.letters.includes(id), read=state.readLetters.includes(id);
         const label=read?'Прочитано':arrived?'Новое письмо':'Пока нет в коллекции';
@@ -1343,6 +1348,12 @@ const WinterActivities = (() => {
           state.readLetters.push(id);
           changed();
         }
+      } else if(action==='write-community-letter'){
+        api.communityLetters.openEditor();
+      } else if(action==='review-community-letters'){
+        api.communityLetters.openEditor('review');
+      } else if(action==='read-community-letter'){
+        void api.communityLetters.read(id);
       } else if(action==='claim-part'&&parts[id]&&state.partRewards[id]){
         const {granted}=rewardParts(id,0);
         changed(granted?parts[id].name+' · на склад +'+fmt(granted):'На складе пока нет места.');
@@ -1437,6 +1448,7 @@ const WinterActivities = (() => {
         const letter=residentMail(state);
         changed('Короткий заказ сдан · +'+api.gifts(game.balance-balance)+'.'+
           (letter===null?'':' Пришло новое поздравление!'));
+        void api.afterResidentOrder();
         if(letter!==null)content.querySelector('.resident-envelope button')?.focus({preventScroll:true});
       } else if(action==='resident-submit'){
         const accepted=state.resident, order=residentOrders[id];
@@ -1457,6 +1469,7 @@ const WinterActivities = (() => {
         accepted.letter=letter;
         changed('Заказ сдан · +'+api.gifts(game.balance-balance)+memberExperienceText(order.member,xp)+'.'+
           (letter===null?'':' Пришло новое поздравление!'));
+        void api.afterResidentOrder();
         const envelope=content.querySelector('.resident-envelope');
         if(letter!==null&&envelope){
           content.querySelector('.resident-board')?.scrollIntoView({block:'start'});
@@ -1480,6 +1493,7 @@ const WinterActivities = (() => {
       schedule();
       refresh();
       api.introduce(view);
+      if(view==='letters')void api.communityLetters.refresh();
     }
     const tabBar=document.getElementById('winter-tabs');
     tabBar.innerHTML=tabs.map(([id,name])=>'<button type="button" data-winter-view="'+id+'">'+name+'</button>').join('');
@@ -1805,6 +1819,7 @@ const WinterActivities = (() => {
         rhythm:MidnightRehearsal.clickBoost(state.games.rhythm,now)
       }),
       openOrders:()=>openView('contract','resident'),
+      refreshCommunityMail:()=>{schedule();refresh();},
       pinnedWarningText,
       treeRecipe:()=>recipeCosts(3,game).flatMap((count,id)=>count?[parts[id].name.toLowerCase()+' ×'+count]:[]).join(' · '),
       openTreeRecipe:()=>openView('factory',3),
