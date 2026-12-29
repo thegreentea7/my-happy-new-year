@@ -1,37 +1,27 @@
 'use strict';
 
 const CommunityGift = (() => {
-  const classic='art/packing-present.webp';
-  const skins={
+  const legacySkins={
     snowman:'snowglobe', seals:'miyeon', snow:'crystal', lantern:'lanterns',
     bows:'minnie', music:'soyeon', post:'shuhua', moon:'moon', rabbit:'yuqi',
-    lights:'stained-glass', train:'ruby'
+    lights:'stainedGlass', train:'ruby'
   };
 
-  function artFor(wrapping){
-    return Object.hasOwn(skins,wrapping)?'art/gift-skins/'+skins[wrapping]+'.webp':classic;
+  function skinForGift(gift){
+    return gift.skin??(Object.hasOwn(legacySkins,gift.wrapping)?legacySkins[gift.wrapping]:'classic');
   }
 
-  function paint(container,wrapping,ribbon){
-    const art=artFor(wrapping?.id);
-    const signature=JSON.stringify([art,ribbon?.src]);
-    if(container.dataset.design===signature)return;
-    container.dataset.design=signature;
+  function paint(container,skin){
+    const skins=WinterShop.skins;
+    const art=(Object.hasOwn(skins,skin)?skins[skin]:skins.classic).art;
+    if(container.dataset.design===art)return;
+    container.dataset.design=art;
     const image=document.createElement('img');
     image.className='community-gift-picture';
     image.src=art;
     image.alt='';
     image.draggable=false;
-    const pieces=[image];
-    if(ribbon?.src){
-      const bow=document.createElement('img');
-      bow.className='community-gift-ribbon';
-      bow.src=ribbon.src;
-      bow.alt='';
-      bow.draggable=false;
-      pieces.push(bow);
-    }
-    container.replaceChildren(...pieces);
+    container.replaceChildren(image);
   }
 
   function scatter(count,width,height){
@@ -80,5 +70,5 @@ const CommunityGift = (() => {
     return {size,points};
   }
 
-  return {artFor,paint,scatter};
+  return {skinForGift,paint,scatter};
 })();

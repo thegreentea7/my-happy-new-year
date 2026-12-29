@@ -1867,14 +1867,10 @@ const communityTree=CommunityTree.attach({
   },
   kits:()=>game.winter.crates[3],
   cargoWarning:count=>winter.pinnedWarningText([['crates',3,count]]),
-  designProgress:()=>({
-    paper:game.winter.games.miyeon.best.filter(Boolean).length,
-    bows:game.winter.games.moon.best
-  }),
+  ownedSkins:()=>game.shop.owned,
+  equippedSkin:()=>game.shop.equipped,
   recipe:winter.treeRecipe,
   openRecipe:winter.openTreeRecipe,openRail:winter.openRail,
-  openPaper:winter.openPaper,openMoon:winter.openMoon,
-  nickname:account.treeNickname,saveNickname:account.saveTreeNickname,
   async donate(input){
     if(donating||resetting)return {error:'unsynced'};
     settle();

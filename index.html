@@ -13,7 +13,7 @@
 <link rel="stylesheet" href="moon-knots.css?v=2">
 <link rel="stylesheet" href="midnight-rehearsal.css">
 <link rel="stylesheet" href="workshop-puzzles.css">
-<link rel="stylesheet" href="community-tree.css?v=4">
+<link rel="stylesheet" href="community-tree.css?v=5">
 <link rel="stylesheet" href="packing-events.css">
 <link rel="stylesheet" href="site-themes.css?v=10">
 <link rel="stylesheet" href="toy-shelf.css">
@@ -34,14 +34,14 @@
 <script defer src="gift-rain.js"></script>
 <script defer src="toy-shelf.js?v=2"></script>
 <script defer src="track-skins.js"></script>
-<script defer src="winter-shop.js?v=11"></script>
+<script defer src="winter-shop.js?v=12"></script>
 <script defer src="workshop-config.js"></script>
 <script defer src="workshop-host.js"></script>
-<script defer src="account-save.js?v=2"></script>
-<script defer src="community-gift.js?v=2"></script>
-<script defer src="community-tree.js?v=5"></script>
-<script defer src="workshop-guide.js?v=14"></script>
-<script defer src="game.js?v=17"></script>
+<script defer src="account-save.js?v=3"></script>
+<script defer src="community-gift.js?v=3"></script>
+<script defer src="community-tree.js?v=6"></script>
+<script defer src="workshop-guide.js?v=15"></script>
+<script defer src="game.js?v=18"></script>
 </head>
 <body>
 <header class="header">
@@ -251,33 +251,14 @@
               <figcaption id="community-preview-name"></figcaption>
             </figure>
             <details class="community-design" id="community-customize" open>
-              <summary>Оформление и подпись</summary>
-              <div class="community-customize-body">
-                <nav class="community-material-nav" aria-label="Оформление подарка">
-                  <button type="button" data-material="wrapping" aria-pressed="true">Коробка</button>
-                  <button type="button" data-material="ribbon" aria-pressed="false">Бант</button>
-                  <button type="button" data-material="tag" aria-pressed="false">Бирка</button>
-                </nav>
-                <section class="community-material" id="community-wrapping-options">
-                  <header><p>Новая коробка за каждые 3 уровня в «Раскрое Миён».</p><button type="button" class="community-link" data-tree-open="paper">К раскрою</button></header>
-                  <div class="community-palette" id="community-wrapping-swatches" role="group" aria-label="Доступные коробки"></div>
-                </section>
-                <section class="community-material" id="community-ribbon-options" hidden>
-                  <header><p>Банты открываются за прохождение «Лунных узлов».</p><button type="button" class="community-link" data-tree-open="moon">К узлам</button></header>
-                  <div class="community-palette" id="community-ribbon-swatches" role="group" aria-label="Открытые банты"></div>
-                  <p class="community-empty-material" id="community-ribbon-empty" hidden>Реши первый узор, чтобы получить бант.</p>
-                </section>
-                <div id="community-tag-options" class="community-tag-options" hidden>
-                  <label>Игровой ник<input name="nickname" maxlength="24" placeholder="Анонимный Неверленд"></label>
-                  <label>Подпись<input name="note" maxlength="100" placeholder="Твоё пожелание" type="text"></label>
-                </div>
-                <input type="hidden" name="wrapping" value="fir"><input type="hidden" name="ribbon" value="none">
-              </div>
+              <summary>Выбрать коробку</summary>
+              <div class="community-palette" id="community-skins" role="group" aria-label="Открытые скины"></div>
             </details>
+            <label>Послание<input name="note" type="text" maxlength="100" placeholder="Напиши пожелание"></label>
           </div>
           <div class="community-pledge">
             <h4>Откуда взять подарки</h4>
-            <nav class="community-material-nav community-fund-nav" aria-label="Источник подарков">
+            <nav class="community-fund-nav" aria-label="Источник подарков">
               <button type="button" data-fund="wallet" aria-controls="community-wallet-fund" aria-pressed="true">Запас ёлки</button>
               <button type="button" data-fund="rewards" aria-controls="community-rewards-fund" aria-pressed="false">Рейсы</button>
               <button type="button" data-fund="craft" aria-controls="community-craft-fund" aria-pressed="false">Наборы</button>

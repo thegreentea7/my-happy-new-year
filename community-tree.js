@@ -5,14 +5,13 @@ const CommunityTree = (() => {
   const clock=new Intl.DateTimeFormat('ru-RU',{day:'numeric',month:'long',hour:'2-digit',minute:'2-digit',timeZone:'Europe/Moscow'});
   const percentage=new Intl.NumberFormat('ru-RU',{style:'percent',maximumFractionDigits:4});
   const set=(node,text)=>{if(node.textContent!==text)node.textContent=text;};
-  const defaultRibbon={id:'none',name:'Бант коробки'};
   const report={
     sign_in_required:'Войди в аккаунт, чтобы сделать взнос.',
     insufficient_tree_gifts:'Столько подарков для ёлки сейчас нет. Выбери меньшую сумму или дождись пополнения.',
     workshop_reward_unavailable:'Этот взнос уже использован или ещё не заработан. Обновляем список.',
     missing_kit:'На складе не хватает полуночных наборов.',
-    design_locked:'Этот узор или бант ещё закрыт. Выбери оформление из своей коллекции.',
-    invalid_contribution:'Проверь сумму и ник. Для ника подойдут буквы, цифры, пробел, точка, дефис, подчёркивание и ♥.',
+    design_locked:'Эта коробка ещё не открыта. Выбери скин из своей коллекции.',
+    invalid_contribution:'Проверь сумму и послание. В послании может быть до 100 символов.',
     newer_save:'Прогресс изменился в другой вкладке. Открой сохранение из аккаунта, чтобы продолжить.',
     celebration_closed:'Приём подарков завершился.',
     unsynced:'Подарок не отправлен. Мастерской пока не удалось синхронизировать баланс.',
@@ -28,9 +27,9 @@ const CommunityTree = (() => {
     const kitInput=el('kit-count');
     if(matchMedia('(max-width:720px)').matches)el('customize').open=false;
     let fund='wallet', selectedReward='', rewardKey='';
-    let nicknameDraft=api.nickname?.()??null;
+    let selectedSkin;
     const fundTabs=[...form.querySelectorAll('[data-fund]')];
-    const links={paper:api.openPaper,moon:api.openMoon,rail:api.openRail,recipe:api.openRecipe};
+    const links={rail:api.openRail,recipe:api.openRecipe};
     const album=el('album-card');
     const pile=el('boxes');
     const nodes=new Map();
@@ -51,48 +50,28 @@ const CommunityTree = (() => {
       el('network').toggleAttribute('data-error',error);
       set(el('network'),text);
     }
-    function giftStyle(paper,ribbon){
-      const design=state?.styles?.wrapping;
-      const bows=state?.styles?.ribbon;
-      return [design?.find(option=>option.id===paper)??design?.[0],bows?.find(option=>option.id===ribbon)];
-    }
-    function palettes(){
-      if(!state)return;
-      const progress=api.designProgress();
-      for(const [kind,designs] of Object.entries(state.styles)){
-        const unlocked=designs.filter(design=>kind==='wrapping'?progress.paper>=design.unlockAt:progress.bows[design.unlockAt-1]>0);
-        const choices=kind==='ribbon'?[defaultRibbon,...unlocked]:unlocked;
-        const panel=el(kind+'-swatches');
-        if(!choices.some(choice=>choice.id===form.elements[kind].value))form.elements[kind].value=choices[0]?.id??'none';
-        const signature=choices.map(choice=>choice.id).join(',');
-        if(panel.dataset.choices===signature)continue;
-        panel.dataset.choices=signature;
-        panel.replaceChildren();
-        if(kind==='ribbon')el('ribbon-empty').hidden=Boolean(unlocked.length);
-        for(const choice of choices){
-          const swatch=document.createElement('button');
-          swatch.type='button';
-          swatch.className='community-swatch';
-          swatch.dataset.choice=kind;
-          swatch.dataset.value=choice.id;
-          if(choice.color)swatch.style.setProperty('--swatch',choice.color);
-          swatch.setAttribute('aria-pressed','false');
-          const picture=document.createElement(choice===defaultRibbon?'span':'img');
-          if(choice===defaultRibbon){
-            picture.className='community-swatch-symbol';
-            picture.textContent='✦';
-            picture.setAttribute('aria-hidden','true');
-          }else{
-            picture.src=kind==='wrapping'?CommunityGift.artFor(choice.id):choice.src;
-            picture.alt='';
-            picture.loading='lazy';
-          }
-          const name=document.createElement('span');
-          name.textContent=choice.name;
-          swatch.append(picture,name);
-          panel.append(swatch);
-        }
-      }
+    function renderSkins(){
+      const owned=api.ownedSkins();
+      if(!owned.includes(selectedSkin))selectedSkin=api.equippedSkin();
+      const panel=el('skins');
+      const signature=owned.join(',');
+      if(panel.dataset.choices===signature)return;
+      panel.dataset.choices=signature;
+      panel.replaceChildren(...owned.map(id=>{
+        const skin=WinterShop.skins[id];
+        const swatch=document.createElement('button');
+        swatch.type='button';
+        swatch.className='community-swatch';
+        swatch.dataset.skin=id;
+        const picture=document.createElement('img');
+        picture.src=skin.art;
+        picture.alt='';
+        picture.loading='lazy';
+        const name=document.createElement('span');
+        name.textContent=skin.name;
+        swatch.append(picture,name);
+        return swatch;
+      }));
     }
     function view(page){
       dialog.dataset.page=page;
@@ -102,13 +81,6 @@ const CommunityTree = (() => {
         el(button.dataset.communityPage+'-panel').hidden=!selected;
       }
       scroll.scrollTop=0;
-    }
-    function material(kind){
-      for(const button of form.querySelectorAll('[data-material]')){
-        const active=button.dataset.material===kind;
-        button.setAttribute('aria-pressed',String(active));
-        el(button.dataset.material+'-options').hidden=!active;
-      }
     }
     function layoutGifts(){
       const width=pile.clientWidth, height=pile.clientHeight;
@@ -140,8 +112,7 @@ const CommunityTree = (() => {
         const art=document.createElement('span');
         art.className='community-gift-art';
         art.setAttribute('aria-hidden','true');
-        const [paper,ribbon]=giftStyle(box.wrapping,box.ribbon);
-        CommunityGift.paint(art,paper,ribbon);
+        CommunityGift.paint(art,CommunityGift.skinForGift(box));
         item.append(art);
         nodes.set(box.id,item);
         fragment.append(item);
@@ -200,8 +171,6 @@ const CommunityTree = (() => {
       }
     }
     function giftPreview(){
-      const paper=form.elements.wrapping.value, ribbon=form.elements.ribbon.value;
-      const [wrap,bow]=giftStyle(paper,ribbon);
       const preview=el('preview');
       const backdrop=api.giftBackdrop();
       if(backdrop){
@@ -211,10 +180,10 @@ const CommunityTree = (() => {
         delete preview.dataset.albumBackdrop;
         preview.style.removeProperty('--community-backdrop');
       }
-      CommunityGift.paint(el('preview-box'),wrap,bow);
-      set(el('preview-name'),[wrap?.name,bow?.name].filter(Boolean).join(' · '));
-      for(const swatch of form.querySelectorAll('[data-choice]')){
-        swatch.setAttribute('aria-pressed',String(form.elements[swatch.dataset.choice].value===swatch.dataset.value));
+      CommunityGift.paint(el('preview-box'),selectedSkin);
+      set(el('preview-name'),WinterShop.skins[selectedSkin].name);
+      for(const swatch of el('skins').querySelectorAll('[data-skin]')){
+        swatch.setAttribute('aria-pressed',String(swatch.dataset.skin===selectedSkin));
       }
     }
     function renderRewards(){
@@ -339,7 +308,7 @@ const CommunityTree = (() => {
       el('progress').setAttribute('aria-valuetext',percent);
       set(el('percent'),percent);
       dialog.classList.toggle('community-midnight',state.closed);
-      palettes();
+      renderSkins();
       el('closed').hidden=!state.closed;
       form.hidden=!api.online||state.closed;
       for(const source of ['wallet','rewards','kits'])el('square-'+source).hidden=state.closed;
@@ -356,14 +325,13 @@ const CommunityTree = (() => {
         try{
           let more;
           do{
-            const response=await WorkshopHost.request('tree?after='+lastGift,{cache:'no-store',signal:AbortSignal.timeout(5000)});
+            const response=await WorkshopHost.request('tree?skins=1&after='+lastGift,{cache:'no-store',signal:AbortSignal.timeout(5000)});
             if(!response.ok)throw new Error('Could not load square');
             const updated=await response.json();
             const diff=JSON.stringify([updated.total,updated.count,updated.participants,updated.closed,updated.cardAvailable,updated.mine,updated.leaders])!==JSON.stringify(
               state&&[state.total,state.count,state.participants,state.closed,state.cardAvailable,state.mine,state.leaders]);
             const cursor=lastGift;
             state=updated;
-            if(nicknameDraft===null&&typeof updated.nickname==='string')form.elements.nickname.value=updated.nickname;
             addGifts(updated.boxes);
             network('');
             if(diff)draw();
@@ -388,8 +356,7 @@ const CommunityTree = (() => {
       el('rating-guest').hidden=api.online;
       form.hidden=!api.online||!state||state.closed;
       dialog.showModal();
-      if(nicknameDraft!==null)form.elements.nickname.value=nicknameDraft;
-      palettes();
+      renderSkins();
       giftPreview();
       wallet();
       if(api.online){
@@ -429,17 +396,11 @@ const CommunityTree = (() => {
       nodes.get(selectedId)?.focus({preventScroll:true});
       selectedId=null;
     });
-    form.addEventListener('input',event=>{
-      if(event.target===form.elements.nickname){
-        nicknameDraft=event.target.value;
-        api.saveNickname?.(nicknameDraft);
-      }
+    form.addEventListener('input',()=>{
       unbindStatus();
       wallet();
     });
     form.addEventListener('click',event=>{
-      const tab=event.target.closest('[data-material]');
-      if(tab){material(tab.dataset.material);return;}
       const fundTab=event.target.closest('[data-fund]');
       if(fundTab){showFund(fundTab.dataset.fund);return;}
       const link=event.target.closest('[data-tree-open]');
@@ -448,9 +409,9 @@ const CommunityTree = (() => {
         links[link.dataset.treeOpen]?.();
         return;
       }
-      const swatch=event.target.closest('[data-choice]');
-      if(swatch){
-        form.elements[swatch.dataset.choice].value=swatch.dataset.value;
+      const swatch=event.target.closest('[data-skin]');
+      if(swatch&&api.ownedSkins().includes(swatch.dataset.skin)){
+        selectedSkin=swatch.dataset.skin;
         giftPreview();
         return;
       }
@@ -491,18 +452,16 @@ const CommunityTree = (() => {
     form.addEventListener('submit',async event=>{
       event.preventDefault();
       if(busy||blocked||!state||state.closed||!api.online)return;
-      const data=new FormData(form);
       const plan=pledge();
       if(!plan)return;
-      const nickname=String(data.get('nickname')).trim().normalize('NFC');
-      if(nickname&&!/^[\p{L}\p{N} ._\-♥]{1,24}$/u.test(nickname)){note(report.invalid_contribution,true);return;}
+      const message=form.elements.note.value;
       busy=true;
       el('close').disabled=true;
       wallet();
       note('Кладём подарок под ёлку…');
       try{
-        const result=await api.donate({...plan,requestId:crypto.randomUUID(),amount:String(plan.amount),nickname,
-          wrapping:data.get('wrapping'),ribbon:data.get('ribbon'),note:String(data.get('note'))});
+        const result=await api.donate({...plan,requestId:crypto.randomUUID(),amount:String(plan.amount),
+          skin:selectedSkin,note:message});
         if(result.error){
           blocked=['newer_save','receipt_unknown','sign_in_required'].includes(result.error);
           note(report[result.error]||'Не удалось отправить подарок. Попробуй ещё раз.',true);
