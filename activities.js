@@ -1864,7 +1864,6 @@ const WinterActivities = (() => {
       openOrders:()=>openView('contract','resident'),
       refreshCommunityMail:()=>{schedule();refresh();},
       pinnedWarningText,
-      treeRecipe:()=>recipeCosts(3,game).flatMap((count,id)=>count?[parts[id].name.toLowerCase()+' ×'+count]:[]).join(' · '),
       openTreeRecipe:()=>openView('factory',3),
       openRail:()=>openView('map'),openFactory:()=>openView('factory'),
       openExpress:()=>{

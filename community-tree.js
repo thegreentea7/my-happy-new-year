@@ -26,6 +26,8 @@ const CommunityTree = (() => {
     const input=el('amount');
     const kitInput=el('kit-count');
     const signatureInput=form.elements.nickname;
+    const skinSelect=el('skins');
+    const rewardSelect=el('rewards');
     let signatureEdited=false;
     let fund='wallet', selectedReward='', rewardKey='';
     let selectedSkin;
@@ -54,26 +56,14 @@ const CommunityTree = (() => {
     function renderSkins(){
       const owned=api.ownedSkins();
       el('skins-open').hidden=!api.skinsAvailable();
+      el('skins-hint').hidden=api.skinsAvailable();
       if(!owned.includes(selectedSkin))selectedSkin=api.equippedSkin();
-      const panel=el('skins');
       const signature=owned.join(',');
-      if(panel.dataset.choices===signature)return;
-      panel.dataset.choices=signature;
-      panel.replaceChildren(...owned.map(id=>{
-        const skin=WinterShop.skins[id];
-        const swatch=document.createElement('button');
-        swatch.type='button';
-        swatch.className='community-swatch';
-        swatch.dataset.skin=id;
-        const picture=document.createElement('img');
-        picture.src=skin.art;
-        picture.alt='';
-        picture.loading='lazy';
-        const name=document.createElement('span');
-        name.textContent=skin.name;
-        swatch.append(picture,name);
-        return swatch;
-      }));
+      if(skinSelect.dataset.choices!==signature){
+        skinSelect.dataset.choices=signature;
+        skinSelect.replaceChildren(...owned.map(id=>new Option(WinterShop.skins[id].name,id)));
+      }
+      skinSelect.value=selectedSkin;
     }
     function view(page){
       dialog.dataset.page=page;
@@ -83,11 +73,6 @@ const CommunityTree = (() => {
         el(button.dataset.communityPage+'-panel').hidden=!selected;
       }
       scroll.scrollTop=0;
-    }
-    function openGift(){
-      const panel=el('gift-panel');
-      panel.scrollIntoView({block:'start'});
-      panel.focus({preventScroll:true});
     }
     function layoutGifts(){
       const width=pile.clientWidth, height=pile.clientHeight;
@@ -188,40 +173,19 @@ const CommunityTree = (() => {
         preview.style.removeProperty('--community-backdrop');
       }
       CommunityGift.paint(el('preview-box'),selectedSkin);
-      set(el('preview-name'),WinterShop.skins[selectedSkin].name);
-      for(const swatch of el('skins').querySelectorAll('[data-skin]')){
-        swatch.setAttribute('aria-pressed',String(swatch.dataset.skin===selectedSkin));
-      }
     }
     function renderRewards(){
       const funds=state?.workshop??[];
       if(!funds.some(reward=>reward.source===selectedReward))selectedReward=funds[0]?.source??'';
       const signature=JSON.stringify(funds);
-      const list=el('rewards');
       if(rewardKey!==signature){
         rewardKey=signature;
-        const buttons=funds.map(reward=>{
-          const button=document.createElement('button');
-          button.type='button';
-          button.dataset.reward=reward.source;
-          const name=document.createElement('span');
-          const amount=document.createElement('strong');
-          name.textContent=sourceName(reward.source);
-          showNumber(amount,'+'+format(reward.amount),exact(reward.amount)+' подарков');
-          button.append(name,amount);
-          return button;
-        });
-        if(!buttons.length){
-          const empty=document.createElement('p');
-          empty.className='community-hint';
-          empty.textContent='Доступных наград пока нет.';
-          buttons.push(empty);
-        }
-        list.replaceChildren(...buttons);
+        const options=funds.map(reward=>new Option(sourceName(reward.source)+' · '+format(reward.amount),reward.source));
+        if(!options.length)options.push(new Option('Доступных наград пока нет',''));
+        rewardSelect.replaceChildren(...options);
       }
-      for(const button of list.querySelectorAll('[data-reward]')){
-        button.setAttribute('aria-pressed',String(button.dataset.reward===selectedReward));
-      }
+      if(rewardSelect.value!==selectedReward)rewardSelect.value=selectedReward;
+      rewardSelect.disabled=!funds.length;
     }
     function availableKits(){
       return state?.kitValue?Math.min(api.kits(),Math.floor(Number.MAX_SAFE_INTEGER/state.kitValue)):0;
@@ -248,26 +212,19 @@ const CommunityTree = (() => {
       const kits=availableKits();
       if(state&&!state.closed){
         const perMinute=state.wallet.giftsPerMinute;
-        showNumber(el('square-wallet'),'Доступно '+format(balance)+' · +'+format(perMinute)+' в минуту',
-          'Доступно '+exact(balance)+' подарков. Пополнение на '+exact(perMinute)+' подарков в минуту.');
-        set(el('square-rewards'),state.workshop.length?'Наград доступно '+format(state.workshop.length):'Наград пока нет');
-        set(el('square-kits'),'На складе '+format(api.kits())+' шт.');
-      }
-      if(fund==='wallet'){
-        if(state?.wallet){
-          const {openingGifts,giftsPerMinute}=state.wallet;
-          showNumber(el('wallet'),format(balance)+' подарков',exact(balance)+' подарков');
-          showNumber(el('wallet-rules'),'При первом визите начисляется '+format(openingGifts)+' подарков. Дальше запас пополняется на '+format(giftsPerMinute)+' в минуту.',
-            'При первом визите '+exact(openingGifts)+' подарков. Пополнение на '+exact(giftsPerMinute)+' подарков в минуту.');
-        }
+        showNumber(el('wallet'),format(balance),'Доступно '+exact(balance)+' подарков');
+        showNumber(el('wallet-rules'),'Подарки сами начисляются в отдельный запас. +'+format(perMinute)+' в минуту.',
+          'Пополнение на '+exact(perMinute)+' подарков в минуту.');
+        const rewards=state.workshop.length;
+        showNumber(el('reward-count'),format(rewards)+' нагр.','Доступно наград: '+exact(rewards));
+        showNumber(el('kit-stock'),format(kits)+' шт.','На складе '+exact(kits)+' шт.');
       }
       if(fund==='craft'){
         kitInput.max=String(Math.max(1,kits));
         kitInput.disabled=!kits;
         el('kit-max').disabled=!kits;
-        set(el('kit-stock'),kits?'Можно отправить до '+format(kits)+' шт.':'Собери наборы из деталей в ателье.');
-        set(el('recipe'),'На набор · '+api.recipe());
-        if(state)showNumber(el('kit-value'),'1 набор = '+format(state.kitValue)+' подарков под ёлку',exact(state.kitValue)+' подарков за набор');
+        if(state)showNumber(el('kit-value'),'Обменяй полуночные наборы. За один набор получишь '+format(state.kitValue)+' подарков под ёлку.',
+          exact(state.kitValue)+' подарков за набор');
         const warning=plan?api.cargoWarning(plan.kitCount):'';
         set(el('cargo-warning'),warning);
         el('cargo-warning').hidden=!warning;
@@ -277,9 +234,8 @@ const CommunityTree = (() => {
       if(plan)showNumber(summary,'Под ёлку отправится '+format(plan.amount)+' подарков',exact(plan.amount)+' подарков');
       const hint=fund==='wallet'?
         (plan?'В запасе ёлки останется '+format(balance-plan.amount)+' подарков.':
-          input.value.trim()?'Укажи целую сумму от 1 до доступного запаса.':balance?'Введи сумму или выбери долю запаса.':'Запас пополнится автоматически.'):
-        fund==='rewards'?(plan?sourceName(plan.source):'Получи первую открытку с нового маршрута.'):
-          (plan?'Со склада уйдёт '+format(plan.kitCount)+' шт.':kits?'Укажи количество наборов со склада.':'На складе пока нет полуночных наборов.');
+          input.value.trim()?'Укажи целую сумму от 1 до доступного запаса.':''):
+        fund==='craft'&&plan?'На складе останется '+format(kits-plan.kitCount)+' шт.':'';
       set(el('pledge-hint'),hint);
       el('fields').disabled=busy||blocked||!state||state.closed||!api.online;
       el('submit').disabled=!plan;
@@ -317,9 +273,7 @@ const CommunityTree = (() => {
       dialog.classList.toggle('community-midnight',state.closed);
       renderSkins();
       el('closed').hidden=!state.closed;
-      el('gift-open').hidden=state.closed;
       form.hidden=!api.online||state.closed;
-      for(const source of ['wallet','rewards','kits'])el('square-'+source).hidden=state.closed;
       el('postcard').hidden=!state.cardAvailable;
       album.hidden=!state.cardAvailable;
       rating();
@@ -385,7 +339,6 @@ const CommunityTree = (() => {
       card.showModal();
     }
     el('tree-open').addEventListener('click',open);
-    el('gift-open').addEventListener('click',openGift);
     el('postcard').addEventListener('click',showCard);
     album.addEventListener('click',showCard);
     dialog.addEventListener('cancel',event=>{if(busy)event.preventDefault();});
@@ -393,11 +346,15 @@ const CommunityTree = (() => {
       const tab=event.target.closest('[data-community-page]');
       if(tab)view(tab.dataset.communityPage);
     });
-    el('square-panel').addEventListener('click',event=>{
-      const source=event.target.closest('[data-community-source]');
-      if(!source)return;
-      showFund(source.dataset.communitySource);
-      openGift();
+    skinSelect.addEventListener('change',()=>{
+      if(!api.ownedSkins().includes(skinSelect.value))return;
+      selectedSkin=skinSelect.value;
+      giftPreview();
+    });
+    rewardSelect.addEventListener('change',()=>{
+      selectedReward=rewardSelect.value;
+      unbindStatus();
+      wallet();
     });
     new ResizeObserver(layoutGifts).observe(pile);
     el('tag-close').addEventListener('click',()=>{
@@ -406,6 +363,7 @@ const CommunityTree = (() => {
       selectedId=null;
     });
     form.addEventListener('input',event=>{
+      if(event.target===rewardSelect||event.target===skinSelect)return;
       if(event.target===signatureInput){
         signatureEdited=true;
         signatureInput.setCustomValidity('');
@@ -420,19 +378,6 @@ const CommunityTree = (() => {
       if(link){
         dialog.close();
         links[link.dataset.treeOpen]?.();
-        return;
-      }
-      const swatch=event.target.closest('[data-skin]');
-      if(swatch&&api.ownedSkins().includes(swatch.dataset.skin)){
-        selectedSkin=swatch.dataset.skin;
-        giftPreview();
-        return;
-      }
-      const reward=event.target.closest('[data-reward]');
-      if(reward){
-        selectedReward=reward.dataset.reward;
-        unbindStatus();
-        wallet();
         return;
       }
       if(event.target.closest('#community-kit-max')){

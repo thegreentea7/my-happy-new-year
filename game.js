@@ -1891,7 +1891,6 @@ const communityTree=CommunityTree.attach({
   equippedSkin:()=>game.shop.equipped,
   skinsAvailable:()=>Boolean(game.shop.access.roulette),
   openSkins:()=>shopView.open('roulette'),
-  recipe:winter.treeRecipe,
   openRecipe:winter.openTreeRecipe,openRail:winter.openRail,
   async donate(input){
     if(donating||resetting)return {error:'unsynced'};
