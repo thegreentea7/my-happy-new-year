@@ -1042,7 +1042,7 @@ body:has(dialog[open]) .shop-unlock-notice { display:none; }
 .craft-buttons .winter-button:nth-child(n+2):not(:disabled) { color:#5d2e4b; background:#ffdeae; }
 .craft-buttons small { display:block; font-size:.72rem; font-variant-numeric:tabular-nums; }
 .letter-card { position:relative; }
-.letter-card h3 { padding-inline-end:30px; }
+.letter-card h3 { padding-inline-end:30px; overflow-wrap:anywhere; }
 .letter-status {
   position:absolute; inset:6px 6px auto auto; display:grid; place-items:center; width:27px; height:25px;
   border:1px solid #c9ab9e; border-radius:4px; background:#fff1df; color:#725064; font-weight:900; line-height:1;
@@ -1668,18 +1668,17 @@ body:has(dialog[open]) .shop-unlock-notice { display:none; }
   justify-self:start; max-width:100%; padding:4px 7px; border:1px solid var(--line);
   background:var(--theme-control,#f9e3be); color:var(--ink); font-size:.82rem; font-weight:700; overflow-wrap:anywhere;
 }
-#community-mail-history,.community-mail-inbox ul { display:grid; gap:5px; padding:0; list-style:none; }
-#community-mail-history li,.community-mail-inbox li {
+#community-mail-history { display:grid; gap:5px; padding:0; list-style:none; }
+#community-mail-history li {
   display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:5px 8px;
   padding:6px; border:1px solid var(--line); background:var(--theme-surface,#fff8eb);
   font-size:.81rem; overflow-wrap:anywhere;
 }
 #community-mail-history li span { flex:1 1 12ch; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 #community-mail-history li strong { color:var(--muted); }
-#community-mail-history .community-letter-envelope,.community-mail-inbox .community-letter-envelope {
+#community-mail-history .community-letter-envelope {
   width:52px; border:1px solid var(--line);
 }
-.community-mail-inbox li strong { flex:1 1 11ch; }
 #community-mail-queue { display:grid; gap:7px; }
 #community-mail-queue article > div { display:flex; gap:6px; flex-wrap:wrap; }
 #community-mail-queue article p,#community-mail-reader p { white-space:pre-wrap; overflow-wrap:anywhere; line-height:1.5; }
@@ -1687,6 +1686,4 @@ body:has(dialog[open]) .shop-unlock-notice { display:none; }
 #community-mail-status { margin-bottom:8px; padding:6px; background:var(--theme-control,#f9e3be); font-size:.82rem; }
 #community-mail-status.is-error { border:1px solid #be775d; }
 .community-mail-actions { display:flex; flex-wrap:wrap; gap:5px; }
-.community-mail-actions .winter-button,.community-mail-inbox .winter-button { margin:0; }
-.community-mail-inbox { margin:10px 0; padding:8px; border:1px solid var(--line); background:var(--theme-paper,#fff0d6); }
-.community-mail-inbox ul { margin:0; }
+.community-mail-actions .winter-button { margin:0; }
