@@ -387,7 +387,6 @@ const WinterActivities = (() => {
     const detailDialog=document.getElementById('winter-detail');
     const detailContent=document.getElementById('winter-detail-content');
     const detailMessage=document.getElementById('winter-detail-message');
-    const lockNotice=document.getElementById('winter-rail-lock');
     const hasExpress=()=>Boolean(game.owned[5]);
     const deliveredRoutes=()=>[...state.postcards,...state.arrivedTrips];
     const aheadOfQueue=()=>state.trip?[...deliveredRoutes(),state.trip.id]:deliveredRoutes();
@@ -1185,11 +1184,6 @@ const WinterActivities = (() => {
       refreshNeeded=false;
       const railTab=dialog.querySelector('[data-winter-view="map"]');
       railTab.disabled=!hasExpress();
-      railTab.textContent=hasExpress()?'Рейсы':'Рейсы · Закрыто';
-      const railRequirement='Рейсы откроются после покупки линии «'+api.lineName(5)+'» в разделе «Производство → Линии».';
-      railTab.title=hasExpress()?'':railRequirement;
-      if(lockNotice.textContent!==railRequirement)lockNotice.textContent=railRequirement;
-      lockNotice.hidden=hasExpress()||view==='arcade';
       if(view==='map'&&!hasExpress()){
         view='contract';
         showViewLabels();

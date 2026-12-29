@@ -517,8 +517,6 @@ body:has(#first-steps:not([hidden])) #shop-unlock-notice[data-section="album"] {
 }
 
 #winter-tabs button:disabled { color:#76586a; background:#efe0d5; border-color:#d3b1b2; }
-.winter-rail-lock { margin:0; flex:none; padding:6px 13px; background:#f5e2ce; border-block:1px solid #e1beae; color:#6e3550; font-size:.8rem; }
-.winter-rail-lock::before { content:"🔒"; margin-right:5px; }
 #winter-content .winter-section-head,.winter-section-head { display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:5px 12px; margin:12px 0 6px; }
 .winter-section-head .winter-button { margin:0; }
 .winter-still { display:block; width:min(100%,730px); height:auto; margin:7px auto 10px; aspect-ratio:3/2; object-fit:cover; border:2px solid #6b3a51; box-shadow:3px 3px #dfb5a0; }

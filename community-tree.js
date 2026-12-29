@@ -84,6 +84,11 @@ const CommunityTree = (() => {
       }
       scroll.scrollTop=0;
     }
+    function openGift(){
+      const panel=el('gift-panel');
+      panel.scrollIntoView({block:'start'});
+      panel.focus({preventScroll:true});
+    }
     function layoutGifts(){
       const width=pile.clientWidth, height=pile.clientHeight;
       if(!width||!height)return;
@@ -312,6 +317,7 @@ const CommunityTree = (() => {
       dialog.classList.toggle('community-midnight',state.closed);
       renderSkins();
       el('closed').hidden=!state.closed;
+      el('gift-open').hidden=state.closed;
       form.hidden=!api.online||state.closed;
       for(const source of ['wallet','rewards','kits'])el('square-'+source).hidden=state.closed;
       el('postcard').hidden=!state.cardAvailable;
@@ -379,6 +385,7 @@ const CommunityTree = (() => {
       card.showModal();
     }
     el('tree-open').addEventListener('click',open);
+    el('gift-open').addEventListener('click',openGift);
     el('postcard').addEventListener('click',showCard);
     album.addEventListener('click',showCard);
     dialog.addEventListener('cancel',event=>{if(busy)event.preventDefault();});
@@ -389,9 +396,8 @@ const CommunityTree = (() => {
     el('square-panel').addEventListener('click',event=>{
       const source=event.target.closest('[data-community-source]');
       if(!source)return;
-      view('gift');
       showFund(source.dataset.communitySource);
-      el('gift-panel').focus({preventScroll:true});
+      openGift();
     });
     new ResizeObserver(layoutGifts).observe(pile);
     el('tag-close').addEventListener('click',()=>{
