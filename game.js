@@ -166,14 +166,13 @@ const exactAmount = n => exactNumber(n)+' '+gifts(n);
 const amountLabel = n => numberLabel(n)+' '+displayGiftUnit(n);
 function load(data,generation) {
   const defaults = {balance:0n, earned:0n, lifetime:0n, clicks:0, owned:machines.map(()=>0),
-    levels:machines.map(()=>0), duetLevels:pairings.map(()=>0), previousPairs:[], duetEdition:3, productionCarry:0, hand:[], boosts:[], boostEdition:2, previousLinkBoosts:[], order:null, fulfilled:[], taskRewards:{}, taskRewardQuotes:{}, taskRewardReserve:0, savedAt:0, series:[], albumBackdrop:null, winter:WinterActivities.restore(), events:GiftRain.restore(), shop:WinterShop.restore(), generation};
+    levels:machines.map(()=>0), duetLevels:pairings.map(()=>0), previousPairs:[], duetEdition:3, productionCarry:0, hand:[], boosts:[], order:null, fulfilled:[], taskRewards:{}, taskRewardQuotes:{}, taskRewardReserve:0, savedAt:0, series:[], albumBackdrop:null, winter:WinterActivities.restore(), events:GiftRain.restore(), shop:WinterShop.restore(), generation};
   try {
     if (!data || !Array.isArray(data.owned)) return defaults;
     const valid = n => Number.isSafeInteger(n) && n >= 0;
     const ids=(source, max)=>Array.isArray(source)?[...new Set(source.filter(i=>valid(i)&&i<max))]:[];
     const legacyDuetIds=data.duetEdition===2?ids(data.pairs,pairings.length):
       ids(data.pairs,7).filter(i=>i in savedDuetIds).map(i=>savedDuetIds[i]);
-    const oldBoosts=WorkshopBoosts.restore(data.boostEdition===2?data.previousLinkBoosts:data.boosts);
     const earned=readGiftTotal(data.earned)??0n;
     const lifetime=readGiftTotal(data.lifetime)??earned;
     const collected=ids(data.series,series.length);
@@ -192,8 +191,6 @@ function load(data,generation) {
       productionCarry:Number.isFinite(data.productionCarry)&&data.productionCarry>=0&&data.productionCarry<1?data.productionCarry:0,
       hand:ids(data.hand,specifications.length),
       boosts:WorkshopBoosts.restore(data.boosts),
-      boostEdition:2,
-      previousLinkBoosts:WorkshopBoosts.links.filter(link=>oldBoosts.includes(link.id)).map(link=>link.id),
       fulfilled:ids(data.fulfilled,orders.length),
       taskRewards:WorkshopTasks.restore(data.taskRewards),
       taskRewardQuotes:WorkshopTasks.restore(data.taskRewardQuotes),
@@ -280,7 +277,7 @@ try {
   else if(newGame)localStorage.setItem(trainingKey,'active');
 } catch {}
 if(game.shop.toys.celebratedThrough===null)WorkshopToys.advanceMilestones(game.shop.toys,game.lifetime);
-let boostEffects=WorkshopBoosts.effects(game.boosts,machines.length,game.previousLinkBoosts);
+let boostEffects=WorkshopBoosts.effects(game.boosts,machines.length);
 const orderMembers=[0,1,3,4,2];
 for(const id of game.fulfilled){
   const member=orderMembers[id];
@@ -326,9 +323,11 @@ let shownEquipment = '';
 let productionView = 'lines';
 const productionUpgradeTabs={
   upgrades:{events:'События',shop:'Выпуск',hand:'Ручная упаковка'},
-  equipment:{line:'Мастерские участниц',pair:'Связки линий',levels:'Уровни станков',duets:'Дуэты'}
+  equipment:{levels:'Улучшения линий',duets:'Дуэты'}
 };
-const selectedProductionGroup={upgrades:'events',equipment:'line'};
+const selectedProductionGroup={upgrades:'events',equipment:'levels'};
+const lineBoosts=new Map(WorkshopBoosts.catalog.flatMap((boost,index)=>
+  boost.group==='line'?[[boost.lines[0],{boost,index}]]:[]));
 let bulk = 1;
 let productionSignature = '';
 let albumSignature = '';
@@ -1026,7 +1025,7 @@ function renderRateBreakdown({rate,rain,event,total,capped}){
   }
 
   const globals=lineProductionFactors(0);
-  const key=[game.owned,game.levels,game.duetLevels,game.previousPairs,game.series,game.boosts,game.previousLinkBoosts,
+  const key=[game.owned,game.levels,game.duetLevels,game.previousPairs,game.series,game.boosts,
     game.winter.experience,globals.garden,globals.bow,globals.legacy].join('|');
   if(rateContentKey===key)return;
   rateContentKey=key;
@@ -1046,14 +1045,13 @@ function renderRateBreakdown({rate,rain,event,total,capped}){
     const ratePerCopy=lineOutput(id,factors);
     const collected=game.series.map(index=>series[index]).filter(item=>item.pieces.some(([line])=>line===id));
     const duets=pairings.filter((pair,index)=>game.duetLevels[index]&&pair.lines.includes(id)).map(pair=>pair.members);
-    if(game.previousPairs.some(index=>previousDuets[index].lines.includes(id)))duets.push('сохранённые связки');
+    if(game.previousPairs.some(index=>previousDuets[index].lines.includes(id)))duets.push('прежние дуэты');
     const details=row(['Базовый выпуск одной копии',rateLabel(machine.output)+' / с'])+
       factorRow('Станок · уровень '+(game.levels[id]+1),factors.station)+
       factorRow('Дуэты · '+duets.join(', '),factors.duets)+
       factorRow('Серии · '+collected.map(item=>item.name).join(', '),factors.album)+
       factorRow('Опыт участницы',factors.experience)+
-      purchased.filter(boost=>boost.factor&&boost.group!=='shop'&&boost.lines.includes(id)&&
-        (boost.group!=='pair'||game.previousLinkBoosts.includes(boost.id))).map(boost=>factorRow(boost.name,boost.factor)).join('')+
+      purchased.filter(boost=>boost.group==='line'&&boost.lines.includes(id)).map(boost=>factorRow(boost.name,boost.factor)).join('')+
       row(['Выпуск одной копии с бонусами',rateLabel(ratePerCopy)+' / с']);
     return '<details class="rate-line" data-rate-line="'+id+'"'+(open.has(String(id))?' open':'')+'><summary>'+
       '<img src="'+lineIcon(id)+'" alt="" width="24" height="24"><span>'+machine.name+' <small>×'+fmt(copies)+
@@ -1121,9 +1119,7 @@ function updateProductionNotices(rewardReady){
     return stage&&pair.lines.every(line=>game.owned[line]>=stage.copies)&&canAfford(pair.cost*stage.priceFactor);
   });
   const equipmentReady={
-    line:boosts.some(item=>item.group==='line'),
-    pair:boosts.some(item=>item.group==='pair'),
-    levels:station,
+    levels:station||boosts.some(item=>item.group==='line'),
     duets:duet
   };
   const eventReady=eventUpgrades.some(([id,item])=>{
@@ -1178,36 +1174,32 @@ function boostCards(group,rate){
 function boostCard(boost,index,rate){
   const purchased=game.boosts.includes(boost.id);
   const ready=WorkshopBoosts.ready(boost,game);
-  const general=boost.group==='shop', manual=boost.group==='hand', paired=boost.group==='pair';
-  const percent=Math.round(((boost.factor??1)-1)*100);
+  const manual=boost.group==='hand';
   const effect=manual?'Базовая доля автовыпуска · '+(boost.clickShare===1/3?'⅓':'½'):
-    (paired?boost.workshop:general?'Выпуск всей мастерской ×'+displayRate(boost.factor):'+'+percent+'% к выпуску '+(paired?'обеих линий':'линии'));
+    'Выпуск всей мастерской ×'+displayRate(boost.factor);
   const missing=boost.lines.filter(id=>!game.owned[id]).map(id=>machines[id].name);
   if(boost.after&&!game.boosts.includes(boost.after)){
     missing.push(WorkshopBoosts.catalog.find(item=>item.id===boost.after).name);
   }
-  const increase=paired?'Скидка применяется в подарочном ателье.':manual?amountLabel(clickYield(undefined,rate,boost.clickShare))+' за клик':
-    '+'+rateLabel(Math.min(LIMIT-rate,(general?rate:income(boost.lines))*(boost.factor-1)))+' подарков/с';
-  const image='<img src="art/'+boost.art+'.webp" '+(paired?'class="boost-pair-art" width="768" height="432"':'width="48" height="48"')+' alt="" loading="lazy">';
+  const increase=manual?amountLabel(clickYield(undefined,rate,boost.clickShare))+' за клик':
+    '+'+rateLabel(Math.min(LIMIT-rate,rate*(boost.factor-1)))+' подарков/с';
+  const image='<img src="art/'+boost.art+'.webp" width="48" height="48" alt="" loading="lazy">';
   const heading='<div><h3 tabindex="-1">'+boost.name+'</h3><strong>'+effect+'</strong></div>';
-  const lines=paired?'<ul class="illustrated-list boost-pair-lines">'+boost.lines.map(id=>
-    '<li><img src="'+lineIcon(id)+'" alt="" width="24" height="24" loading="lazy">'+machines[id].name+'</li>').join('')+'</ul>':
-    general||manual?'':'<p class="boost-card-lines">'+machines[boost.lines[0]].name+'</p>';
   const scrollKey='boost-'+boost.id+(manual&&purchased?'-owned':'');
-  return '<article class="production-card boost-card'+(paired?' boost-pair-card':'')+(purchased?' is-purchased':'')+'" data-boost-card="'+boost.id+'" data-production-card="'+scrollKey+'">'+
-    (paired?image+'<div class="boost-pair-body">'+heading:'<header>'+image+heading+'</header>')+lines+
-    (purchased?'<p class="boost-card-owned">✓ Действует'+(game.previousLinkBoosts.includes(boost.id)?' · сохранено +'+percent+'% к подаркам/с обеих линий':'')+'</p>':
+  return '<article class="production-card boost-card'+(purchased?' is-purchased':'')+'" data-boost-card="'+boost.id+'" data-production-card="'+scrollKey+'">'+
+    '<header>'+image+heading+'</header>'+
+    (purchased?'<p class="boost-card-owned">✓ Действует</p>':
       (ready?'<p class="boost-card-preview">'+(manual?'После покупки · ':'')+increase+'</p>':
         '<p class="boost-card-lines">Нужно купить · '+missing.join(' · ')+'</p>')+
-      '<footer><b>'+amountLabel(boost.cost)+'</b>'+actionButton(paired?'Установить':'Купить','boost',index,boost.cost,!ready)+'</footer>')+
-      (paired?'</div>':'')+'</article>';
+      '<footer><b>'+amountLabel(boost.cost)+'</b>'+actionButton('Купить','boost',index,boost.cost,!ready)+'</footer>')+'</article>';
 }
 function productionHero(title,description,progress,art){
   return '<header class="production-board-hero '+art+'"><h3>'+title+'</h3><p>'+description+'</p><b>'+progress+'</b></header>';
 }
 function productionUpgradeBoard(view,title,description,earnedLevels,totalLevels,groups){
   const tabs=Object.entries(productionUpgradeTabs[view]);
-  const boosts=WorkshopBoosts.catalog.filter(boost=>Object.hasOwn(productionUpgradeTabs[view],boost.group));
+  const boosts=WorkshopBoosts.catalog.filter(boost=>view==='equipment'?boost.group==='line':
+    Object.hasOwn(productionUpgradeTabs[view],boost.group));
   const earned=earnedLevels+boosts.filter(boost=>game.boosts.includes(boost.id)).length;
   const total=totalLevels+boosts.length;
   return productionHero(title,description,'Улучшений получено '+earned+' из '+total,view+'-board-hero')+
@@ -1317,31 +1309,49 @@ function updateHandUpgrades(panel,rate){
     }
   }
 }
+function stationLevelMarkup(machine,id,level,target,ready,rate){
+  if(level===upgradeSteps.length)return '<p class="equipment-ready equipment-level-complete">✓ Максимальный уровень</p>';
+  const cost=upgradePrice(id), copies=game.owned[id];
+  const requirements=ready?'<span class="equipment-ready">Станков куплено '+fmt(copies)+' ✓</span>':
+    '<span class="equipment-goal">Станков куплено '+fmt(copies)+' из '+fmt(target)+'</span>'+
+    '<button type="button" class="guide-secondary equipment-line-link" data-production-action="equipment-line" data-id="'+id+
+    '" aria-label="К линии «'+machine.name+'»">К линии</button>';
+  return '<p class="equipment-next-level"><strong>Уровень '+(level+2)+' · +'+Math.round((machineLevelFactor(id)-1)*100)+
+    '%</strong><span>+'+displayRate(stationGain(id,rate))+' подарков/с</span></p>'+upgradeQuote(equipmentQuotes[id])+
+    '<div class="equipment-requirement"><div class="equipment-requirement-heading">'+requirements+'</div>'+
+    (!ready?'<progress aria-label="Копии линии «'+machine.name+'» для улучшения" max="'+target+'" value="'+copies+'"></progress>':'')+
+    '</div>'+actionButton('Усилить · '+amount(cost),'upgrade',id,cost,!ready);
+}
+function lineBoostMarkup({boost,index},purchased){
+  const ready=WorkshopBoosts.ready(boost,game);
+  return '<section class="equipment-line-boost" data-boost-card="'+boost.id+'"><small>Разовое улучшение</small>'+
+    '<h4 tabindex="-1">'+boost.name+'</h4><p>+'+Math.round((boost.factor-1)*100)+'% к выпуску линии</p>'+
+    (purchased?'<p class="equipment-ready">✓ Куплено</p>':
+      (ready?'':'<p class="equipment-goal">Купи хотя бы один станок этой линии.</p>')+
+      actionButton('Купить · '+amount(boost.cost),'boost',index,boost.cost,!ready))+'</section>';
+}
 function equipmentContent(rate){
-  const lines=machines.flatMap((machine,i)=>{
-    const level=game.levels[i];
-    if(!canBuyLine(i)||level>=upgradeSteps.length)return [];
-    const target=upgradeTarget(i), cost=upgradePrice(i), ready=game.owned[i]>=target;
-    const copies=fmt(game.owned[i]);
-    const requirements=ready?'<span class="equipment-ready">Копии линии · куплено '+copies+' · условие выполнено</span>':
-      '<span class="equipment-goal">Копии линии · куплено '+copies+' из '+fmt(target)+'</span>'+
-      '<button type="button" class="guide-secondary equipment-line-link" data-production-action="equipment-line" data-id="'+i+
-      '" aria-label="К линии «'+machine.name+'»">К линии</button>';
-    return [{ready,html:'<article class="production-card equipment-card'+(ready?'':' is-waiting')+'" data-station-card="'+i+'" data-production-card="station-'+i+'">'+
-      '<header><img src="'+lineIcon(i)+'" alt="" width="144" height="144" loading="lazy"><div>'+
-      '<p class="upgrade-level">Уровень '+(level+2)+' · +'+Math.round((machineLevelFactor(i)-1)*100)+'%</p><h3 tabindex="-1">'+machine.name+'</h3>'+
-      '<strong>+'+displayRate(stationGain(i,rate))+' подарков/с</strong></div></header>'+upgradeQuote(equipmentQuotes[i])+
-      '<div class="equipment-requirement"><div class="equipment-requirement-heading">'+requirements+'</div>'+
-      (!ready?'<progress aria-label="Копии линии «'+machine.name+'» для улучшения" max="'+target+'" value="'+game.owned[i]+'"></progress>':'')+
-      '</div>'+actionButton('Усилить · '+amount(cost),'upgrade',i,cost,!ready)+'</article>'}];
-  });
-  const readyLines=lines.filter(item=>item.ready);
+  const lines=machines.flatMap((machine,id)=>{
+    if(!canBuyLine(id))return [];
+    const level=game.levels[id], target=upgradeTarget(id);
+    const levelReady=game.owned[id]>=target;
+    const extra=lineBoosts.get(id);
+    const purchased=extra&&game.boosts.includes(extra.boost.id);
+    const boostReady=extra&&!purchased&&WorkshopBoosts.ready(extra.boost,game);
+    const complete=level===upgradeSteps.length&&(!extra||purchased);
+    const ready=levelReady||boostReady;
+    return [{priority:complete?2:ready?0:1,html:
+      '<article class="production-card equipment-card'+(ready||complete?'':' is-waiting')+'" data-station-card="'+id+'" data-production-card="station-'+id+'">'+
+      '<header><img src="'+lineIcon(id)+'" alt="" width="144" height="144" loading="lazy"><div>'+
+      '<p class="upgrade-level">Уровень '+(level+1)+' из '+(upgradeSteps.length+1)+'</p><h3 tabindex="-1">'+machine.name+'</h3></div></header>'+
+      stationLevelMarkup(machine,id,level,target,levelReady,rate)+(extra?lineBoostMarkup(extra,purchased):'')+'</article>'}];
+  }).sort((a,b)=>a.priority-b.priority);
   const calibration=WorkshopBoosts.stationProduction(game.levels);
   const calibrated=game.levels.filter(Boolean).length;
   const stationSummary='<section class="click-intro"><strong>Настройка мастерской · +'+Math.round((calibration-1)*100)+'% к автовыпуску</strong>'+
     '<p>Улучшено разных линий · '+calibrated+'. Улучши хотя бы раз 2 разные линии, и вся мастерская будет выпускать на 15% больше подарков. За 5 линий бонус вырастет до 30%, а за 8 линий до 45%.</p></section>';
   const equipment=stationSummary+
-    (lines.length?[...readyLines,...lines.filter(item=>!item.ready)].map(item=>item.html).join(''):
+    (lines.length?lines.map(item=>item.html).join(''):
       '<p class="production-empty">Здесь появятся улучшения открытых линий.</p>');
   const pairs=pairings.flatMap((pair,i)=>{
     if(!pair.lines.every(canBuyLine))return [];
@@ -1382,7 +1392,6 @@ function equipmentContent(rate){
       (complete?'':'<footer class="duet-footer"><p class="duet-price"><small>Цена уровня '+shownLevel+'</small><b>'+amountLabel(price)+'</b></p>'+
         actionButton(level?'Улучшить дуэт':'Активировать дуэт','pair',i,price,!ready)+'</footer>')+'</div></article>'}];
   }).sort((a,b)=>Number(a.complete)-Number(b.complete));
-  const pairIntro='<div class="click-intro"><p>На карточке связки указаны две линии. Купи хотя бы по одной копии каждой во вкладке «Линии». Потом вернись сюда и нажми «Установить».</p></div>';
   const duets='<div class="duet-guide"><strong>Как открыть дуэт</strong>'+
     '<p>Докупи нужные станки во вкладке «Линии». Потом вернись сюда и оплати уровень подарками.</p>'+
     '<ul>'+duetStages.map(({copies},i)=>'<li><small>Уровень '+(i+1)+'</small><b>По '+copies+' станков</b></li>').join('')+'</ul>'+
@@ -1392,8 +1401,6 @@ function equipmentContent(rate){
   const earned=[...game.levels,...game.duetLevels].reduce((sum,level)=>sum+level,0);
   const total=machines.length*upgradeSteps.length+pairings.length*duetStages.length;
   return productionUpgradeBoard('equipment','Станки','Улучшай станки и повышай выпуск линий.',earned,total,{
-    line:boostCards('line',rate),
-    pair:pairIntro+boostCards('pair',rate),
     levels:equipment,
     duets
   });
@@ -1604,7 +1611,9 @@ function updateProductionView(rate=income()){
         } else if(focusedAction==='event-upgrade'&&(!next||Number(next.dataset.price)>game.balance)){
           next=panel.querySelector('[data-event-upgrade="'+focusedId+'"] h3');
         } else if(focusedAction==='boost'&&!next){
-          next=panel.querySelector('[data-boost-card="'+WorkshopBoosts.catalog[focusedId].id+'"] h3');
+          next=panel.querySelector('[data-boost-card="'+WorkshopBoosts.catalog[focusedId].id+'"] :is(h3,h4)');
+        } else if(focusedAction==='upgrade'&&(!next||next.disabled||Number(next.dataset.price)>game.balance)){
+          next=panel.querySelector('[data-station-card="'+focusedId+'"] h3');
         } else if(focusedAction==='pair'){
           next=panel.querySelector('[data-duet-card="'+focusedId+'"] h3');
         }
@@ -1663,7 +1672,7 @@ function productionAction(action,i){
     if(!boost||game.boosts.includes(boost.id)||!WorkshopBoosts.ready(boost,game))return;
     claimCost(boost.cost,()=>{
       game.boosts.push(boost.id);
-      boostEffects=WorkshopBoosts.effects(game.boosts,machines.length,game.previousLinkBoosts);
+      boostEffects=WorkshopBoosts.effects(game.boosts,machines.length);
       status.textContent='Улучшение «'+boost.name+'» куплено.';
     });
   } else if(action==='upgrade'&&game.owned[i]>=upgradeTarget(i)){
