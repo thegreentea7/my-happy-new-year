@@ -1861,6 +1861,10 @@ const shopView=WinterShop.attach(game.shop,{
 });
 const communityTree=CommunityTree.attach({
   online:account.online,routeName:winter.routeName,
+  giftBackdrop:()=>{
+    const backdrop=series[game.albumBackdrop];
+    return backdrop?albumBackdropSrc(backdrop):null;
+  },
   kits:()=>game.winter.crates[3],
   cargoWarning:count=>winter.pinnedWarningText([['crates',3,count]]),
   designProgress:()=>({
