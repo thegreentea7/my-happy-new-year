@@ -17,6 +17,7 @@
 <link rel="stylesheet" href="packing-events.css">
 <link rel="stylesheet" href="site-themes.css?v=10">
 <link rel="stylesheet" href="toy-shelf.css">
+<link rel="stylesheet" href="workshop-chat.css">
 <script defer src="workshop-numbers.js?v=2"></script>
 <script defer src="album.js"></script>
 <script defer src="workshop-calendar.js"></script>
@@ -42,7 +43,8 @@
 <script defer src="community-gift.js?v=3"></script>
 <script defer src="community-tree.js?v=7"></script>
 <script defer src="workshop-guide.js?v=18"></script>
-<script defer src="game.js?v=20"></script>
+<script defer src="workshop-chat.js"></script>
+<script defer src="game.js?v=21"></script>
 </head>
 <body>
 <header class="header">
@@ -187,6 +189,35 @@
       <p class="store-note" id="store-note" tabindex="-1"></p>
     </aside>
   </div>
+  <aside class="workshop-chat" id="workshop-chat" aria-label="Общение игроков">
+    <section class="workshop-chat-panel" id="workshop-chat-panel" aria-labelledby="workshop-chat-title" hidden>
+      <header class="workshop-chat-head">
+        <h2 id="workshop-chat-title" tabindex="-1">Чат мастерской</h2>
+        <button class="winter-close" id="workshop-chat-close" type="button" aria-label="Свернуть чат">−</button>
+      </header>
+      <div class="workshop-chat-guest" id="workshop-chat-guest" hidden>
+        <p>Войди в аккаунт, чтобы читать чат и писать другим игрокам.</p>
+        <button class="winter-button" id="workshop-chat-sign-in" type="button">Войти в аккаунт</button>
+      </div>
+      <div class="workshop-chat-feed" id="workshop-chat-feed" tabindex="0" role="region" aria-label="Сообщения игроков" hidden>
+        <p id="workshop-chat-note" role="status"></p>
+        <ol id="workshop-chat-messages" role="log" aria-label="Новые сообщения" aria-relevant="additions"></ol>
+      </div>
+      <form class="workshop-chat-compose" id="workshop-chat-compose" hidden>
+        <label class="workshop-chat-name">Имя в чате
+          <input name="nickname" maxlength="24" placeholder="Твой ник" autocomplete="off" required>
+        </label>
+        <p id="workshop-chat-status" role="status" hidden></p>
+        <div class="workshop-chat-send">
+          <textarea name="body" rows="2" maxlength="400" placeholder="Написать сообщение…" aria-label="Сообщение" required></textarea>
+          <button class="winter-button" type="submit" disabled>Отправить</button>
+        </div>
+      </form>
+    </section>
+    <button class="workshop-chat-toggle" id="workshop-chat-toggle" type="button" aria-controls="workshop-chat-panel" aria-expanded="false">
+      <span class="workshop-chat-icon" aria-hidden="true"></span> Чат
+    </button>
+  </aside>
 </main>
 <dialog id="community-tree" aria-labelledby="community-title" data-page="square">
   <header class="winter-head">
