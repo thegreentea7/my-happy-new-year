@@ -4,6 +4,8 @@ const CommunityTree = (() => {
   const {compact:format,exact,show:showNumber}=WorkshopNumbers;
   const clock=new Intl.DateTimeFormat('ru-RU',{day:'numeric',month:'long',hour:'2-digit',minute:'2-digit',timeZone:'Europe/Moscow'});
   const percentage=new Intl.NumberFormat('ru-RU',{style:'percent',maximumFractionDigits:4});
+  const rewardForms=new Intl.PluralRules('ru');
+  const rewardLabels={one:'награда',few:'награды',many:'наград'};
   const set=(node,text)=>{if(node.textContent!==text)node.textContent=text;};
   const report={
     sign_in_required:'Войди в аккаунт, чтобы сделать взнос.',
@@ -26,7 +28,10 @@ const CommunityTree = (() => {
     const input=el('amount');
     const kitInput=el('kit-count');
     const signatureInput=form.elements.nickname;
-    const skinSelect=el('skins');
+    const palette=el('skins');
+    const skinArrows=el('skin-arrows');
+    const skinPrev=el('skin-prev');
+    const skinNext=el('skin-next');
     const rewardSelect=el('rewards');
     let signatureEdited=false;
     let fund='wallet', selectedReward='', rewardKey='';
@@ -55,15 +60,44 @@ const CommunityTree = (() => {
     }
     function renderSkins(){
       const owned=api.ownedSkins();
-      el('skins-open').hidden=!api.skinsAvailable();
-      el('skins-hint').hidden=api.skinsAvailable();
+      const skinsAvailable=api.skinsAvailable();
+      el('skins-open').hidden=!skinsAvailable;
+      el('skins-hint').hidden=skinsAvailable;
       if(!owned.includes(selectedSkin))selectedSkin=api.equippedSkin();
       const signature=owned.join(',');
-      if(skinSelect.dataset.choices!==signature){
-        skinSelect.dataset.choices=signature;
-        skinSelect.replaceChildren(...owned.map(id=>new Option(WinterShop.skins[id].name,id)));
-      }
-      skinSelect.value=selectedSkin;
+      if(palette.dataset.choices===signature)return;
+      palette.dataset.choices=signature;
+      palette.replaceChildren(...owned.map(id=>{
+        const skin=WinterShop.skins[id];
+        const item=document.createElement('button');
+        item.type='button';
+        item.className='community-swatch';
+        item.dataset.skin=id;
+        item.title=skin.name;
+        const picture=document.createElement('img');
+        picture.src=skin.art;
+        picture.alt='';
+        picture.loading='lazy';
+        const caption=document.createElement('span');
+        caption.textContent=skin.name;
+        item.append(picture,caption);
+        return item;
+      }));
+      updateSkinArrows();
+    }
+    function updateSkinArrows(){
+      const max=palette.scrollWidth-palette.clientWidth;
+      skinArrows.hidden=max<=1;
+      skinPrev.disabled=palette.scrollLeft<=1;
+      skinNext.disabled=palette.scrollLeft>=max-1;
+    }
+    function scrollSkinsToSelection(){
+      const item=palette.querySelector('[aria-pressed="true"]');
+      if(!item||!palette.clientWidth)return;
+      const list=palette.getBoundingClientRect();
+      const tile=item.getBoundingClientRect();
+      if(tile.left<list.left)palette.scrollLeft+=tile.left-list.left;
+      else if(tile.right>list.right)palette.scrollLeft+=tile.right-list.right;
     }
     function view(page){
       dialog.dataset.page=page;
@@ -173,6 +207,9 @@ const CommunityTree = (() => {
         preview.style.removeProperty('--community-backdrop');
       }
       CommunityGift.paint(el('preview-box'),selectedSkin);
+      for(const tile of palette.querySelectorAll('[data-skin]')){
+        tile.setAttribute('aria-pressed',String(tile.dataset.skin===selectedSkin));
+      }
     }
     function renderRewards(){
       const funds=state?.workshop??[];
@@ -212,19 +249,18 @@ const CommunityTree = (() => {
       const kits=availableKits();
       if(state&&!state.closed){
         const perMinute=state.wallet.giftsPerMinute;
-        showNumber(el('wallet'),format(balance),'Доступно '+exact(balance)+' подарков');
-        showNumber(el('wallet-rules'),'Подарки сами начисляются в отдельный запас. +'+format(perMinute)+' в минуту.',
+        showNumber(el('wallet'),format(balance)+' в запасе','Доступно '+exact(balance)+' подарков');
+        showNumber(el('wallet-rules'),'+'+format(perMinute)+' в минуту',
           'Пополнение на '+exact(perMinute)+' подарков в минуту.');
         const rewards=state.workshop.length;
-        showNumber(el('reward-count'),format(rewards)+' нагр.','Доступно наград: '+exact(rewards));
-        showNumber(el('kit-stock'),format(kits)+' шт.','На складе '+exact(kits)+' шт.');
+        set(el('reward-count'),format(rewards)+' '+rewardLabels[rewardForms.select(rewards)]);
+        showNumber(el('kit-stock'),format(kits)+' на складе','На складе '+exact(kits)+' шт.');
+        showNumber(el('kit-value'),'+'+format(state.kitValue)+' за набор',exact(state.kitValue)+' подарков за набор');
       }
       if(fund==='craft'){
         kitInput.max=String(Math.max(1,kits));
         kitInput.disabled=!kits;
         el('kit-max').disabled=!kits;
-        if(state)showNumber(el('kit-value'),'Обменяй полуночные наборы. За один набор получишь '+format(state.kitValue)+' подарков под ёлку.',
-          exact(state.kitValue)+' подарков за набор');
         const warning=plan?api.cargoWarning(plan.kitCount):'';
         set(el('cargo-warning'),warning);
         el('cargo-warning').hidden=!warning;
@@ -321,6 +357,7 @@ const CommunityTree = (() => {
       dialog.showModal();
       renderSkins();
       giftPreview();
+      scrollSkinsToSelection();
       wallet();
       if(api.online){
         if(!state)network('Загружаем общую ёлку…');
@@ -346,11 +383,19 @@ const CommunityTree = (() => {
       const tab=event.target.closest('[data-community-page]');
       if(tab)view(tab.dataset.communityPage);
     });
-    skinSelect.addEventListener('change',()=>{
-      if(!api.ownedSkins().includes(skinSelect.value))return;
-      selectedSkin=skinSelect.value;
+    palette.addEventListener('click',event=>{
+      const tile=event.target.closest('[data-skin]');
+      if(!tile||!api.ownedSkins().includes(tile.dataset.skin))return;
+      selectedSkin=tile.dataset.skin;
       giftPreview();
     });
+    palette.addEventListener('scroll',updateSkinArrows,{passive:true});
+    new ResizeObserver(()=>{
+      scrollSkinsToSelection();
+      updateSkinArrows();
+    }).observe(palette);
+    skinPrev.addEventListener('click',()=>palette.scrollBy({left:-palette.clientWidth*.8}));
+    skinNext.addEventListener('click',()=>palette.scrollBy({left:palette.clientWidth*.8}));
     rewardSelect.addEventListener('change',()=>{
       selectedReward=rewardSelect.value;
       unbindStatus();
@@ -363,7 +408,7 @@ const CommunityTree = (() => {
       selectedId=null;
     });
     form.addEventListener('input',event=>{
-      if(event.target===rewardSelect||event.target===skinSelect)return;
+      if(event.target===rewardSelect)return;
       if(event.target===signatureInput){
         signatureEdited=true;
         signatureInput.setCustomValidity('');
