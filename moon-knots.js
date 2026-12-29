@@ -372,8 +372,9 @@ const MoonKnots = (() => {
     }
     function persist(turns,today){
       const encoded=encodeTurns(turns);
-      if(chosen===dailyId)state.dailyDraft=encoded?{day:today,turns:encoded}:null;
-      else if(encoded)state.drafts[chosen]=encoded;
+      if(chosen===dailyId){
+        if(!(state.dailyDraft?.day>today))state.dailyDraft=encoded?{day:today,turns:encoded}:null;
+      }else if(encoded)state.drafts[chosen]=encoded;
       else delete state.drafts[chosen];
     }
     function move(index,today){

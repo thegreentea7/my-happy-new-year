@@ -435,6 +435,7 @@ const WinterActivities = (() => {
     let view=hasExpress()?'map':'contract', paintKey='', factoryRoute=null;
     let rewardPreview=null;
     let refreshNeeded=true, displayedResidentWait=false;
+    let displayedFactoryDay=0;
     let batchRoute=null, batchPriority=null;
     let choosingResident=false, gardenSeedScroll=0, plushAlbumScroll=null;
     const moonScrollPositions=new Map();
@@ -904,9 +905,9 @@ const WinterActivities = (() => {
     }
     function dailyPartReward(part){
       const today=WorkshopCalendar.day();
-      if(part===0&&game.owned[WorkshopPuzzles.paperLine]&&state.games.miyeon.day!==today)
+      if(part===0&&game.owned[WorkshopPuzzles.paperLine]&&state.games.miyeon.day<today)
         return 'Раскрой дня · +'+WorkshopPuzzles.paperDailyReward+' коробок';
-      if(part===1&&game.owned[MoonKnots.line]&&state.games.moon.best.filter(Boolean).length>=4&&state.games.moon.daily?.day!==today)
+      if(part===1&&game.owned[MoonKnots.line]&&state.games.moon.best.filter(Boolean).length>=4&&(state.games.moon.daily?.day??0)<today)
         return 'Узор дня · +'+MoonKnots.dailyReward+' лент';
       return '';
     }
@@ -927,6 +928,7 @@ const WinterActivities = (() => {
       return '<div class="factory-batch">'+priority+preview+button('Собрать всё для рейса','craft-route-batch',id,!items.length)+'</div>';
     }
     function factoryMarkup(){
+      displayedFactoryDay=WorkshopCalendar.day();
       const queued=parts.flatMap((part,id)=>state.partRewards[id]?'<li><span>'+part.name+' · '+fmt(state.partRewards[id])+
         ' к получению</span>'+button('Забрать','claim-part',id,state.parts[id]>=9999)+'</li>':[]);
       const rewards=queued.length?'<section class="factory-rewards"><h3>Ожидают места на складе</h3><ul>'+queued.join('')+'</ul></section>':'';
@@ -1143,6 +1145,11 @@ const WinterActivities = (() => {
     }
     function live(now){
       if(!dialog.open)return;
+      if(view==='factory'&&displayedFactoryDay!==WorkshopCalendar.day(now)){
+        schedule();
+        refresh();
+        return;
+      }
       if(view==='contract'&&residentWaiting(now)!==displayedResidentWait){
         schedule();
         refresh();
