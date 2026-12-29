@@ -9,7 +9,7 @@
 <title>MY, Happy New Year</title>
 <link rel="icon" href="gift.svg" type="image/svg+xml">
 <link rel="preload" href="fonts/open-sans-display.woff" as="font" type="font/woff" crossorigin>
-<link rel="stylesheet" href="style.css?v=18">
+<link rel="stylesheet" href="style.css?v=19">
 <link rel="stylesheet" href="moon-knots.css?v=2">
 <link rel="stylesheet" href="midnight-rehearsal.css">
 <link rel="stylesheet" href="workshop-puzzles.css">
@@ -29,7 +29,8 @@
 <script defer src="midnight-rehearsal.js?v=2"></script>
 <script defer src="workshop-puzzles.js"></script>
 <script defer src="winter-games.js?v=7"></script>
-<script defer src="activities.js?v=8"></script>
+<script defer src="community-letters.js"></script>
+<script defer src="activities.js?v=9"></script>
 <script defer src="packing-events.js"></script>
 <script defer src="gift-rain.js"></script>
 <script defer src="toy-shelf.js?v=2"></script>
@@ -40,8 +41,8 @@
 <script defer src="account-save.js?v=3"></script>
 <script defer src="community-gift.js?v=3"></script>
 <script defer src="community-tree.js?v=7"></script>
-<script defer src="workshop-guide.js?v=16"></script>
-<script defer src="game.js?v=19"></script>
+<script defer src="workshop-guide.js?v=17"></script>
+<script defer src="game.js?v=20"></script>
 </head>
 <body>
 <header class="header">
@@ -419,6 +420,27 @@
     <p id="mini-game-intro-instruction"></p>
     <p id="mini-game-intro-reward"></p>
     <form method="dialog"><button class="winter-button" type="submit" autofocus></button></form>
+  </div>
+</dialog>
+<dialog id="community-mail" aria-labelledby="community-mail-title">
+  <header class="winter-head">
+    <h2 id="community-mail-title">Написать письмо</h2>
+    <form method="dialog"><button class="winter-close" type="submit" aria-label="Закрыть письмо">×</button></form>
+  </header>
+  <div class="community-mail-body">
+    <p id="community-mail-status" role="status" hidden></p>
+    <form id="community-mail-form">
+      <fieldset>
+        <legend>Новогоднее письмо</legend>
+        <p>После проверки твоё письмо сможет получить другой игрок за заказ жителей.</p>
+        <label>От кого<input name="nickname" maxlength="24" placeholder="Твой ник" required></label>
+        <label>Письмо<textarea name="body" maxlength="800" rows="5" placeholder="Напиши пожелание" required></textarea></label>
+        <button class="winter-button" type="submit">Отправить на проверку</button>
+      </fieldset>
+      <ul id="community-mail-history" aria-label="Твои письма" hidden></ul>
+    </form>
+    <div id="community-mail-queue" hidden></div>
+    <article id="community-mail-reader" hidden><h3></h3><p></p></article>
   </div>
 </dialog>
 <dialog id="moon-bow-offer" aria-labelledby="moon-bow-title" aria-describedby="moon-bow-effect moon-bow-current">
