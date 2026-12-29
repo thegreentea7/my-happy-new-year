@@ -13,7 +13,7 @@
 <link rel="stylesheet" href="moon-knots.css?v=2">
 <link rel="stylesheet" href="midnight-rehearsal.css">
 <link rel="stylesheet" href="workshop-puzzles.css">
-<link rel="stylesheet" href="community-tree.css?v=5">
+<link rel="stylesheet" href="community-tree.css?v=6">
 <link rel="stylesheet" href="packing-events.css">
 <link rel="stylesheet" href="site-themes.css?v=10">
 <link rel="stylesheet" href="toy-shelf.css">
@@ -39,9 +39,9 @@
 <script defer src="workshop-host.js"></script>
 <script defer src="account-save.js?v=3"></script>
 <script defer src="community-gift.js?v=3"></script>
-<script defer src="community-tree.js?v=6"></script>
-<script defer src="workshop-guide.js?v=15"></script>
-<script defer src="game.js?v=18"></script>
+<script defer src="community-tree.js?v=7"></script>
+<script defer src="workshop-guide.js?v=16"></script>
+<script defer src="game.js?v=19"></script>
 </head>
 <body>
 <header class="header">
@@ -208,7 +208,14 @@
           <img class="community-backdrop" src="art/community-tree.webp" width="1200" height="800" alt="Большая заснеженная ёлка на зимней площади">
           <div class="community-salute" aria-hidden="true">★</div>
           <div id="community-boxes" class="community-boxes" aria-label="Подарки перед ёлкой"></div>
-          <p id="community-gift-tag" class="community-gift-tag" hidden><span id="community-tag-text"></span><button type="button" id="community-tag-close" aria-label="Закрыть бирку">×</button></p>
+          <aside id="community-gift-tag" class="community-gift-tag" aria-labelledby="community-tag-sender" hidden>
+            <header>
+              <span class="community-gift-art" id="community-tag-gift" aria-hidden="true"></span>
+              <div><small>От кого</small><h4 id="community-tag-sender"></h4><p id="community-tag-amount"></p></div>
+              <button type="button" id="community-tag-close" aria-label="Закрыть бирку">×</button>
+            </header>
+            <p class="community-tag-message" id="community-tag-message" hidden></p>
+          </aside>
         </figure>
         <div class="community-goal">
           <div class="community-totals"><div><span>Собрали вместе</span><strong id="community-total">…</strong><p id="community-count"></p></div>
@@ -250,61 +257,73 @@
               <span class="community-gift-art" id="community-preview-box" aria-hidden="true"></span>
               <figcaption id="community-preview-name"></figcaption>
             </figure>
-            <details class="community-design" id="community-customize" open>
-              <summary>Выбрать коробку</summary>
+            <section class="community-design" aria-labelledby="community-skin-title">
+              <div class="community-design-head">
+                <div><h4 id="community-skin-title">Коробка</h4><p>Новые коробки можно получить в разделе «Скины» в лавке.</p></div>
+                <button type="button" class="community-link" id="community-skins-open" data-tree-open="skins" hidden>К скинам</button>
+              </div>
               <div class="community-palette" id="community-skins" role="group" aria-label="Открытые скины"></div>
-            </details>
-            <label>Послание<input name="note" type="text" maxlength="100" placeholder="Напиши пожелание"></label>
+            </section>
           </div>
-          <div class="community-pledge">
-            <h4>Откуда взять подарки</h4>
-            <nav class="community-fund-nav" aria-label="Источник подарков">
-              <button type="button" data-fund="wallet" aria-controls="community-wallet-fund" aria-pressed="true">Запас ёлки</button>
-              <button type="button" data-fund="rewards" aria-controls="community-rewards-fund" aria-pressed="false">Рейсы</button>
-              <button type="button" data-fund="craft" aria-controls="community-craft-fund" aria-pressed="false">Наборы</button>
-            </nav>
-            <div class="community-fund" id="community-wallet-fund">
-              <div class="community-wallet-card">
-                <img src="art/events/gift.webp" alt="" width="42" height="42">
-                <div><small>Доступно для ёлки</small><strong id="community-wallet">Загрузка…</strong></div>
+          <div class="community-compose">
+            <section class="community-pledge" aria-labelledby="community-pledge-title">
+              <h4 id="community-pledge-title">Взнос под ёлку</h4>
+              <nav class="community-fund-nav" aria-label="Источник подарков">
+                <button type="button" data-fund="wallet" aria-controls="community-wallet-fund" aria-pressed="true"><img src="art/events/gift.webp" alt="" width="24" height="24"><span>Запас ёлки</span></button>
+                <button type="button" data-fund="rewards" aria-controls="community-rewards-fund" aria-pressed="false"><img src="art/lines/line-5.webp" alt="" width="24" height="24"><span>Рейсы</span></button>
+                <button type="button" data-fund="craft" aria-controls="community-craft-fund" aria-pressed="false"><img src="art/factory/midnight-set.webp" alt="" width="24" height="24"><span>Наборы</span></button>
+              </nav>
+              <div class="community-fund" id="community-wallet-fund">
+                <div class="community-wallet-card">
+                  <img src="art/events/gift.webp" alt="" width="42" height="42">
+                  <div><small>Доступно для ёлки</small><strong id="community-wallet">Загрузка…</strong></div>
+                </div>
+                <p class="community-hint" id="community-wallet-rules"></p>
+                <p class="community-hint">Запас ёлки хранится отдельно от баланса мастерской.</p>
+                <label for="community-amount">Сколько подарков отправить</label>
+                <div class="community-amount-row">
+                  <input id="community-amount" name="amount" type="text" inputmode="numeric" maxlength="23" aria-describedby="community-pledge-hint" placeholder="Например, 100 000">
+                  <div class="community-presets" aria-label="Доля запаса для ёлки"><button type="button" data-share="10">10%</button><button type="button" data-share="25">25%</button><button type="button" data-share="100">Весь запас</button></div>
+                </div>
               </div>
-              <p class="community-hint" id="community-wallet-rules"></p>
-              <p class="community-hint">Запас ёлки хранится отдельно от баланса мастерской.</p>
-              <label for="community-amount">Сколько подарков отправить</label>
-              <div class="community-amount-row">
-                <input id="community-amount" name="amount" type="text" inputmode="numeric" maxlength="23" aria-describedby="community-pledge-hint" placeholder="Например, 100 000">
-                <div class="community-presets" aria-label="Доля запаса для ёлки"><button type="button" data-share="10">10%</button><button type="button" data-share="25">25%</button><button type="button" data-share="100">Весь запас</button></div>
+              <div class="community-fund" id="community-rewards-fund" hidden>
+                <p class="community-hint">Получи первую открытку с маршрута, чтобы отправить разовый взнос. Выбери одну награду из списка.</p>
+                <div class="community-rewards" id="community-rewards" role="group" aria-label="Заработанные взносы"></div>
+                <div class="community-task-links">
+                  <button type="button" class="community-link" data-tree-open="rail">К рейсам</button>
+                </div>
               </div>
-            </div>
-            <div class="community-fund" id="community-rewards-fund" hidden>
-              <p class="community-hint">Получи первую открытку с маршрута, чтобы отправить разовый взнос. Выбери одну награду из списка.</p>
-              <div class="community-rewards" id="community-rewards" role="group" aria-label="Заработанные взносы"></div>
-              <div class="community-task-links">
-                <button type="button" class="community-link" data-tree-open="rail">К рейсам</button>
+              <div class="community-fund" id="community-craft-fund" hidden>
+                <div class="community-recipe">
+                  <img src="art/factory/midnight-set.webp" alt="" width="56" height="56">
+                  <div><strong>Полуночный набор</strong><p id="community-kit-value"></p><small id="community-recipe"></small></div>
+                  <button type="button" class="community-link" data-tree-open="recipe">В ателье</button>
+                </div>
+                <label for="community-kit-count">Сколько наборов отправить</label>
+                <div class="community-amount-row">
+                  <input id="community-kit-count" type="number" inputmode="numeric" min="1" step="1" value="1" aria-describedby="community-pledge-hint" disabled>
+                  <button type="button" class="community-link" id="community-kit-max">Весь запас</button>
+                </div>
+                <p class="community-hint" id="community-kit-stock"></p>
+                <p id="community-cargo-warning" class="pinned-cargo-warning" hidden></p>
               </div>
-            </div>
-            <div class="community-fund" id="community-craft-fund" hidden>
-              <div class="community-recipe">
-                <img src="art/factory/midnight-set.webp" alt="" width="56" height="56">
-                <div><strong>Полуночный набор</strong><p id="community-kit-value"></p><small id="community-recipe"></small></div>
-                <button type="button" class="community-link" data-tree-open="recipe">В ателье</button>
-              </div>
-              <label for="community-kit-count">Сколько наборов отправить</label>
-              <div class="community-amount-row">
-                <input id="community-kit-count" type="number" inputmode="numeric" min="1" step="1" value="1" aria-describedby="community-pledge-hint" disabled>
-                <button type="button" class="community-link" id="community-kit-max">Весь запас</button>
-              </div>
-              <p class="community-hint" id="community-kit-stock"></p>
-              <p id="community-cargo-warning" class="pinned-cargo-warning" hidden></p>
-            </div>
+            </section>
+            <section class="community-letter" aria-labelledby="community-letter-title">
+              <header>
+                <img src="art/factory/tags.webp" alt="" width="42" height="42">
+                <div><h4 id="community-letter-title">Бирка подарка</h4><p id="community-signature-hint">Подпись и послание будут видны на подарке.</p></div>
+              </header>
+              <label>От кого<input name="nickname" type="text" maxlength="24" aria-describedby="community-signature-hint" placeholder="Твой ник"></label>
+              <label>Послание<textarea name="note" maxlength="100" rows="2" placeholder="Напиши пожелание"></textarea></label>
+            </section>
           </div>
           <div class="community-checkout">
             <div><strong id="community-pledge-total" class="community-pledge-total" hidden></strong><p id="community-pledge-hint"></p></div>
             <button class="community-primary" type="submit" id="community-submit">Положить под ёлку</button>
           </div>
+          <p id="community-receipt" role="status" hidden></p>
         </fieldset>
       </form>
-      <p id="community-receipt" role="status" hidden></p>
     </section>
     <section id="community-rating-panel" class="community-panel community-rating" aria-labelledby="community-rating-title" hidden>
       <header class="community-rating-hero">

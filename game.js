@@ -1869,6 +1869,8 @@ const communityTree=CommunityTree.attach({
   cargoWarning:count=>winter.pinnedWarningText([['crates',3,count]]),
   ownedSkins:()=>game.shop.owned,
   equippedSkin:()=>game.shop.equipped,
+  skinsAvailable:()=>Boolean(game.shop.access.roulette),
+  openSkins:()=>shopView.open('roulette'),
   recipe:winter.treeRecipe,
   openRecipe:winter.openTreeRecipe,openRail:winter.openRail,
   async donate(input){
