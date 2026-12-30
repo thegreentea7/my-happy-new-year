@@ -12,6 +12,13 @@ const WorkshopChat=(()=>{
     account:'#account-open',
     tree:'#community-tree-open'
   };
+  const emojis=[
+    ['🎄','Ёлка'],['🎁','Подарок'],['✨','Искры'],['❄️','Снежинка'],['☃️','Снеговик'],['🍊','Мандарин'],
+    ['😊','Улыбка'],['😂','Смех до слёз'],['🥹','Растроганное лицо'],['🎉','Хлопушка'],['🥳','Праздник'],['🙌','Поднятые руки'],
+    ['❤️','Красное сердце'],['💜','Фиолетовое сердце'],['🩵','Голубое сердце'],['🫶','Сердце руками'],['⭐','Звезда'],['☕','Горячий напиток'],
+    ['🐰','Кролик'],['🐭','Мышка'],['🦁','Лев'],['🦒','Жираф'],['🐺','Волк'],['🦊','Лиса']
+  ];
+  const emojiLengthError='Эмодзи не помещается. Освободи место или выдели текст для замены.';
   const errors={
     invalid_chat_message:'Напиши сообщение до 400 символов. В нике можно использовать буквы, цифры, пробел, точку, дефис, подчёркивание и ♥.',
     chat_rate_limit:'Подожди несколько секунд перед следующим сообщением.',
@@ -41,6 +48,8 @@ const WorkshopChat=(()=>{
     const namePreview=find('nickname');
     const body=form.elements.body;
     const count=find('count');
+    const emojiToggle=find('emoji-toggle');
+    const emojiPicker=find('emojis');
     const sendButton=form.querySelector('button[type=submit]');
     const status=find('status');
     const rows=new Map();
@@ -48,6 +57,22 @@ const WorkshopChat=(()=>{
     let timer, loading, draftRequest;
     let view='chat';
     let ready=false, busy=false, mutedUntil=null, guest=!online, moderator=false;
+
+    for(const [emoji,label] of emojis){
+      const option=document.createElement('button');
+      option.type='button';
+      option.dataset.emoji=emoji;
+      option.textContent=emoji;
+      option.setAttribute('aria-label',label);
+      option.title=label;
+      emojiPicker.append(option);
+    }
+
+    function showEmojis(open){
+      emojiPicker.hidden=!open;
+      emojiToggle.setAttribute('aria-expanded',String(open));
+      if(open)emojiPicker.querySelector('button').focus({preventScroll:true});
+    }
 
     function syncCompose(){
       const muted=mutedUntil>Date.now();
@@ -63,7 +88,14 @@ const WorkshopChat=(()=>{
       status.hidden=!text;
     }
 
+    function updateDraft(){
+      draftRequest=null;
+      if(status.textContent===emojiLengthError)showStatus('');
+      syncCompose();
+    }
+
     function showGuest(){
+      showEmojis(false);
       guest=true;
       find('guest').hidden=false;
       history.hidden=true;
@@ -238,6 +270,7 @@ const WorkshopChat=(()=>{
 
     function selectView(next){
       if(next!==view){
+        showEmojis(false);
         view=next;
         panel.dataset.view=view;
         for(const button of tabButtons){
@@ -259,7 +292,11 @@ const WorkshopChat=(()=>{
       toggle.setAttribute('aria-expanded',String(open));
       toggle.hidden=open;
       clearInterval(timer);
-      if(!open){toggle.focus({preventScroll:true});return;}
+      if(!open){
+        showEmojis(false);
+        toggle.focus({preventScroll:true});
+        return;
+      }
       find('title').focus({preventScroll:true});
       if(view==='chat')startChat(true);
       fitViewport();
@@ -323,7 +360,11 @@ const WorkshopChat=(()=>{
     panel.addEventListener('keydown',event=>{
       if(event.key==='Escape'){
         event.preventDefault();
-        setOpen(false);
+        if(emojiPicker.hidden)setOpen(false);
+        else{
+          showEmojis(false);
+          emojiToggle.focus({preventScroll:true});
+        }
       }
     });
     document.addEventListener('visibilitychange',()=>{if(!document.hidden)void refresh();});
@@ -340,10 +381,25 @@ const WorkshopChat=(()=>{
       jumpToLatest();
     });
 
-    form.addEventListener('input',()=>{
-      draftRequest=null;
-      syncCompose();
+    emojiToggle.addEventListener('click',()=>showEmojis(emojiPicker.hidden));
+    emojiPicker.addEventListener('click',event=>{
+      const option=event.target.closest('button[data-emoji]');
+      if(!option)return;
+      const emoji=option.dataset.emoji;
+      const start=body.selectionStart,end=body.selectionEnd;
+      showEmojis(false);
+      body.focus({preventScroll:true});
+      if(body.textLength-(end-start)+emoji.length>body.maxLength){
+        showStatus(emojiLengthError);
+        return;
+      }
+      body.setRangeText(emoji,start,end,'end');
+      updateDraft();
     });
+    document.addEventListener('pointerdown',event=>{
+      if(!emojiPicker.hidden&&!emojiPicker.contains(event.target)&&!emojiToggle.contains(event.target))showEmojis(false);
+    });
+    form.addEventListener('input',updateDraft);
     body.addEventListener('keydown',event=>{
       if(event.key==='Enter'&&!event.shiftKey&&!event.isComposing){
         event.preventDefault();

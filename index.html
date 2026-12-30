@@ -17,7 +17,7 @@
 <link rel="stylesheet" href="packing-events.css">
 <link rel="stylesheet" href="site-themes.css?v=10">
 <link rel="stylesheet" href="toy-shelf.css">
-<link rel="stylesheet" href="workshop-chat.css?v=3">
+<link rel="stylesheet" href="workshop-chat.css?v=4">
 <script defer src="workshop-numbers.js?v=2"></script>
 <script defer src="album.js"></script>
 <script defer src="workshop-calendar.js?v=2"></script>
@@ -43,7 +43,7 @@
 <script defer src="community-gift.js?v=3"></script>
 <script defer src="community-tree.js?v=10"></script>
 <script defer src="workshop-guide.js?v=21"></script>
-<script defer src="workshop-chat.js?v=3"></script>
+<script defer src="workshop-chat.js?v=4"></script>
 <script defer src="game.js?v=26"></script>
 </head>
 <body>
@@ -230,9 +230,13 @@
           <div class="workshop-chat-send">
             <textarea name="body" rows="2" maxlength="400" placeholder="Сообщение…" aria-label="Сообщение" required></textarea>
             <div class="workshop-chat-send-actions">
-              <span id="workshop-chat-count" aria-hidden="true">0 / 400</span>
+              <div class="workshop-chat-compose-tools">
+                <button class="workshop-chat-emoji-toggle" id="workshop-chat-emoji-toggle" type="button" aria-label="Добавить эмодзи" aria-controls="workshop-chat-emojis" aria-expanded="false" title="Добавить эмодзи">😊</button>
+                <span id="workshop-chat-count" aria-hidden="true">0 / 400</span>
+              </div>
               <button class="winter-button" type="submit" disabled>Отправить</button>
             </div>
+            <div class="workshop-chat-emojis" id="workshop-chat-emojis" role="group" aria-label="Эмодзи для сообщения" hidden></div>
           </div>
         </form>
       </div>
