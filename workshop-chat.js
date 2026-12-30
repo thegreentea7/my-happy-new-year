@@ -3,7 +3,10 @@
 const WorkshopChat=(()=>{
   const refreshInterval=5000;
   const timeFormat=new Intl.DateTimeFormat('ru',{hour:'2-digit',minute:'2-digit'});
-  const dateFormat=new Intl.DateTimeFormat('ru',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
+  const dayFormat=new Intl.DateTimeFormat('ru',{day:'numeric',month:'long'});
+  const dateFormat=new Intl.DateTimeFormat('ru',{day:'numeric',month:'long',year:'numeric',hour:'2-digit',minute:'2-digit'});
+  const plurals=new Intl.PluralRules('ru');
+  const newLabel={one:'новое сообщение',few:'новых сообщения',many:'новых сообщений',other:'новых сообщений'};
   const errors={
     invalid_chat_message:'Напиши сообщение до 400 символов. В нике можно использовать буквы, цифры, пробел, точку, дефис, подчёркивание и ♥.',
     chat_rate_limit:'Подожди несколько секунд перед следующим сообщением.',
@@ -13,37 +16,74 @@ const WorkshopChat=(()=>{
 
   function attach({online,signIn}){
     const find=part=>document.getElementById('workshop-chat-'+part);
+    const dock=document.getElementById('workshop-chat');
     const panel=find('panel');
     const toggle=find('toggle');
+    const history=find('history');
     const feed=find('feed');
     const note=find('note');
     const messages=find('messages');
+    const connection=find('connection');
+    const latest=find('latest');
+    const newMessages=find('new');
     const form=find('compose');
     const nickname=form.elements.nickname;
+    const nameDetails=find('name');
+    const namePreview=find('nickname');
     const body=form.elements.body;
+    const count=find('count');
     const sendButton=form.querySelector('button[type=submit]');
     const status=find('status');
     const rows=new Map();
+    const unseen=new Set();
     let timer, loading, draftRequest;
     let ready=false, busy=false, mutedUntil=null, guest=!online, moderator=false;
 
     function syncCompose(){
       const muted=mutedUntil>Date.now();
-      sendButton.disabled=!ready||busy||muted;
+      const name=nickname.value.trim();
+      namePreview.textContent=name||'Указать';
+      count.textContent=body.textLength+' / '+body.maxLength;
+      sendButton.disabled=!ready||busy||muted||!name||!body.value.trim();
       if(muted)showStatus('Ты сможешь писать снова в '+timeFormat.format(mutedUntil)+'.');
     }
 
     function showStatus(text){
-      status.textContent=text;
+      if(status.textContent!==text)status.textContent=text;
       status.hidden=!text;
     }
 
     function showGuest(){
       guest=true;
       find('guest').hidden=false;
-      feed.hidden=true;
+      history.hidden=true;
       form.hidden=true;
+      connection.hidden=true;
       clearInterval(timer);
+    }
+
+    const nearLatest=()=>feed.scrollHeight-feed.clientHeight-feed.scrollTop<35;
+    function renderLatest(){
+      const total=unseen.size;
+      latest.hidden=total===0;
+      if(total)newMessages.textContent=total+' '+newLabel[plurals.select(total)];
+    }
+
+    function jumpToLatest(){
+      feed.scrollTop=feed.scrollHeight;
+      unseen.clear();
+      renderLatest();
+    }
+
+    function fitViewport(){
+      const viewport=window.visualViewport;
+      if(!viewport||panel.hidden)return;
+      const following=nearLatest();
+      const height=viewport.scale===1?viewport.height:window.innerHeight;
+      const covered=viewport.scale===1?Math.max(0,window.innerHeight-height-viewport.offsetTop):0;
+      dock.style.setProperty('--chat-visible-height',Math.round(height)+'px');
+      dock.style.setProperty('--chat-keyboard-offset',Math.round(covered)+'px');
+      if(following)feed.scrollTop=feed.scrollHeight;
     }
 
     async function request(payload){
@@ -54,21 +94,41 @@ const WorkshopChat=(()=>{
     }
 
     function renderMessage(message){
+      const date=new Date(message.sentAt);
       const item=document.createElement('li');
+      const day=document.createElement('div');
+      day.className='workshop-chat-day';
+      day.textContent=dayFormat.format(date);
+      day.hidden=true;
+      const line=document.createElement('div');
+      line.className='workshop-chat-line';
+      const avatar=document.createElement('span');
+      avatar.className='workshop-chat-avatar';
+      const initial=Array.from(message.nickname.trim())[0]||'?';
+      avatar.textContent=initial.toLocaleUpperCase('ru');
+      avatar.dataset.tint=String(initial.toLocaleLowerCase('ru').codePointAt(0)%3);
+      avatar.setAttribute('aria-hidden','true');
+      const bubble=document.createElement('div');
       item.className='workshop-chat-message';
-      item.classList.toggle('is-own',Boolean(message.own));
+      if(message.own)item.classList.add('is-own');
+      bubble.className='workshop-chat-bubble';
       const header=document.createElement('header');
       const author=document.createElement('strong');
       author.textContent=message.nickname;
       const time=document.createElement('time');
-      const date=new Date(message.sentAt);
       time.dateTime=date.toISOString();
-      time.textContent=date.toDateString()===new Date().toDateString()?timeFormat.format(date):dateFormat.format(date);
+      time.textContent=timeFormat.format(date);
+      time.title=dateFormat.format(date);
       const text=document.createElement('p');
       text.textContent=message.body;
       header.append(author,time);
-      item.append(header,text);
       if(moderator){
+        const menu=document.createElement('details');
+        menu.className='workshop-chat-menu';
+        menu.name='workshop-chat-moderation';
+        const summary=document.createElement('summary');
+        summary.setAttribute('aria-label','Действия с сообщением от '+message.nickname);
+        summary.textContent='⋯';
         const tools=document.createElement('div');
         tools.className='workshop-chat-tools';
         for(const [action,label] of [['hide','Скрыть'],['mute','Пауза на час']]){
@@ -81,15 +141,21 @@ const WorkshopChat=(()=>{
           button.textContent=label;
           tools.append(button);
         }
-        item.append(tools);
+        menu.append(summary,tools);
+        header.append(menu);
       }
-      return item;
+      bubble.append(header,text);
+      if(message.own)line.append(bubble);
+      else line.append(avatar,bubble);
+      item.append(day,line);
+      return {item,day,date:date.toDateString()};
     }
 
     function updateFeed(data){
       const firstLoad=!ready;
-      const atEnd=feed.scrollHeight-feed.clientHeight-feed.scrollTop<35;
+      const following=firstLoad||nearLatest();
       const ids=new Set(data.messages.map(message=>message.id));
+      const previous=new Set(rows.keys());
       if(moderator!==data.moderator){
         moderator=data.moderator;
         rows.clear();
@@ -97,23 +163,34 @@ const WorkshopChat=(()=>{
       }
       for(const [id,row] of rows){
         if(ids.has(id))continue;
-        row.remove();
+        row.item.remove();
         rows.delete(id);
       }
+      for(const id of unseen)if(!ids.has(id))unseen.delete(id);
       for(const message of data.messages){
         if(rows.has(message.id))continue;
         const row=renderMessage(message);
-        messages.append(row);
+        messages.append(row.item);
         rows.set(message.id,row);
+        if(!following&&!previous.has(message.id)&&!message.own)unseen.add(message.id);
       }
-      if(firstLoad&&!nickname.value)nickname.value=data.nickname;
+      let previousDay='';
+      for(const {day,date} of rows.values()){
+        day.hidden=date===previousDay;
+        previousDay=date;
+      }
+      if(firstLoad&&!nickname.value){
+        nickname.value=data.nickname;
+        if(!nickname.value)nameDetails.open=true;
+      }
       if(mutedUntil&&mutedUntil!==data.mutedUntil&&!data.mutedUntil)showStatus('');
       mutedUntil=data.mutedUntil;
       note.textContent=data.messages.length?'':'В чате пока тихо. Поздоровайся первым!';
       note.hidden=Boolean(data.messages.length);
       ready=true;
       syncCompose();
-      if(firstLoad||atEnd)feed.scrollTop=feed.scrollHeight;
+      if(following)jumpToLatest();
+      else renderLatest();
     }
 
     async function refresh(){
@@ -124,10 +201,12 @@ const WorkshopChat=(()=>{
           const {code,data}=await request();
           if(code===401){showGuest();return;}
           if(code!==200)throw new Error('Chat is unavailable');
+          connection.hidden=true;
           updateFeed(data);
         }catch{
-          note.textContent='Не удалось обновить чат. Пробуем снова…';
-          note.hidden=false;
+          if(!connection.textContent)connection.textContent='Нет связи. Пробуем снова…';
+          connection.hidden=false;
+          if(!ready)note.textContent='Ждём подключения к чату.';
         }finally{
           loading=null;
         }
@@ -138,14 +217,16 @@ const WorkshopChat=(()=>{
     function setOpen(open){
       panel.hidden=!open;
       toggle.setAttribute('aria-expanded',String(open));
+      toggle.hidden=open;
       clearInterval(timer);
       if(!open){toggle.focus({preventScroll:true});return;}
       find('title').focus({preventScroll:true});
       if(guest){showGuest();return;}
-      feed.hidden=false;
+      history.hidden=false;
       form.hidden=false;
+      fitViewport();
       if(!ready){note.textContent='Открываем чат…';note.hidden=false;}
-      else feed.scrollTop=feed.scrollHeight;
+      else jumpToLatest();
       void refresh();
       timer=setInterval(refresh,refreshInterval);
     }
@@ -164,7 +245,7 @@ const WorkshopChat=(()=>{
         }
         await loading;
         await refresh();
-        if(payload.action==='send')feed.scrollTop=feed.scrollHeight;
+        if(payload.action==='send')jumpToLatest();
         if(payload.action==='hide')showStatus('Сообщение скрыто.');
         if(payload.action==='mute')showStatus('Игрок не сможет писать в чат в течение часа.');
         return true;
@@ -187,12 +268,31 @@ const WorkshopChat=(()=>{
       }
     });
     document.addEventListener('visibilitychange',()=>{if(!document.hidden)void refresh();});
+    window.visualViewport?.addEventListener('resize',fitViewport);
+    window.visualViewport?.addEventListener('scroll',fitViewport);
+    feed.addEventListener('scroll',()=>{
+      if(unseen.size&&nearLatest()){
+        unseen.clear();
+        renderLatest();
+      }
+    },{passive:true});
+    latest.addEventListener('click',()=>{
+      feed.focus({preventScroll:true});
+      jumpToLatest();
+    });
 
-    form.addEventListener('input',()=>{draftRequest=null;});
+    form.addEventListener('input',()=>{
+      draftRequest=null;
+      syncCompose();
+    });
     body.addEventListener('keydown',event=>{
       if(event.key==='Enter'&&!event.shiftKey&&!event.isComposing){
         event.preventDefault();
         if(!sendButton.disabled)form.requestSubmit();
+        else if(ready&&body.value.trim()&&!nickname.value.trim()){
+          nameDetails.open=true;
+          nickname.focus();
+        }
       }
     });
     form.addEventListener('submit',async event=>{
@@ -205,7 +305,9 @@ const WorkshopChat=(()=>{
       if(await post({action:'send',nickname:name,body:message,requestId})&&draftRequest===requestId){
         body.value='';
         draftRequest=null;
-        if(!panel.hidden&&document.activeElement===sendButton)body.focus();
+        if(document.activeElement!==nickname)nameDetails.open=false;
+        syncCompose();
+        if(!panel.hidden&&(document.activeElement===sendButton||document.activeElement===document.body))body.focus({preventScroll:true});
       }
     });
     messages.addEventListener('click',event=>{
@@ -214,6 +316,9 @@ const WorkshopChat=(()=>{
       const action=button.dataset.action;
       if(action==='mute'&&!window.confirm('Запретить этому игроку писать в чат на один час?'))return;
       if(action==='hide')feed.focus({preventScroll:true});
+      const menu=button.closest('details');
+      menu.open=false;
+      if(action==='mute')menu.querySelector('summary').focus({preventScroll:true});
       void post({action,id:Number(button.dataset.id)});
     });
   }
