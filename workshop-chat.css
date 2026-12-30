@@ -360,11 +360,7 @@
   font-size:.8rem;
   line-height:1.35;
 }
-body:has(#game-room:not([inert])) #shop-unlock-notice { bottom:calc(var(--workshop-chat-dock-bottom) + 56px); }
-@media(min-width:820px) {
-  body:has(#workshop-chat-toggle[aria-expanded=true]) #shop-unlock-notice { right:auto; left:14px; bottom:14px; }
-}
 @media(max-width:819px) {
-  body:has(#workshop-chat-toggle[aria-expanded=true]) :is(#shop-unlock-notice,#offline-notification) { display:none; }
+  body:has(#workshop-chat-toggle[aria-expanded=true]) #offline-notification { display:none; }
   .workshop-chat-compose :is(input,textarea) { font-size:16px; }
 }

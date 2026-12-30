@@ -19,6 +19,20 @@ const GiftSave = (() => {
     try { return JSON.parse(value); } catch { return null; }
   }
 
+  function lockGuestSave(key) {
+    if (!navigator.locks) return Promise.resolve(true);
+    return new Promise(resolve => {
+      navigator.locks.request(key + '-guest-writer', {ifAvailable:true}, lock => {
+        resolve(Boolean(lock));
+        if (!lock) return;
+        window.addEventListener('pageshow', event => {
+          if (event.persisted) location.reload();
+        });
+        return new Promise(release => window.addEventListener('pagehide', () => release(), {once:true}));
+      }).catch(() => resolve(true));
+    });
+  }
+
   async function connect(key, notify) {
     const resetKey = key + '-reset';
     const guestRaw = stored(key);
@@ -42,20 +56,32 @@ const GiftSave = (() => {
           backup: () => lastAccount ? parse(stored(recoveryKey + '-backup')) || cached?.save : legacy
         };
       }
+      if (!(await lockGuestSave(key))) {
+        return {online:false, unavailable:true, reason:'guest-tab', backup:()=>parse(stored(key))};
+      }
+      let raw = stored(key);
+      const generation = stored(resetKey) || '';
+      const snapshot = parse(raw);
+      function saveGuest(state) {
+        if ((stored(resetKey) || '') !== generation || stored(key) !== raw) return false;
+        const next = JSON.stringify(state);
+        if (!write(key, next)) return false;
+        raw = next;
+        return true;
+      }
       return {
-        online: false, snapshot: legacy, generation: guestGeneration,
+        online: false, snapshot:(snapshot?.generation || '') === generation ? snapshot : null, generation,
         backup: () => parse(stored(key)),
-        save: state => (stored(resetKey) || '') === guestGeneration && write(key, JSON.stringify(state)),
+        save: saveGuest,
         reset: async state => {
-          if ((stored(resetKey) || '') !== guestGeneration) return false;
-          const previous = stored(key);
-          if (!write(key, JSON.stringify(state))) return false;
+          const previous = raw;
+          if (!saveGuest(state)) return false;
           if (write(resetKey, state.generation)) return true;
-          write(key, previous);
+          if (write(key, previous)) raw = previous;
           return false;
         },
         flush: async () => true,
-        wasReset: event => event.key === resetKey && (event.newValue || '') !== guestGeneration
+        wasReset: event => event.key === resetKey && (event.newValue || '') !== generation
       };
     }
 

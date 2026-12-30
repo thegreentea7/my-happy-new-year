@@ -218,9 +218,16 @@ const WinterActivities = (() => {
   function quickOrder(game,now){
     const state=game.winter;
     if(!state.residentRound||state.quickOrderRound>=state.residentRound||!(state.resident?.nextAt>now))return null;
-    const available=quickOrders.filter(order=>order.cargo.every(([kind,id,need])=>kind==='crates'?
-      state.crates[id]>=need:state.parts[id]>=need||id===0||parts[id].lines.some(line=>game.owned[line])));
-    return available[(state.residentRound-1)%available.length]??null;
+    return quickOrders[state.resident.quickOrderId]??null;
+  }
+  function prepareQuickOrder(game,now){
+    const state=game.winter, resident=state.resident;
+    if(!state.residentRound||state.quickOrderRound>=state.residentRound||!(resident?.nextAt>now)||
+      Number.isInteger(resident.quickOrderId))return false;
+    const available=quickOrders.flatMap((order,index)=>order.cargo.every(([kind,id,need])=>kind==='crates'?
+      state.crates[id]>=need:state.parts[id]>=need||id===0||parts[id].lines.some(line=>game.owned[line]))?[index]:[]);
+    resident.quickOrderId=available[(state.residentRound-1)%available.length];
+    return true;
   }
   const letterChance=.5;
   function claimQuickOrder(game,now){
@@ -319,6 +326,9 @@ const WinterActivities = (() => {
     if(resident?.nextAt===null){
       const offers=unique(oldResident.offers,residentOrders.length).slice(0,3);
       if(offers.includes(resident.id))resident.offers=offers;
+    }
+    if(residentDone&&resident&&Number.isInteger(oldResident.quickOrderId)&&quickOrders[oldResident.quickOrderId]){
+      resident.quickOrderId=oldResident.quickOrderId;
     }
     return {
       partRewards:array(valid.partRewards,5), introOrder:valid.introOrder===true||residentDone,
@@ -1495,8 +1505,10 @@ const WinterActivities = (() => {
         if(!order||accepted?.id!==id||accepted.nextAt!==null||!residentReady(state,order))return;
         for(const [kind,item,count] of residentCargo(order))state[kind][item]-=count;
         choosingResident=false;
-        accepted.nextAt=Date.now()+residentDelay;
+        const now=Date.now();
+        accepted.nextAt=now+residentDelay;
         state.residentRound++;
+        prepareQuickOrder(game,now);
         state.introOrder=true;
         const balance=game.balance;
         api.earn(accepted.gifts);
@@ -1899,5 +1911,5 @@ const WinterActivities = (() => {
       openPostcard:id=>{if(state.postcards.includes(id))openDetail('postcard',id);}
     };
   }
-  return {restore,attach,grantExperience};
+  return {restore,attach,grantExperience,prepareQuickOrder};
 })();
