@@ -31,6 +31,16 @@
   font-weight:800;
 }
 .workshop-chat-toggle:hover { background:color-mix(in srgb,var(--chat-accent) 82%,black); }
+.mobile-workshop-bar .workshop-chat-toggle {
+  --chat-accent:var(--theme-accent,#933456);
+  box-shadow:none;
+  width:40px;
+  min-height:36px;
+  padding:0;
+  justify-content:center;
+  border-radius:8px;
+}
+.mobile-workshop-bar .workshop-chat-toggle-label { display:none; }
 .workshop-chat-icon {
   position:relative;
   display:block;

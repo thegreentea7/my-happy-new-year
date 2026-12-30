@@ -9,15 +9,15 @@
 <title>MY, Happy New Year</title>
 <link rel="icon" href="gift.svg" type="image/svg+xml">
 <link rel="preload" href="fonts/open-sans-display.woff" as="font" type="font/woff" crossorigin>
-<link rel="stylesheet" href="style.css?v=28">
+<link rel="stylesheet" href="style.css?v=29">
 <link rel="stylesheet" href="moon-knots.css?v=2">
 <link rel="stylesheet" href="midnight-rehearsal.css">
 <link rel="stylesheet" href="workshop-puzzles.css">
 <link rel="stylesheet" href="community-tree.css?v=10">
 <link rel="stylesheet" href="packing-events.css">
-<link rel="stylesheet" href="site-themes.css?v=10">
+<link rel="stylesheet" href="site-themes.css?v=11">
 <link rel="stylesheet" href="toy-shelf.css">
-<link rel="stylesheet" href="workshop-chat.css?v=4">
+<link rel="stylesheet" href="workshop-chat.css?v=5">
 <script defer src="workshop-numbers.js?v=2"></script>
 <script defer src="album.js"></script>
 <script defer src="workshop-calendar.js?v=2"></script>
@@ -31,12 +31,12 @@
 <script defer src="workshop-puzzles.js?v=4"></script>
 <script defer src="winter-games.js?v=10"></script>
 <script defer src="community-letters.js?v=4"></script>
-<script defer src="activities.js?v=19"></script>
+<script defer src="activities.js?v=20"></script>
 <script defer src="packing-events.js"></script>
 <script defer src="gift-rain.js"></script>
 <script defer src="toy-shelf.js?v=2"></script>
 <script defer src="track-skins.js"></script>
-<script defer src="winter-shop.js?v=13"></script>
+<script defer src="winter-shop.js?v=14"></script>
 <script defer src="workshop-config.js"></script>
 <script defer src="workshop-host.js"></script>
 <script defer src="account-save.js?v=3"></script>
@@ -44,7 +44,7 @@
 <script defer src="community-tree.js?v=11"></script>
 <script defer src="workshop-guide.js?v=22"></script>
 <script defer src="workshop-chat.js?v=4"></script>
-<script defer src="game.js?v=27"></script>
+<script defer src="game.js?v=28"></script>
 </head>
 <body>
 <header class="header">
@@ -78,15 +78,16 @@
   </div>
 </aside>
 <main class="room" id="game-room" inert>
+  <div class="mobile-workshop-bar" id="mobile-workshop-bar"></div>
   <div class="layout">
     <section class="workshop" aria-labelledby="workshop-title">
       <div class="workshop-head">
         <h2 id="workshop-title">Моя мастерская</h2>
-        <div class="workshop-actions">
+        <nav class="workshop-actions" id="workshop-navigation" aria-label="Разделы мастерской">
           <button class="album-open" id="winter-open" data-open-winter type="button" aria-haspopup="dialog">Дела</button>
           <button class="album-open" id="winter-shop-open" type="button" aria-haspopup="dialog" disabled>Лавка</button>
           <button class="album-open" id="account-open" type="button" aria-haspopup="dialog" aria-controls="account-dialog" disabled>Аккаунт</button>
-        </div>
+        </nav>
       </div>
       <p id="workshop-empty">Купи упаковочный стол Миён в разделе «Производство». Здесь появится пиксельная Миён и начнёт упаковку.</p>
       <div class="panel-scroll" tabindex="0" role="region" aria-label="Рабочие сцены" hidden>
@@ -160,7 +161,6 @@
         </header>
         <div id="workshop-toy-stage"></div>
       </section>
-      <button class="album-open mobile-winter" data-open-winter type="button" aria-haspopup="dialog">Дела</button>
     </section>
     <aside class="store" aria-labelledby="store-title">
       <div class="store-head guide-panel-head">
@@ -279,8 +279,8 @@
         </footer>
       </section>
     </section>
-    <button class="workshop-chat-toggle" id="workshop-chat-toggle" type="button" aria-controls="workshop-chat-panel" aria-expanded="false">
-      <span class="workshop-chat-icon" aria-hidden="true"></span> Чат
+    <button class="workshop-chat-toggle" id="workshop-chat-toggle" type="button" aria-label="Чат" title="Открыть чат" aria-controls="workshop-chat-panel" aria-expanded="false">
+      <span class="workshop-chat-icon" aria-hidden="true"></span> <span class="workshop-chat-toggle-label">Чат</span>
     </button>
   </aside>
 </main>
