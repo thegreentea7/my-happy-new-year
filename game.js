@@ -1860,6 +1860,7 @@ const toyCollection=WorkshopToys.attachCollection(game.shop.toys,{
 });
 const shopView=WinterShop.attach(game.shop,{
   balance:()=>game.balance,
+  trainingActive:winter.trainingActive,
   amount,
   spend:spendShopGifts,
   save,
@@ -1990,7 +1991,8 @@ const guide=WorkshopGuide.attach({
   guest:!account.online&&Boolean(globalThis.WorkshopConfig?.firebase),
   duetCopyRequirements,
   signIn:showAccountSignIn,
-  focusPacking
+  focusPacking,
+  trainingActive:winter.trainingActive
 });
 byId('account-retry-login').addEventListener('click',showAccountSignIn);
 for(const button of document.querySelectorAll('[data-community-sign-in]')){
