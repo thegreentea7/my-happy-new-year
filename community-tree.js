@@ -175,12 +175,12 @@ const CommunityTree = (() => {
         const result=document.createElement('span');
         result.className='community-rank-amount';
         const total=document.createElement('b');
-        showNumber(total,format(entry.amount)+' подарков',exact(entry.amount)+' подарков');
+        showNumber(total,format(entry.workshop)+' в зачёт',exact(entry.workshop)+' подарков в зачёт');
         result.append(total);
-        if(BigInt(entry.workshop)>0n){
-          const fromWorkshop=document.createElement('small');
-          showNumber(fromWorkshop,'От мастерской · '+format(entry.workshop),exact(entry.workshop)+' подарков от мастерской');
-          result.append(fromWorkshop);
+        if(entry.amount!==entry.workshop){
+          const underTree=document.createElement('small');
+          showNumber(underTree,'Всего под ёлкой · '+format(entry.amount),exact(entry.amount)+' подарков под ёлкой');
+          result.append(underTree);
         }
         item.append(place,name,result);
         (entry.place<=3?podium:leaders).push(item);
@@ -193,7 +193,7 @@ const CommunityTree = (() => {
       el('personal').hidden=!state.mine;
       if(state.mine){
         set(el('personal-place'),'№ '+state.mine.place);
-        showNumber(el('personal-total'),format(state.mine.amount)+' подарков',exact(state.mine.amount)+' подарков');
+        showNumber(el('personal-total'),format(state.mine.workshop)+' подарков',exact(state.mine.workshop)+' подарков в зачёт');
       }
     }
     function giftPreview(){
@@ -256,6 +256,10 @@ const CommunityTree = (() => {
         set(el('reward-count'),format(rewards)+' '+rewardLabels[rewardForms.select(rewards)]);
         showNumber(el('kit-stock'),format(kits)+' на складе','На складе '+exact(kits)+' шт.');
         showNumber(el('kit-value'),'+'+format(state.kitValue)+' за набор',exact(state.kitValue)+' подарков за набор');
+        const [countId,ruleId]={
+          wallet:['wallet','wallet-rules'],rewards:['reward-count'],craft:['kit-stock','kit-value']
+        }[fund];
+        set(el('fund-summary'),el(countId).textContent+(ruleId?' · '+el(ruleId).textContent:''));
       }
       if(fund==='craft'){
         kitInput.max=String(Math.max(1,kits));
@@ -323,7 +327,7 @@ const CommunityTree = (() => {
         try{
           let more;
           do{
-            const response=await WorkshopHost.request('tree?skins=1&after='+lastGift,{cache:'no-store',signal:AbortSignal.timeout(5000)});
+            const response=await WorkshopHost.request('tree?skins=1&ranking=workshop&after='+lastGift,{cache:'no-store',signal:AbortSignal.timeout(5000)});
             if(!response.ok)throw new Error('Could not load square');
             const updated=await response.json();
             const diff=JSON.stringify([updated.total,updated.count,updated.participants,updated.closed,updated.cardAvailable,updated.mine,updated.leaders])!==JSON.stringify(
