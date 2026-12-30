@@ -66,13 +66,13 @@ const WinterShop = (() => {
   const sections={
     album:{title:'Альбом',threshold:300,art:'art/album/backdrops/flower-mail.webp',
       summary:'Собирай фабричные серии, чтобы открыть фоны и усилить станки.',
-      intro:'На карточке серии написано, какие станки нужны и сколько каждого вида. Купи их в «Производстве → Линии», вернись в альбом и нажми «Собрать». Серия откроет фон для упаковки и навсегда повысит выпуск указанных станков.'},
+      intro:'На карточке серии видны нужные станки и сколько из них уже куплено. Когда соберёшь серию, сможешь сразу выбрать её фон для большой коробки.'},
     roulette:{title:'Скины',threshold:5_000_000,art:'art/shop/gift-pile.webp',
       summary:'Скины меняют оформление коробки в мастерской и под общей ёлкой. Это косметика, без бонусов к клику или выпуску.',
-      intro:'Выбери бустер и посмотри, какие скины в нём выпадают. Нажми «Крутить», чтобы получить один за подарки. Повторы приносят жетоны для «Обмена». Чтобы применить полученный скин, открой «Мои скины» и нажми «Выбрать».'},
+      intro:'Выбери бустер и нажми «Крутить»: выпадет один из скинов в списке. Полученный скин можно применить в «Моих скинах», а повторы принесут жетоны для «Обмена».'},
     toys:{title:'Игрушки',threshold:8_000_000,art:'art/shelf-toys/collection.webp',
       summary:'Игрушки живут на полке под большой коробкой и украшают мастерскую.',
-      intro:'Выбери игрушку и проверь условие на карточке. Если указаны две линии, достаточно купить нужное количество станков одной из них. После первой покупки под большой коробкой появится полка. Игрушки не влияют на выпуск подарков.'}
+      intro:'Для покупки достаточно выполнить одно из условий на карточке. На полке игрушку можно погладить или перетащить в лежанку.'}
   };
   const packs={
     classic:{name:'Зимняя классика',price:5_000_000,tokens:1,
@@ -314,17 +314,15 @@ const WinterShop = (() => {
       unlockNotice.dataset.section=next;
       document.getElementById('shop-unlock-image').src=section.art;
       document.getElementById('shop-unlock-title').textContent='Открыт раздел «'+section.title+'»';
-      document.getElementById('shop-unlock-text').textContent='Для открытия нужно '+api.amount(section.threshold)+'.';
       document.getElementById('shop-unlock-summary').textContent=section.summary;
       unlockLink.textContent='Открыть «'+section.title+'»';
     }
 
     function introduce(section){
       const entry=state.access[view];
-      if(entry.introduced||intro.open)return;
+      if(entry.introduced||intro.open||api.trainingActive())return;
       document.getElementById('shop-intro-image').src=section.art;
       document.getElementById('shop-intro-title').textContent=section.title;
-      document.getElementById('shop-intro-summary').textContent=section.summary;
       document.getElementById('shop-intro-text').textContent=section.intro;
       intro.showModal();
       entry.introduced=true;

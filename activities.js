@@ -543,7 +543,9 @@ const WinterActivities = (() => {
       introDialog.querySelector('img').src='art/minigames/'+intro.art+'.webp';
       document.getElementById('mini-game-intro-title').textContent=intro.title;
       document.getElementById('mini-game-intro-instruction').textContent=intro.instruction;
-      document.getElementById('mini-game-intro-reward').textContent=intro.reward;
+      const reward=document.getElementById('mini-game-intro-reward');
+      reward.hidden=intro.id===5&&starterOrderPending();
+      reward.textContent=reward.hidden?'':intro.reward;
       introButton.textContent=intro.start;
       introDialog.showModal();
     }
@@ -1843,6 +1845,7 @@ const WinterActivities = (() => {
       refresh();
     }
     return {update,produce,orderCompleted,lineParts,rewardParts,workshopActions,pinnedRoutePlan,nextWorkshopGoal,tutorialStep,unpinRoute,
+      trainingActive:starterOrderPending,
       advanceTrips,expressStatus,handProgress:()=>handProgress(game),
       bonuses:()=>{
         const garden=gardenBonus();

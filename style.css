@@ -53,7 +53,7 @@ h2,#toy-shelf-title{font-size:clamp(1.06rem,1.6vw,1.6rem);font-weight:800;letter
 #first-step-progress,.parcel-stock-progress { font-size:.79rem; font-variant-numeric:tabular-nums; font-weight:700; }
 #first-step-progress:empty { display:none; }
 .first-steps .winter-button { margin:0; min-height:36px; }
-body:has(#first-steps:not([hidden])) #shop-unlock-notice[data-section="album"] { display:none; }
+body:has(#first-steps:not([hidden])) #shop-unlock-notice { display:none; }
 .parcel-tutorial-note {
   display:grid; gap:4px; padding:6px 7px; border:1px solid var(--line); border-inline-start:3px solid var(--theme-accent,var(--red));
   background:var(--theme-control,#fff0d1); color:var(--ink); font-size:.83rem;
@@ -788,7 +788,6 @@ body:has(#first-steps:not([hidden])) #shop-unlock-notice[data-section="album"] {
 }
 #shop-intro::backdrop { background:#312038ab; }
 #shop-intro-image { display:block; width:100%; height:clamp(92px,24dvh,168px); object-fit:cover; }
-#shop-intro-summary { font-weight:800; }
 .shop-unlock-notice {
   position:fixed; z-index:12; inset:auto 14px 14px auto; width:min(390px,calc(100% - 28px));
   max-height:60dvh; overflow:auto; border:2px solid var(--theme-edge,#a47791);
