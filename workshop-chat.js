@@ -7,6 +7,11 @@ const WorkshopChat=(()=>{
   const dateFormat=new Intl.DateTimeFormat('ru',{day:'numeric',month:'long',year:'numeric',hour:'2-digit',minute:'2-digit'});
   const plurals=new Intl.PluralRules('ru');
   const newLabel={one:'новое сообщение',few:'новых сообщения',many:'новых сообщений',other:'новых сообщений'};
+  const helpDestinations={
+    start:'[data-workshop-guide="start"]',
+    account:'#account-open',
+    tree:'#community-tree-open'
+  };
   const errors={
     invalid_chat_message:'Напиши сообщение до 400 символов. В нике можно использовать буквы, цифры, пробел, точку, дефис, подчёркивание и ♥.',
     chat_rate_limit:'Подожди несколько секунд перед следующим сообщением.',
@@ -19,6 +24,10 @@ const WorkshopChat=(()=>{
     const dock=document.getElementById('workshop-chat');
     const panel=find('panel');
     const toggle=find('toggle');
+    const tabs=find('tabs');
+    const tabButtons=[...tabs.querySelectorAll('button')];
+    const conversation=find('conversation');
+    const help=find('help');
     const history=find('history');
     const feed=find('feed');
     const note=find('note');
@@ -37,6 +46,7 @@ const WorkshopChat=(()=>{
     const rows=new Map();
     const unseen=new Set();
     let timer, loading, draftRequest;
+    let view='chat';
     let ready=false, busy=false, mutedUntil=null, guest=!online, moderator=false;
 
     function syncCompose(){
@@ -78,7 +88,7 @@ const WorkshopChat=(()=>{
     function fitViewport(){
       const viewport=window.visualViewport;
       if(!viewport||panel.hidden)return;
-      const following=nearLatest();
+      const following=view==='chat'&&nearLatest();
       const height=viewport.scale===1?viewport.height:window.innerHeight;
       const covered=viewport.scale===1?Math.max(0,window.innerHeight-height-viewport.offsetTop):0;
       dock.style.setProperty('--chat-visible-height',Math.round(height)+'px');
@@ -194,16 +204,18 @@ const WorkshopChat=(()=>{
     }
 
     async function refresh(){
-      if(guest||panel.hidden||document.hidden)return;
+      if(guest||panel.hidden||view!=='chat'||document.hidden)return;
       if(loading)return loading;
       loading=(async()=>{
         try{
           const {code,data}=await request();
           if(code===401){showGuest();return;}
+          if(panel.hidden||view!=='chat')return;
           if(code!==200)throw new Error('Chat is unavailable');
           connection.hidden=true;
           updateFeed(data);
         }catch{
+          if(panel.hidden||view!=='chat')return;
           if(!connection.textContent)connection.textContent='Нет связи. Пробуем снова…';
           connection.hidden=false;
           if(!ready)note.textContent='Ждём подключения к чату.';
@@ -214,6 +226,34 @@ const WorkshopChat=(()=>{
       return loading;
     }
 
+    function startChat(jump){
+      if(guest){showGuest();return;}
+      history.hidden=false;
+      form.hidden=false;
+      if(!ready){note.textContent='Открываем чат…';note.hidden=false;}
+      else if(jump)jumpToLatest();
+      void refresh();
+      timer=setInterval(refresh,refreshInterval);
+    }
+
+    function selectView(next){
+      if(next!==view){
+        view=next;
+        panel.dataset.view=view;
+        for(const button of tabButtons){
+          const selected=button.dataset.chatView===view;
+          button.setAttribute('aria-selected',String(selected));
+          button.tabIndex=selected?0:-1;
+        }
+        conversation.hidden=view!=='chat';
+        help.hidden=view!=='help';
+        clearInterval(timer);
+        if(view==='chat')startChat(false);
+        fitViewport();
+      }
+      find('tab-'+view).focus({preventScroll:true});
+    }
+
     function setOpen(open){
       panel.hidden=!open;
       toggle.setAttribute('aria-expanded',String(open));
@@ -221,14 +261,8 @@ const WorkshopChat=(()=>{
       clearInterval(timer);
       if(!open){toggle.focus({preventScroll:true});return;}
       find('title').focus({preventScroll:true});
-      if(guest){showGuest();return;}
-      history.hidden=false;
-      form.hidden=false;
+      if(view==='chat')startChat(true);
       fitViewport();
-      if(!ready){note.textContent='Открываем чат…';note.hidden=false;}
-      else jumpToLatest();
-      void refresh();
-      timer=setInterval(refresh,refreshInterval);
     }
 
     async function post(payload){
@@ -245,7 +279,7 @@ const WorkshopChat=(()=>{
         }
         await loading;
         await refresh();
-        if(payload.action==='send')jumpToLatest();
+        if(payload.action==='send'&&!panel.hidden&&view==='chat')jumpToLatest();
         if(payload.action==='hide')showStatus('Сообщение скрыто.');
         if(payload.action==='mute')showStatus('Игрок не сможет писать в чат в течение часа.');
         return true;
@@ -261,6 +295,31 @@ const WorkshopChat=(()=>{
     toggle.addEventListener('click',()=>setOpen(panel.hidden));
     find('close').addEventListener('click',()=>setOpen(false));
     find('sign-in').addEventListener('click',()=>{setOpen(false);signIn();});
+    tabs.addEventListener('click',event=>{
+      const tab=event.target.closest('[data-chat-view]');
+      if(tab)selectView(tab.dataset.chatView);
+    });
+    tabs.addEventListener('keydown',event=>{
+      const index=tabButtons.indexOf(event.target);
+      if(index<0)return;
+      const last=tabButtons.length-1;
+      const next={
+        ArrowLeft:index===0?last:index-1,ArrowRight:index===last?0:index+1,
+        Home:0,End:last
+      }[event.key];
+      if(next===undefined)return;
+      event.preventDefault();
+      selectView(tabButtons[next].dataset.chatView);
+    });
+    find('ask').addEventListener('click',()=>selectView('chat'));
+    help.addEventListener('click',event=>{
+      const target=event.target.closest('[data-chat-help]');
+      if(!target)return;
+      const destination=document.querySelector(helpDestinations[target.dataset.chatHelp]);
+      if(!destination||destination.disabled)return;
+      setOpen(false);
+      destination.click();
+    });
     panel.addEventListener('keydown',event=>{
       if(event.key==='Escape'){
         event.preventDefault();
@@ -271,7 +330,7 @@ const WorkshopChat=(()=>{
     window.visualViewport?.addEventListener('resize',fitViewport);
     window.visualViewport?.addEventListener('scroll',fitViewport);
     feed.addEventListener('scroll',()=>{
-      if(unseen.size&&nearLatest()){
+      if(!panel.hidden&&view==='chat'&&unseen.size&&nearLatest()){
         unseen.clear();
         renderLatest();
       }
@@ -307,7 +366,7 @@ const WorkshopChat=(()=>{
         draftRequest=null;
         if(document.activeElement!==nickname)nameDetails.open=false;
         syncCompose();
-        if(!panel.hidden&&(document.activeElement===sendButton||document.activeElement===document.body))body.focus({preventScroll:true});
+        if(!panel.hidden&&view==='chat'&&(document.activeElement===sendButton||document.activeElement===document.body))body.focus({preventScroll:true});
       }
     });
     messages.addEventListener('click',event=>{

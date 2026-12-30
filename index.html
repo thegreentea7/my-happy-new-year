@@ -17,7 +17,7 @@
 <link rel="stylesheet" href="packing-events.css">
 <link rel="stylesheet" href="site-themes.css?v=10">
 <link rel="stylesheet" href="toy-shelf.css">
-<link rel="stylesheet" href="workshop-chat.css?v=2">
+<link rel="stylesheet" href="workshop-chat.css?v=3">
 <script defer src="workshop-numbers.js?v=2"></script>
 <script defer src="album.js"></script>
 <script defer src="workshop-calendar.js?v=2"></script>
@@ -43,7 +43,7 @@
 <script defer src="community-gift.js?v=3"></script>
 <script defer src="community-tree.js?v=10"></script>
 <script defer src="workshop-guide.js?v=21"></script>
-<script defer src="workshop-chat.js?v=2"></script>
+<script defer src="workshop-chat.js?v=3"></script>
 <script defer src="game.js?v=26"></script>
 </head>
 <body>
@@ -196,7 +196,7 @@
     </aside>
   </div>
   <aside class="workshop-chat" id="workshop-chat" aria-label="Общение игроков">
-    <section class="workshop-chat-panel" id="workshop-chat-panel" aria-labelledby="workshop-chat-title" hidden>
+    <section class="workshop-chat-panel" id="workshop-chat-panel" data-view="chat" aria-labelledby="workshop-chat-title" hidden>
       <header class="workshop-chat-head">
         <span class="workshop-chat-mark" aria-hidden="true"><span class="workshop-chat-icon"></span></span>
         <div class="workshop-chat-heading">
@@ -205,31 +205,75 @@
         </div>
         <button class="workshop-chat-collapse" id="workshop-chat-close" type="button" aria-label="Свернуть чат" title="Свернуть чат">−</button>
       </header>
-      <div class="workshop-chat-guest" id="workshop-chat-guest" hidden>
-        <p>Войди в аккаунт, чтобы читать чат и писать другим игрокам.</p>
-        <button class="winter-button" id="workshop-chat-sign-in" type="button">Войти в аккаунт</button>
-      </div>
-      <div class="workshop-chat-history" id="workshop-chat-history" hidden>
-        <div class="workshop-chat-feed" id="workshop-chat-feed" tabindex="0" role="region" aria-label="Сообщения игроков">
-          <p id="workshop-chat-note" role="status"></p>
-          <ol id="workshop-chat-messages" role="log" aria-label="Переписка" aria-relevant="additions"></ol>
+      <nav class="workshop-chat-tabs" id="workshop-chat-tabs" role="tablist" aria-label="Чат и помощь">
+        <button id="workshop-chat-tab-chat" type="button" role="tab" data-chat-view="chat" aria-selected="true" aria-controls="workshop-chat-conversation">Чат</button>
+        <button id="workshop-chat-tab-help" type="button" role="tab" data-chat-view="help" aria-selected="false" aria-controls="workshop-chat-help" tabindex="-1">Помощь</button>
+      </nav>
+      <div class="workshop-chat-conversation" id="workshop-chat-conversation" role="tabpanel" aria-labelledby="workshop-chat-tab-chat">
+        <div class="workshop-chat-guest" id="workshop-chat-guest" hidden>
+          <p>Войди в аккаунт, чтобы читать чат и писать другим игрокам.</p>
+          <button class="winter-button" id="workshop-chat-sign-in" type="button">Войти в аккаунт</button>
         </div>
-        <button id="workshop-chat-latest" class="workshop-chat-latest" type="button" hidden><span aria-hidden="true">↓</span> <span id="workshop-chat-new"></span></button>
-      </div>
-      <form class="workshop-chat-compose" id="workshop-chat-compose" hidden>
-        <details class="workshop-chat-name" id="workshop-chat-name">
-          <summary><span>Имя в чате</span><strong id="workshop-chat-nickname"></strong></summary>
-          <input name="nickname" maxlength="24" placeholder="Твой ник" aria-label="Имя в чате" autocomplete="off" required>
-        </details>
-        <p id="workshop-chat-status" role="status" hidden></p>
-        <div class="workshop-chat-send">
-          <textarea name="body" rows="2" maxlength="400" placeholder="Написать сообщение…" aria-label="Сообщение" required></textarea>
-          <div class="workshop-chat-send-actions">
-            <span id="workshop-chat-count" aria-hidden="true">0 / 400</span>
-            <button class="winter-button" type="submit" disabled>Отправить</button>
+        <div class="workshop-chat-history" id="workshop-chat-history" hidden>
+          <div class="workshop-chat-feed" id="workshop-chat-feed" tabindex="0" role="region" aria-label="Сообщения игроков">
+            <p id="workshop-chat-note" role="status"></p>
+            <ol id="workshop-chat-messages" role="log" aria-label="Переписка" aria-relevant="additions"></ol>
           </div>
+          <button id="workshop-chat-latest" class="workshop-chat-latest" type="button" hidden><span aria-hidden="true">↓</span> <span id="workshop-chat-new"></span></button>
         </div>
-      </form>
+        <form class="workshop-chat-compose" id="workshop-chat-compose" hidden>
+          <details class="workshop-chat-name" id="workshop-chat-name">
+            <summary><span>Имя в чате</span><strong id="workshop-chat-nickname"></strong></summary>
+            <input name="nickname" maxlength="24" placeholder="Твой ник" aria-label="Имя в чате" autocomplete="off" required>
+          </details>
+          <p id="workshop-chat-status" role="status" hidden></p>
+          <div class="workshop-chat-send">
+            <textarea name="body" rows="2" maxlength="400" placeholder="Сообщение…" aria-label="Сообщение" required></textarea>
+            <div class="workshop-chat-send-actions">
+              <span id="workshop-chat-count" aria-hidden="true">0 / 400</span>
+              <button class="winter-button" type="submit" disabled>Отправить</button>
+            </div>
+          </div>
+        </form>
+      </div>
+      <section class="workshop-chat-help" id="workshop-chat-help" role="tabpanel" aria-labelledby="workshop-chat-tab-help" hidden>
+        <h3>Частые вопросы</h3>
+        <details name="workshop-chat-faq">
+          <summary>С чего начать?</summary>
+          <p>Смотри карточку обучения над большой коробкой. Кнопка в ней ведёт к текущему шагу, пока ты собираешь первую посылку.</p>
+          <button class="guide-secondary" type="button" data-chat-help="start">К первым шагам</button>
+        </details>
+        <details name="workshop-chat-faq">
+          <summary>Как сохранить прогресс?</summary>
+          <p>Войди через Google или почту в разделе «Аккаунт», чтобы продолжить игру на другом устройстве. Копию в файл можно скачать в «Аккаунт → Настройки → Резервная копия».</p>
+          <button class="guide-secondary" type="button" data-chat-help="account">К аккаунту</button>
+        </details>
+        <details name="workshop-chat-faq">
+          <summary>Что делать, если не получается войти?</summary>
+          <p>Если вход через Google прервался, запроси ссылку для входа по почте. Проверь адрес и папку «Спам», если письма нет во входящих. Открой ссылку в том же браузере, в котором играешь.</p>
+        </details>
+        <details name="workshop-chat-faq">
+          <summary>Как получить письмо от картонщиков?</summary>
+          <p>Первое письмо придёт за первый заказ жителей после учебной посылки. Полученные конверты лежат в «Дела → Письма». Там же можно написать своё поздравление.</p>
+        </details>
+        <details name="workshop-chat-faq">
+          <summary>Откуда брать подарки для общей ёлки?</summary>
+          <p>Запас ёлки пополняется сам и хранится отдельно от баланса мастерской. Ещё можно отправить награду за первую поездку по каждому маршруту или обменять на подарки полуночные наборы из ателье.</p>
+          <button class="guide-secondary" type="button" data-chat-help="tree">К общей ёлке</button>
+        </details>
+        <details name="workshop-chat-faq">
+          <summary>Когда обновляются задания дня?</summary>
+          <p>«Узор дня» и «Раскрой дня» обновляются в 00:00 МСК, по московскому времени.</p>
+        </details>
+        <details name="workshop-chat-faq">
+          <summary>Как открыть скины подарков?</summary>
+          <p>Раздел «Скины» в лавке откроется, когда на балансе будет 5 млн подарков. Скины меняют оформление коробки в мастерской и под общей ёлкой.</p>
+        </details>
+        <footer class="workshop-chat-help-footer">
+          <p>Остались вопросы? Спроси у других игроков.</p>
+          <button class="guide-secondary" id="workshop-chat-ask" type="button">Спросить в чате</button>
+        </footer>
+      </section>
     </section>
     <button class="workshop-chat-toggle" id="workshop-chat-toggle" type="button" aria-controls="workshop-chat-panel" aria-expanded="false">
       <span class="workshop-chat-icon" aria-hidden="true"></span> Чат
