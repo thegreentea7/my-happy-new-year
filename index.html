@@ -9,11 +9,11 @@
 <title>MY, Happy New Year</title>
 <link rel="icon" href="gift.svg" type="image/svg+xml">
 <link rel="preload" href="fonts/open-sans-display.woff" as="font" type="font/woff" crossorigin>
-<link rel="stylesheet" href="style.css?v=27">
+<link rel="stylesheet" href="style.css?v=28">
 <link rel="stylesheet" href="moon-knots.css?v=2">
 <link rel="stylesheet" href="midnight-rehearsal.css">
 <link rel="stylesheet" href="workshop-puzzles.css">
-<link rel="stylesheet" href="community-tree.css?v=9">
+<link rel="stylesheet" href="community-tree.css?v=10">
 <link rel="stylesheet" href="packing-events.css">
 <link rel="stylesheet" href="site-themes.css?v=10">
 <link rel="stylesheet" href="toy-shelf.css">
@@ -31,7 +31,7 @@
 <script defer src="workshop-puzzles.js?v=4"></script>
 <script defer src="winter-games.js?v=10"></script>
 <script defer src="community-letters.js?v=4"></script>
-<script defer src="activities.js?v=18"></script>
+<script defer src="activities.js?v=19"></script>
 <script defer src="packing-events.js"></script>
 <script defer src="gift-rain.js"></script>
 <script defer src="toy-shelf.js?v=2"></script>
@@ -41,10 +41,10 @@
 <script defer src="workshop-host.js"></script>
 <script defer src="account-save.js?v=3"></script>
 <script defer src="community-gift.js?v=3"></script>
-<script defer src="community-tree.js?v=10"></script>
-<script defer src="workshop-guide.js?v=21"></script>
+<script defer src="community-tree.js?v=11"></script>
+<script defer src="workshop-guide.js?v=22"></script>
 <script defer src="workshop-chat.js?v=4"></script>
-<script defer src="game.js?v=26"></script>
+<script defer src="game.js?v=27"></script>
 </head>
 <body>
 <header class="header">
@@ -340,15 +340,16 @@
                 </button>
                 <button type="button" data-fund="rewards" aria-controls="community-rewards-fund" aria-pressed="false">
                   <img src="art/lines/line-5.webp" alt="" width="34" height="34">
-                  <span class="community-fund-copy"><strong>Награды за рейсы</strong><span>Подарки за первую открытку с каждого маршрута.</span></span>
+                  <span class="community-fund-copy"><strong class="community-fund-long">Награды за рейсы</strong><strong class="community-fund-short">Рейсы</strong><span>Подарки за первую открытку с каждого маршрута.</span></span>
                   <span class="community-fund-count"><b id="community-reward-count"></b><span>к отправке</span></span>
                 </button>
                 <button type="button" data-fund="craft" aria-controls="community-craft-fund" aria-pressed="false">
                   <img src="art/factory/midnight-set.webp" alt="" width="34" height="34">
-                  <span class="community-fund-copy"><strong>Полуночные наборы</strong><span>Собери в ателье и обменяй на подарки.</span></span>
+                  <span class="community-fund-copy"><strong class="community-fund-long">Полуночные наборы</strong><strong class="community-fund-short">Наборы</strong><span>Собери в ателье и обменяй на подарки.</span></span>
                   <span class="community-fund-count"><b id="community-kit-stock"></b><span id="community-kit-value"></span></span>
                 </button>
               </nav>
+              <p class="community-fund-summary" id="community-fund-summary"></p>
               <div class="community-fund" id="community-wallet-fund">
                 <div class="community-amount-row community-wallet-amount">
                   <input id="community-amount" name="amount" type="text" inputmode="numeric" maxlength="23" aria-label="Сколько подарков отправить" aria-describedby="community-pledge-hint" placeholder="Сумма подарков">
@@ -406,18 +407,18 @@
     <section id="community-rating-panel" class="community-panel community-rating" aria-labelledby="community-rating-title" hidden>
       <header class="community-rating-hero">
         <h3 id="community-rating-title">Рейтинг Неверлендов</h3>
-        <p>Место определяет общая сумма твоих подарков под ёлкой. Взносы из всех трёх источников суммируются.</p>
+        <p>Призовые места определяют подарки за рейсы и полуночные наборы. Все взносы, включая автоматический запас, пополняют общую цель.</p>
       </header>
       <p class="community-panel-message" id="community-rating-guest" hidden>Войди в аккаунт, чтобы увидеть рейтинг. <button type="button" class="community-link" data-community-sign-in>Войти</button></p>
       <div id="community-ranking" hidden>
         <div id="community-personal">
           <div><span>Твоё место</span><strong id="community-personal-place"></strong></div>
-          <div><span>Твой вклад</span><strong id="community-personal-total"></strong></div>
+          <div><span>Твой вклад в зачёт</span><strong id="community-personal-total"></strong></div>
         </div>
-        <p id="community-ranking-invite" class="community-panel-message" hidden>Твоё место появится после первого взноса.</p>
+        <p id="community-ranking-invite" class="community-panel-message" hidden>Отправь подарок за рейс или полуночный набор, чтобы занять место.</p>
         <ol id="community-podium" aria-label="Первые три места"></ol>
         <ol id="community-leaders" start="4" aria-label="Места с 4-го по 10-е"></ol>
-        <p class="community-panel-message" id="community-ranking-empty" hidden>Пока под ёлкой нет взносов в рейтинг.</p>
+        <p class="community-panel-message" id="community-ranking-empty" hidden>В призовом рейтинге пока пусто.</p>
       </div>
     </section>
   </div>
@@ -449,7 +450,10 @@
       </div>
     </section>
     <section id="pinned-route" class="pinned-route-plan" aria-labelledby="pinned-route-title" hidden></section>
-    <div id="actions-groups"></div>
+    <details class="workshop-more-actions">
+      <summary>Другие действия</summary>
+      <div id="actions-groups"></div>
+    </details>
   </div>
 </dialog>
 <section id="click-breakdown" class="score-breakdown" popover role="dialog" aria-labelledby="click-title">

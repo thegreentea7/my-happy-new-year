@@ -181,9 +181,23 @@
 }
 .community-fund-copy,.community-fund-count { display:grid; gap:1px; min-width:0; }
 .community-fund-copy strong,.community-fund-count b { font-size:.82rem; line-height:1.2; }
+.community-fund-short { display:none; }
 .community-fund-copy span,.community-fund-count span { color:var(--muted); font-size:.74rem; line-height:1.25; }
 .community-fund-count { text-align:end; font-variant-numeric:tabular-nums; overflow-wrap:anywhere; }
 .community-fund { display:grid; gap:5px; padding-top:5px; border-top:1px solid var(--tree-edge); }
+.community-fund-summary { display:none; }
+@media(max-width:720px) {
+  .community-fund-nav { grid-template-columns:repeat(3,minmax(0,1fr)); }
+  .community-fund-nav button {
+    grid-template-columns:minmax(0,1fr); justify-items:center; gap:3px; min-height:43px; padding:4px;
+    text-align:center;
+  }
+  .community-fund-nav img { width:20px; }
+  .community-fund-copy strong { font-size:.75rem; }
+  .community-fund-nav :is(.community-fund-copy span,.community-fund-count,.community-fund-long) { display:none; }
+  .community-fund-short { display:inline; }
+  .community-fund-summary { display:block; font-size:.78rem; font-weight:700; color:var(--ink); }
+}
 @media(min-width:721px) {
   .community-fund-nav { grid-template-columns:repeat(3,minmax(0,1fr)); }
   .community-fund-nav button {
@@ -314,9 +328,6 @@
   .community-meter-caption label { font-size:.73rem; }
   .community-square .community-meter-track { margin-block:3px; }
   #community-gift-panel { padding:7px; }
-  .community-fund-nav button { grid-template-columns:26px minmax(0,1fr) minmax(0,28%); gap:5px; }
-  .community-fund-copy strong,.community-fund-count b { font-size:.77rem; }
-  .community-fund-count span { font-size:.7rem; }
   .community-swatch { grid-template-rows:42px auto; }
   .community-preview { height:64px; }
   .community-checkout .community-primary { width:100%; }
@@ -325,6 +336,7 @@
   #community-leaders li { grid-template-columns:24px minmax(0,1fr) minmax(0,42%); gap:5px; }
 }
 @media(max-width:360px) {
+  .community-wallet-amount { grid-template-columns:minmax(0,1fr); }
   #community-podium { grid-template-columns:minmax(0,1fr); }
   #community-podium li:not([data-place="1"]) {
     grid-template-columns:36px minmax(0,1fr); align-items:center; justify-items:start; gap:3px 7px;

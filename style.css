@@ -1489,6 +1489,11 @@ body:has(dialog[open]) .shop-unlock-notice { display:none; }
 .workshop-goal { margin-bottom:10px; }
 .workshop-goal .workshop-action { background:var(--theme-paper,#fff0cf); }
 .workshop-goal .workshop-action :is(strong,p) { color:var(--theme-ink,#60354a); }
+.workshop-more-actions summary {
+  padding:7px 9px; cursor:pointer; font-size:.86rem; font-weight:800;
+  background:var(--theme-header,#ffe9dc); border:1px solid var(--line);
+}
+.workshop-more-actions[open] > #actions-groups { margin-top:7px; }
 .workshop-action-group + .workshop-action-group { margin-top:10px; }
 .workshop-action-group h3 {
   padding:5px 8px; background:#623953; color:#fff1d7; font-size:.87rem; border:1px solid #a77b93;
@@ -1503,7 +1508,7 @@ body:has(dialog[open]) .shop-unlock-notice { display:none; }
 .workshop-action p { margin-top:2px; color:#694859; font-size:.84rem; line-height:1.35; overflow-wrap:anywhere; }
 .workshop-action button {
   width:100%; min-width:0; min-height:34px; padding:4px 8px; border:1px solid #9f5470;
-  background:#933456; color:#fff8e7; font-weight:800; font-size:.8rem;
+  background:#933456; color:#fff8e7; font-weight:800; font-size:.8rem; overflow-wrap:anywhere;
 }
 .workshop-action button:hover { background:#6d3355; }
 .workshop-action-group.is-planned button { background:#f8e6df; color:#65364e; }

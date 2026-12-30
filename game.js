@@ -710,14 +710,14 @@ function pricedAction(key,title,price,label,action){
     label,action};
 }
 function lineAction(id){
-  const title=machines[id].name;
-  const unlock=BigInt(machines[id].unlock)-game.earned;
-  const action=()=>openWorkshopLine(id,true,{highlight:true});
-  if(unlock>0&&!game.owned[id]){
-    return {key:'line-'+id,title,ready:false,text:'До открытия упакуй ещё '+amount(unlock)+'.',
-      label:'К производству',action};
-  }
+  const {name:title,unlock}=machines[id];
   const {cost}=purchase(id,1);
+  const action=()=>openWorkshopLine(id,true,{highlight:true});
+  if(!canBuyLine(id)){
+    return {key:'line-'+id,title,ready:false,
+      text:'Для открытия заработай всего '+amount(unlock)+'. Цена покупки '+amount(cost)+'.',
+      label:'К линиям',action};
+  }
   const task=pricedAction('line-'+id,game.owned[id]?'Ещё один станок · '+title:title,cost,cost<=game.balance?'К покупке':'К линии',action);
   if(task.ready)task.text='Цена '+amount(cost)+' · +'+displayRate(lineOutput(id))+' подарков/с.';
   return task;
@@ -878,8 +878,7 @@ function renderWorkshopGoal(now){
   goalAction=plan?.action??null;
   if(!plan)return;
   for(const [id,value] of [
-    ['workshop-goal-heading',plan.trainingStep?'Обучение · шаг '+plan.trainingStep+' из 5':
-      plan.step?'Следующая цель · первый рейс ('+plan.step+'/6)':'Следующая цель'],
+    ['workshop-goal-heading',plan.trainingStep?'Обучение · шаг '+plan.trainingStep+' из 5':'Следующая цель'],
     ['workshop-goal-title',plan.title],['workshop-goal-text',plan.progress?plan.text+' '+plan.progress:plan.text],
     ['workshop-goal-open',plan.label]
   ]){
@@ -890,10 +889,14 @@ function renderWorkshopGoal(now){
 function updateStoreNote(){
   const note=byId('store-note');
   const requested=Number(note.dataset.requestedLine);
+  const showUnlock=(id,label)=>{
+    const {unlock,cost}=machines[id];
+    const prefix=label+' · всего заработай ';
+    showNumber(note,prefix+amount(unlock)+'. Цена '+amount(cost)+'.',
+      prefix+exactAmount(unlock)+'. Цена '+exactAmount(cost)+'.');
+  };
   if(note.hasAttribute('data-target-highlight')&&machines[requested]&&!canBuyLine(requested)){
-    const {name,unlock}=machines[requested];
-    const label=name+' · откроется на ';
-    showNumber(note,label+fmt(unlock)+' подарков',label+exactNumber(unlock)+' подарков');
+    showUnlock(requested,machines[requested].name);
     return;
   }
   const hasProgress=game.owned.some(Boolean)||game.earned;
@@ -901,13 +904,12 @@ function updateStoreNote(){
     showNumber(note,'','');
     return;
   }
-  const next=machines.find((_,i)=>!canBuyLine(i));
-  if(!next){
+  const next=machines.findIndex((_,i)=>!canBuyLine(i));
+  if(next<0){
     showNumber(note,'Все линии открыты','');
     return;
   }
-  const label='Следующая линия откроется на ';
-  showNumber(note,label+fmt(next.unlock)+' подарков',label+exactNumber(next.unlock)+' подарков');
+  showUnlock(next,'Следующая линия');
 }
 function renderBalance() {
   if (shownBalance === game.balance) return;
@@ -1516,11 +1518,11 @@ function orderContent(rate){
     const order=orders[i], terms=orderTerms(i);
     const badges=badge(clock(terms.duration),'accent')+badge(numberLabel(terms.target)+(order.counter==='clicks'?' кликов':' подарков'))+
       badge('Примерно +'+numberLabel(WorkshopTasks.rewardFor(rate)));
-    return card(order.name,badges,actionButton(terms.available?'Взять заказ':'Нужно больше выпуска','order',i,0,!terms.available),
+    return card(order.name,badges,actionButton(terms.available?'Взять задание':'Нужно больше выпуска','order',i,0,!terms.available),
       orderSource(order,terms.sources));
   });
   if(remaining.length>ready.length)cards.push('<p class="production-empty">Новые задания появятся по мере роста производства.</p>');
-  return cards.join('')||'<p>Все производственные заказы выполнены.</p>';
+  return cards.join('')||'<p>Все задания на время выполнены.</p>';
 }
 function albumBackdropSrc(item){
   return 'art/album/backdrops/'+item.artwork+'.webp';
