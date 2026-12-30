@@ -67,9 +67,9 @@
 [data-workshop-theme] .header-flakes i { background-color:var(--theme-star); }
 [data-workshop-theme] .room { box-shadow:9px 9px var(--theme-shadow); }
 [data-workshop-theme] .layout { background:repeating-linear-gradient(135deg,var(--theme-surface) 0 9px,var(--theme-paper) 9px 18px); }
-[data-workshop-theme] :is(.workshop,.store,.play) { background:var(--theme-surface); box-shadow:3px 3px var(--theme-edge); }
+[data-workshop-theme] :is(.workshop,.store,.play) { background:var(--theme-surface); }
 [data-workshop-theme] :is(.workshop-head,.store-head,.play h2,.toy-shelf-heading,.winter-head,.album-head,.rate-head,.account-notice) { background:var(--theme-header); border-color:var(--theme-ink); }
-[data-workshop-theme] :is(.pack-board,.score,.shelf-scene,.store-note,.production-tabs,.bulk-controls,#winter-tabs,#winter-shop-tabs) { background:var(--theme-paper); border-color:var(--theme-edge); }
+[data-workshop-theme] :is(.pack-board,.score,.store-note,.production-tabs,.bulk-controls,#winter-tabs,#winter-shop-tabs) { background:var(--theme-paper); border-color:var(--theme-edge); }
 [data-workshop-theme] :is(.workshop-shelf,.production-card,.album-card,.winter-shop-card,.score-breakdown,.equipment-card,.craft-card,.rate-line) { background:var(--theme-surface); border-color:var(--theme-edge); }
 [data-workshop-theme] .album-card { border-top-color:var(--series,var(--theme-accent)); }
 [data-workshop-theme] .winter-shop-card { border-top-color:var(--theme-accent); }
@@ -77,7 +77,7 @@
   background:var(--theme-control); border-color:var(--theme-edge); color:var(--theme-ink);
 }
 [data-workshop-theme] :is(#balance,#click-yield,#rate,.album-card h3,.winter-shop-card h3,.machine .output,.production-content>h3) { color:var(--theme-ink); }
-[data-workshop-theme] :is(.shelf-count,.shelf-extra,.winter-shop-card p:not(.winter-shop-owned)) { color:var(--theme-muted); }
+[data-workshop-theme] :is(.shelf-count,.winter-shop-card p:not(.winter-shop-owned)) { color:var(--theme-muted); }
 [data-workshop-theme] :is(#winter-shop,#winter-dialog,#mini-game-intro,#moon-bow-offer,#winter-detail,#account-dialog,#community-tree,#community-card-dialog,#actions-dialog) {
   background:var(--theme-paper); color:var(--theme-ink); border-color:var(--theme-ink); box-shadow:6px 6px var(--theme-shadow);
 }

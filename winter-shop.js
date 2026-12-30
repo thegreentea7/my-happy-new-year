@@ -247,8 +247,7 @@ const WinterShop = (() => {
     function packChooser(){
       return '<nav class="roulette-packs" aria-label="Бустеры со скинами">'+Object.entries(packs).map(([id,pack])=>
         '<button type="button" class="roulette-pack" data-skin-pack="'+id+'" aria-pressed="'+(id===packId)+'">'+
-        '<span class="roulette-pack-art" aria-hidden="true">'+[pack.prizes[0],pack.prizes.at(-1)].map(prize=>
-          '<img src="'+skins[prize].art+'" alt="" width="512" height="512">').join('')+'</span>'+
+        '<img class="roulette-pack-art" src="'+skins[pack.prizes[0]].art+'" alt="" width="36" height="36" loading="lazy">'+
         '<strong>'+pack.name+'</strong><span>'+api.amount(pack.price)+'</span></button>').join('')+'</nav>';
     }
 
@@ -262,13 +261,13 @@ const WinterShop = (() => {
         '<p class="roulette-result" id="roulette-result">'+skins[winner].name+'</p>'+
         (skins[winner].album?'<p class="roulette-outcome-album">'+albumTitles[skins[winner].album]+'</p>':'')+'</div>'+
         (winner===state.equipped?'<span class="roulette-outcome-current">Выбран</span>':chooseSkinButton(winner,'roulette-result'))+'</div>':'';
-      return packChooser()+'<div class="roulette-machine"><div class="roulette-reel" aria-hidden="true"><div class="roulette-track" style="--reel-start:'+reelSideCount+'">'+
-        reelCards(reelWindow(pack,winner??pack.prizes[0]))+'</div></div>'+
-        '<div class="roulette-controls"><div class="roulette-spin-action">'+
+      return '<div class="roulette-machine"><div class="roulette-controls"><div class="roulette-spin-action"><h3>'+pack.name+'</h3>'+
         '<button class="buy roulette-spin" type="button" data-roulette-spin data-price="'+pack.price+'">'+
         '<img src="'+skins.classic.art+'" alt="" width="28" height="28"><span>Крутить</span>'+
         '<strong>'+api.amount(pack.price)+'</strong></button>'+
-        '<p>За повтор <b>+'+integer.format(pack.tokens)+' жет.</b></p></div>'+result+'</div></div>'+
+        '<p>За повтор <b>+'+integer.format(pack.tokens)+' жет.</b></p></div>'+result+'</div>'+
+        '<div class="roulette-reel" aria-hidden="true"><div class="roulette-track" style="--reel-start:'+reelSideCount+'">'+
+        reelCards(reelWindow(pack,winner??pack.prizes[0]))+'</div></div></div>'+packChooser()+
         '<div class="roulette-collection"><h3>Что может выпасть</h3><span>'+
         pack.prizes.filter(id=>state.owned.includes(id)).length+' / '+pack.prizes.length+'</span></div>'+
         '<div class="roulette-prizes">'+pack.prizes.map(skinCard).join('')+'</div>';

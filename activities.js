@@ -293,6 +293,7 @@ const WinterActivities = (() => {
   };
   const replyIds=Object.keys(replies).map(Number);
   const tabs=[['map','Рейсы'],['factory','Подарочное ателье'],['contract','Заказы жителей'],['arcade','Мини-игры'],['letters','Письма']];
+  const shortTabNames={factory:'Ателье',contract:'Заказы',arcade:'Игры'};
   const int=(n,max=1e9)=>Number.isSafeInteger(n)&&n>=0?Math.min(n,max):0;
   const unique=(values,max)=>Array.isArray(values)?[...new Set(values.filter(v=>Number.isSafeInteger(v)&&v>=0&&v<max))]:[];
   const array=(values,n,max)=>Array.from({length:n},(_,i)=>int(values?.[i],max));
@@ -367,7 +368,7 @@ const WinterActivities = (() => {
   const clock=n=>Math.floor(n/60)+':'+String(n%60).padStart(2,'0');
   const pill=text=>'<span class="winter-pill">'+text+'</span>';
   const button=(text,action,id,disabled=false)=>'<button type="button" class="winter-button" data-winter-action="'+action+'" data-key="'+id+'"'+(disabled?' disabled':'')+'>'+text+'</button>';
-  const still=(name,alt)=>'<img class="winter-still" src="art/'+name+'.webp" alt="'+alt+'" width="1100" height="733">';
+  const still=(name,alt)=>'<img class="winter-still" src="art/'+name+'.webp" alt="'+alt+'" width="1100" height="733" loading="lazy">';
   const envelopeArt=reply=>'<img class="letter-preview" src="art/letters/envelopes/'+reply.art+'.webp" width="540" height="360" alt="Запечатанный новогодний конверт" loading="lazy">';
   const card=(title,inside,marks='',extra='')=>'<article class="winter-card '+extra+'"><h3>'+title+'</h3>'+marks+inside+'</article>';
   const progress=(value,max,label)=>'<progress value="'+value+'" max="'+max+'" aria-label="'+label+'"></progress>';
@@ -964,13 +965,11 @@ const WinterActivities = (() => {
         routeSets.map(set=>factoryRecipe(recipes[set.recipe],set.recipe,set)).join('')+'</div>':'';
       const otherRecipes=recipes.map((recipe,recipeId)=>routeSets.some(set=>set.recipe===recipeId)?'':factoryRecipe(recipe,recipeId)).join('');
       const stock='<section class="parts-section"><h3>Детали на складе</h3><ul class="parts-sources">'+parts.map(factoryPart).join('')+'</ul></section>';
-      const welcome='<div class="factory-welcome">'+
-        still('assembly','Все пять участниц i-dle собирают новогодние подарки за общим столом')+
-        '<div><p>Получай детали на станках и в мини-играх. Собирай из них подарочные наборы для рейсов и заказов жителей.</p>'+
-        '<p>Можно собрать один набор или сразу десять. Кнопка «Всё» соберёт столько, на сколько хватит деталей.</p></div></div>';
-      return welcome+stock+rewards+routeHeader+routeRecipes+
+      return stock+rewards+routeHeader+routeRecipes+
         '<h3 class="winter-subtitle">'+(routeSets.length?'Остальные подарочные наборы':'Подарочные наборы')+
-        '</h3><div class="winter-grid craft-grid">'+otherRecipes+'</div>';
+        '</h3><p class="craft-batch-caption">«×10» собирает десять наборов. «Всё» использует доступные детали.</p>'+
+        '<div class="winter-grid craft-grid">'+otherRecipes+'</div>'+
+        '<figure class="factory-illustration">'+still('assembly','Все пять участниц i-dle собирают новогодние подарки за общим столом')+'</figure>';
     }
     function letterMarkup(id){
       const reply=replies[id];
@@ -1114,8 +1113,7 @@ const WinterActivities = (() => {
       const quickMarkup=quick?residentSideCard(quick.title,quick.art,pill('Короткий заказ на время ожидания')+orderCargoList(residentCargo(quick),true)+
         pinnedWarning(residentCargo(quick))+'<footer class="resident-pay"><span>'+itemIcon(wrappedGiftIcon)+'<b>'+api.giftLabel(residentReward(quick))+'</b></span>'+
         button('Сдать короткий заказ','resident-quick',0,!residentReady(state,quick))+'</footer>','resident-quick'):'';
-      const description='Собери груз и сдай заказ за подарки. За выполнение заказов можно получить письмо от картонщиков.'+
-        (waiting?'':' Следующий заказ появится через 1 ч 30 мин после сдачи.');
+      const description='Собери груз и получи подарки.';
       return '<section class="resident-board" aria-labelledby="resident-title">'+
         orderHero('resident-title','resident','Заказы жителей',description,
           clockMarkup+'<span>'+mailTip+'</span>')+
@@ -1130,12 +1128,12 @@ const WinterActivities = (() => {
       const signature=read&&author?'<p class="winter-letter">'+escapeText(author)+'</p>':'';
       const content=arrived?button(read?'Прочитать письмо':'Открыть конверт',action,id):
         '<p class="winter-letter">Можно получить за заказ жителей.</p>';
-      return card(read?escapeText(title):'Запечатанное письмо',cover+signature+content,
+      return card(read?escapeText(title):arrived?'Новое письмо':'Запечатанное письмо',cover+signature+content,
         status,'letter-card'+(read?' is-received':arrived?' is-unread':''));
     }
     function showLetters(){
       const inbox=api.communityLetters.inbox();
-      const playerLetters=inbox.map(({id,nickname,read,cover})=>collectionLetter({
+      const playerLetters=inbox.map(({id,nickname,read,cover})=>({
         id,action:'read-community-letter',title:'Письмо от '+nickname,arrived:true,read,cover
       }));
       const regularLetters=replyIds.map(id=>{
@@ -1143,13 +1141,15 @@ const WinterActivities = (() => {
         const arrived=state.letters.includes(id), read=state.readLetters.includes(id);
         const cover=read?'<img class="letter-preview" src="art/letters/'+reply.art+'.webp" width="900" height="600" alt="" loading="lazy">':
           envelopeArt(reply);
-        return collectionLetter({id,action:'read-letter',title:reply.title,author:reply.from,arrived,read,cover});
+        return {id,action:'read-letter',title:reply.title,author:reply.from,arrived,read,cover};
       });
+      const order=letter=>letter.read?1:letter.arrived?0:2;
+      const letters=[...playerLetters,...regularLetters].sort((a,b)=>order(a)-order(b));
       return '<div class="winter-section-head"><h3>Письма от картонщиков · получено '+(state.letters.length+inbox.length)+'</h3>'+
         '<div class="community-mail-actions">'+button('Написать письмо','write-community-letter',0)+
         (api.communityLetters.moderator()?button('Письма на проверке','review-community-letters',0):'')+
         button('К заказам жителей','open-orders',0)+'</div></div>'+
-        '<div class="winter-grid letters-grid">'+[...playerLetters,...regularLetters].join('')+'</div>';
+        '<div class="winter-grid letters-grid">'+letters.map(collectionLetter).join('')+'</div>';
     }
     function live(now){
       if(!dialog.open)return;
@@ -1362,7 +1362,7 @@ const WinterActivities = (() => {
           recipe?.querySelector('h3').focus({preventScroll:true});
           recipe?.scrollIntoView({block:'nearest'});
         } else {
-          api.highlightTarget(content,'.factory-welcome');
+          api.highlightTarget(content,'.parts-section');
           dialog.querySelector('[data-winter-view="factory"]').focus({preventScroll:true});
         }
       } else if(action==='open-postcard'){
@@ -1536,7 +1536,9 @@ const WinterActivities = (() => {
       if(view==='letters')void api.communityLetters.refresh();
     }
     const tabBar=document.getElementById('winter-tabs');
-    tabBar.innerHTML=tabs.map(([id,name])=>'<button type="button" data-winter-view="'+id+'">'+name+'</button>').join('');
+    tabBar.innerHTML=tabs.map(([id,name])=>'<button type="button" data-winter-view="'+id+'" aria-label="'+name+'">'+
+      (shortTabNames[id]?'<span class="winter-tab-full">'+name+'</span><span class="winter-tab-short" aria-hidden="true">'+shortTabNames[id]+'</span>':name)+
+      '</button>').join('');
     tabBar.addEventListener('click',event=>{
       const trigger=event.target.closest('[data-winter-view]');
       if(trigger&&!trigger.disabled)selectView(trigger.dataset.winterView);

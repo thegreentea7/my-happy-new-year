@@ -560,7 +560,7 @@ function updateWorkshop() {
     const shelf = document.createElement('li');
     shelf.className = 'workshop-shelf';
     shelf.style.setProperty('--member-color',machine.color);
-    shelf.innerHTML = '<div class="shelf-title"><strong></strong><span class="shelf-count"></span></div><div class="illustrated-room" role="img"></div><div class="shelf-scene" aria-hidden="true"></div>';
+    shelf.innerHTML = '<div class="shelf-title"><strong></strong><span class="shelf-count"></span></div><div class="illustrated-room" role="img"></div>';
     shelf.querySelector('strong').textContent = machine.name;
     shelf.querySelector('.shelf-count').textContent = '×'+fmt(owned)+(game.levels[i]?' · Ур. '+(game.levels[i]+1):'');
     shelf.querySelector('.shelf-count').setAttribute('aria-label','Куплено '+fmt(owned));
@@ -573,23 +573,6 @@ function updateWorkshop() {
         '<img class="journey-engine" src="art/rail-train.webp" alt="" loading="lazy"><span class="journey-snow" aria-hidden="true"></span>';
     } else {
       room.innerHTML='<img class="room-picture" src="art/rooms/room-'+i+'.webp" alt="" width="640" height="320" loading="lazy">';
-    }
-    const scene = shelf.querySelector('.shelf-scene');
-    scene.hidden = owned < 2;
-    for (let copy=1; copy<Math.min(owned,4); copy++) {
-      const icon = document.createElement('img');
-      icon.className = 'shelf-icon';
-      icon.src = lineIcon(i);
-      icon.width = icon.height = 144;
-      icon.alt = '';
-      icon.loading = 'lazy';
-      scene.append(icon);
-    }
-    if (owned>4) {
-      const extra = document.createElement('span');
-      extra.className = 'shelf-extra';
-      extra.textContent = '+'+fmt(owned-4);
-      scene.append(extra);
     }
     return [shelf];
   });
@@ -1543,6 +1526,7 @@ function renderAlbum(){
   const grid=byId('album-cards');
   if(signature!==albumSignature){
     albumSignature=signature;
+    const expanded=new Set([...grid.querySelectorAll('.album-card details[open]')].map(details=>details.closest('.album-card').id));
     const giftSrc=gift.querySelector('img').getAttribute('src');
     grid.innerHTML=series.map((item,index)=>{
       const collected=game.series.includes(index);
@@ -1555,7 +1539,7 @@ function renderAlbum(){
       const titleId='album-series-title-'+index;
       const preview=collected?'<div class="album-card-visual album-scene">'+
         '<img class="album-scene-art" src="'+albumBackdropSrc(item)+'" alt="'+item.description+'" loading="lazy">'+
-        '<img class="album-scene-gift" src="'+giftSrc+'" alt="">'+(active?'<span class="album-scene-active">На фоне</span>':'')+'</div>':
+        '<img class="album-scene-gift" src="'+giftSrc+'" alt="">'+(active?'<span class="album-scene-active">Текущий фон</span>':'')+'</div>':
         '<div class="album-card-visual"><img class="album-series-icon" src="'+lineIcon(item.icon)+'" alt="" loading="lazy"></div>';
       const lines=item.pieces.map(([line,count,title])=>{
         const complete=collected||game.owned[line]>=count;
@@ -1564,12 +1548,16 @@ function renderAlbum(){
           '<span>'+machines[line].name+'</span><b'+(collected?' aria-label="Собрано"':'')+'>'+progress+'</b></li>';
       }).join('');
       const action=collected?'<button type="button" class="buy" data-album-backdrop="'+index+'" aria-describedby="'+titleId+'">'+
-        (active?'Вернуть обычный фон':'Поставить фоном подарка')+'</button>':
+        (active?'Снять фон':'Выбрать фон')+'</button>':
         '<button type="button" class="buy" data-album-collect="'+index+'" aria-describedby="'+titleId+'"'+(ready?'':' data-missing="true"')+'>'+
         (ready?'Собрать':'Нужны линии')+' · '+numberLabel(item.cost)+'</button>';
-      return '<article id="album-series-'+index+'" class="album-card" style="--series:'+item.color+'" aria-labelledby="'+titleId+'">'+preview+
-        '<h3 id="'+titleId+'" tabindex="-1">'+item.name+'</h3><ul class="album-card-lines" aria-label="Линии серии">'+lines+'</ul>'+
-        '<p class="album-card-bonus">+'+item.bonus+'% к выпуску навсегда</p>'+action+'</article>';
+      const cardId='album-series-'+index;
+      const requirements='<ul class="album-card-lines" aria-label="Линии серии">'+lines+'</ul>';
+      const bonus='<p class="album-card-bonus">+'+item.bonus+'% к выпуску навсегда</p>';
+      const content=collected?bonus+action+'<details class="album-card-details"'+(expanded.has(cardId)?' open':'')+
+        '><summary>Линии серии</summary>'+requirements+'</details>':requirements+bonus+action;
+      return '<article id="'+cardId+'" class="album-card" style="--series:'+item.color+'" aria-labelledby="'+titleId+'">'+preview+
+        '<h3 id="'+titleId+'" tabindex="-1">'+item.name+'</h3>'+content+'</article>';
     }).join('');
     restoreHighlight(albumPanel);
   }
@@ -2222,6 +2210,23 @@ taskBoard.addEventListener('click',event=>{
     if(task)openTaskLink(task);
   }else if(taskClaim)claimWorkshopTask(taskClaim);
 });
+const compactWorkshop=matchMedia('(max-width:760px)');
+const workshopNavigation=byId('workshop-navigation');
+const workshopNavigationHome=workshopNavigation.parentElement;
+const chatToggle=byId('workshop-chat-toggle');
+const chatDock=byId('workshop-chat');
+const mobileWorkshopBar=byId('mobile-workshop-bar');
+function placeWorkshopControls(){
+  const focused=document.activeElement;
+  if(compactWorkshop.matches)mobileWorkshopBar.append(workshopNavigation,chatToggle);
+  else{
+    workshopNavigationHome.append(workshopNavigation);
+    chatDock.append(chatToggle);
+  }
+  if(workshopNavigation.contains(focused)||focused===chatToggle)focused.focus({preventScroll:true});
+}
+placeWorkshopControls();
+compactWorkshop.addEventListener('change',placeWorkshopControls);
 update();
 byId('game-room').inert=false;
 byId('account-open').disabled=false;
