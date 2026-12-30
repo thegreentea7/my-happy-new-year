@@ -3,7 +3,7 @@
 @font-face{font-family:Workshop Sans;src:url("fonts/open-sans-display.woff") format("woff");font-display:swap;font-weight:800}
 :root{color-scheme:light;font-family:"Workshop Sans",system-ui,sans-serif;--ink:#361d29;--muted:#67434b;--cream:#fff8e9;--red:#aa2343;--line:#d6aaa2;--gold:#f9d999;color:var(--ink);background:#951a35}
 *{box-sizing:border-box}
-body{margin:0;min-width:0;min-height:100dvh;background:repeating-linear-gradient(0deg,#ffecc414 0 1px,transparent 1px 5px),repeating-linear-gradient(90deg,#ffecc412 0 1px,transparent 1px 5px),radial-gradient(ellipse at 51% 0,#ce3c50 1%,#a5203e 52%,#78152f 100%)}
+body{margin:0;min-width:0;min-height:100dvh;padding-block-end:9px;background:repeating-linear-gradient(0deg,#ffecc414 0 1px,transparent 1px 5px),repeating-linear-gradient(90deg,#ffecc412 0 1px,transparent 1px 5px),radial-gradient(ellipse at 51% 0,#ce3c50 1%,#a5203e 52%,#78152f 100%)}
 h1,h2,h3,p{margin:0}
 button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
 button:disabled{cursor:default}
@@ -25,7 +25,7 @@ button:focus-visible,.panel-scroll:focus-visible{outline:3px solid #217471;outli
 .header-flakes i:nth-child(3){top:29%;left:92%;scale:1.3}
 .header-flakes i:nth-child(4){top:70%;left:96%;scale:.65}
 .header-flakes i:nth-child(5){top:76%;left:11%;scale:.6}
-.room{width:min(1390px,calc(100% - 58px));margin:0 auto 38px;background:var(--cream);border:4px solid var(--ink);box-shadow:9px 9px #591329}
+.room{width:min(1390px,calc(100% - 58px));margin:0 auto;background:var(--cream);border:4px solid var(--ink);box-shadow:9px 9px #591329}
 .layout{display:grid;grid-template-columns:minmax(214px,.91fr) minmax(300px,1.62fr) minmax(270px,1fr);align-items:start;gap:12px;padding:12px;background:repeating-linear-gradient(135deg,#fff8e8 0 9px,#fff3db 9px 18px)}
 .workshop,.store,.play{min-width:0;border:2px solid var(--ink);box-shadow:3px 3px #e6c2af;background:#fffdf5}
 .workshop,.store{display:flex;flex-direction:column;max-block-size:clamp(350px,calc(100dvh - 210px),800px)}
@@ -147,6 +147,7 @@ body:has(#first-steps:not([hidden])) #shop-unlock-notice { display:none; }
 .shelf-icon{display:block;flex:0 1 35px;min-width:0;max-width:35px;height:auto;aspect-ratio:1;object-fit:cover;border:1px solid #bd887d;background:#fff2dc}
 .shelf-extra{padding-inline:3px;color:#711d37;font-size:.77rem;font-weight:800;white-space:nowrap}
 .live{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+#status{position:fixed;inset:0 auto auto 0}
 @media(max-width:1010px){
   .room{width:calc(100% - 32px)}
   .layout{grid-template-columns:minmax(0,1.4fr) minmax(250px,1fr)}
@@ -159,7 +160,7 @@ body:has(#first-steps:not([hidden])) #shop-unlock-notice { display:none; }
   .header-kicker{font-size:.67rem;letter-spacing:.15em}
   .brand{font-size:clamp(1.25rem,6.4vw,2.55rem);text-shadow:3px 4px #65152a}
   .header-flakes i{display:none}
-  .room{width:calc(100% - 20px);border-width:3px;margin-bottom:24px;box-shadow:4px 5px #591329}
+  .room{width:calc(100% - 20px);border-width:3px;box-shadow:4px 5px #591329}
   .layout{grid-template-columns:minmax(0,1fr);padding:7px;gap:10px}
   .play,.store,.workshop{grid-area:auto}
   .play{grid-row:1}.store{grid-row:2}.workshop{grid-row:3}
@@ -841,7 +842,7 @@ body:has(dialog[open]) .shop-unlock-notice { display:none; }
 .event-upgrade-body { display:grid; gap:7px; padding:8px; }
 .event-upgrade-body .event-upgrade-description { color:var(--muted); font-size:.79rem; }
 .event-upgrade-effect {
-  display:flex; flex-wrap:wrap; justify-content:space-between; align-items:baseline;
+  position:relative; display:flex; flex-wrap:wrap; justify-content:space-between; align-items:baseline;
   gap:2px 9px; margin:0; padding:5px 7px;
   border-inline-start:3px solid color-mix(in srgb,var(--event-cover-edge) 62%,var(--event-cover-ink));
   background:var(--theme-paper,#faecd7); color:var(--ink);
@@ -854,7 +855,7 @@ body:has(dialog[open]) .shop-unlock-notice { display:none; }
 .event-upgrade-current,.event-upgrade-arrow { color:var(--muted); }
 .event-upgrade-effect strong { font-weight:800; }
 .event-upgrade-reader {
-  position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap;
+  position:absolute; inset:0 auto auto 0; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap;
 }
 .event-upgrade-card .buy { margin:0; min-height:34px; }
 .event-upgrade-body .event-upgrade-complete { padding:5px 6px; color:var(--theme-ink,#375b43); font-size:.77rem; font-weight:800; }
