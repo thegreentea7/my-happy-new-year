@@ -310,10 +310,39 @@
 }
 .workshop-chat-compose input { margin-top:4px; }
 .workshop-chat-compose textarea { resize:none; min-height:62px; line-height:1.38; }
-.workshop-chat-send { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:end; gap:8px; }
+.workshop-chat-send { position:relative; display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:end; gap:8px; }
 .workshop-chat-send-actions { display:grid; justify-items:end; gap:4px; }
+.workshop-chat-compose-tools { display:flex; align-items:center; gap:6px; }
 #workshop-chat-count { color:var(--muted); font-size:.68rem; }
-.workshop-chat-send button { min-height:40px; padding-inline:9px; border-radius:7px; font-size:.8rem; }
+.workshop-chat-send .winter-button { min-height:40px; padding-inline:9px; border-radius:7px; font-size:.8rem; }
+.workshop-chat-emoji-toggle,.workshop-chat-emojis button {
+  display:grid;
+  place-items:center;
+  border:1px solid var(--line);
+  border-radius:7px;
+  background:var(--chat-surface);
+  font:1.12rem/1 "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif;
+}
+.workshop-chat-emoji-toggle { min-width:36px; min-height:32px; padding:3px; }
+.workshop-chat-emoji-toggle:hover,.workshop-chat-emoji-toggle[aria-expanded="true"],.workshop-chat-emojis button:hover { background:var(--chat-control); }
+.workshop-chat-emojis {
+  position:absolute;
+  z-index:1;
+  inset-inline:0;
+  bottom:calc(100% + 6px);
+  display:grid;
+  grid-template-columns:repeat(6,minmax(0,1fr));
+  gap:4px;
+  max-height:clamp(52px,calc(var(--chat-visible-height,100dvh) - 175px),212px);
+  overflow:auto;
+  overscroll-behavior:contain;
+  padding:7px;
+  border:1px solid var(--line);
+  border-radius:9px;
+  background:var(--chat-paper);
+  box-shadow:0 6px 18px #24142443;
+}
+.workshop-chat-emojis button { min-height:40px; padding:2px; }
 #workshop-chat-status {
   padding:5px 7px;
   border-left:2px solid var(--chat-accent);
