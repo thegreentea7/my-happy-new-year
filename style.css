@@ -1593,6 +1593,7 @@ body:has(#first-steps:not([hidden])) #shop-unlock-notice { display:none; }
 #account-email-form { display:grid; gap:5px; }
 #account-email-form label { font-size:.84rem; font-weight:800; }
 #account-email { min-width:0; width:100%; min-height:36px; border:1px solid var(--line); padding:5px 8px; background:var(--cream); color:var(--ink); font:inherit; }
+#account-copy-game-link { justify-self:start; margin:4px 0 0; }
 #account-dialog [role=status]:empty { display:none; }
 
 #community-mail {
